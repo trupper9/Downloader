@@ -148,12 +148,6 @@ void CaptureWindow::bindElements()
     m_shell.element<Controls::Button>(L"CaptureLater").Click([this](auto&&, auto&&) { submit(false); });
     m_shell.element<Controls::Button>(L"CaptureCancel").Click([this](auto&&, auto&&) { m_shell.dismiss(); });
     m_shell.element<Controls::Button>(L"CaptureBrowse").Click([this](auto&&, auto&&) { browse(); });
-    m_path.TextChanged([this](auto&&, auto&&) {
-        if (!m_updating) {
-            m_pathEdited = true;
-        }
-    });
-
     // Trocar a categoria leva o arquivo para a pasta dela.
     m_category.SelectionChanged([this](auto&&, auto&&) {
         if (m_updating) {
@@ -271,22 +265,15 @@ void CaptureWindow::setPath(const std::wstring& path)
 
 void CaptureWindow::submit(bool startNow)
 {
-    const std::wstring url = textOf(m_url);
+    // O link é só leitura: vale o que chegou do navegador, com os cookies e cabeçalhos dele.
     const std::filesystem::path path(textOf(m_path));
 
-    if (!isWebUrl(url) || path.filename().empty()) {
+    if (!isWebUrl(m_proposal.url) || path.filename().empty()) {
         m_info.Text(dl::tr("capture.invalid"));
         return;
     }
 
     dl::NewDownload download = m_proposal;
-
-    // Cookies e cabeçalhos do navegador só valem para o endereço que ele mandou.
-    if (url != m_proposal.url) {
-        download.headers.clear();
-    }
-
-    download.url = url;
     download.category = selectedCategory();
     download.directory = path.parent_path().wstring();
     download.fileName = path.filename().wstring();

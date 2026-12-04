@@ -83,7 +83,7 @@ capture.sizeUnknown = Unknown size
 capture.size = Size: {}
 capture.noRanges = the server doesn't allow splitting into connections or resuming
 capture.probeFailed = Couldn't reach the server ({}). You can still try to download.
-capture.invalid = Check the URL and the file path.
+capture.invalid = Choose where to save with the "…" button.
 
 # Download complete window
 completed.title = Download complete

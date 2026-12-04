@@ -80,7 +80,7 @@ capture.sizeUnknown = Tamanho desconhecido
 capture.size = Tamanho: {}
 capture.noRanges = o servidor não permite dividir em conexões nem retomar
 capture.probeFailed = Não foi possível consultar o servidor ({}). Dá para tentar baixar mesmo assim.
-capture.invalid = Confira a URL e o caminho do arquivo.
+capture.invalid = Escolha onde salvar pelo botão "…".
 
 # Download concluído
 completed.title = Download concluído

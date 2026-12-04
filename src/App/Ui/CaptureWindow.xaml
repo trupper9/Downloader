@@ -24,13 +24,15 @@
     </StackPanel>
 
     <TextBlock Grid.Row="1" Text="[[capture.url]]" VerticalAlignment="Center" />
-    <TextBox x:Name="CaptureUrl" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" />
+    <!-- Só leitura: o link vem do navegador ou da área de transferência e não é editado aqui. -->
+    <TextBox x:Name="CaptureUrl" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" IsReadOnly="True" />
 
     <TextBlock Grid.Row="2" Text="[[capture.category]]" VerticalAlignment="Center" />
     <ComboBox x:Name="CaptureCategory" Grid.Row="2" Grid.Column="1" MinWidth="220" />
 
     <TextBlock Grid.Row="3" Text="[[capture.saveAs]]" VerticalAlignment="Center" />
-    <TextBox x:Name="CapturePath" Grid.Row="3" Grid.Column="1" />
+    <!-- Só leitura: o destino muda pela categoria ou pelo botão "…" (janela Salvar como do Windows). -->
+    <TextBox x:Name="CapturePath" Grid.Row="3" Grid.Column="1" IsReadOnly="True" />
     <Button x:Name="CaptureBrowse" Grid.Row="3" Grid.Column="2" Content="…" MinWidth="44"
             ToolTipService.ToolTip="[[capture.browseTip]]" />
 
