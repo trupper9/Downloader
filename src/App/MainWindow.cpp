@@ -267,6 +267,7 @@ void MainWindow::bindElements()
     m_pauseButton = m_shell.element<Controls::AppBarButton>(L"PauseButton");
     m_resumeButton = m_shell.element<Controls::AppBarButton>(L"ResumeButton");
     m_removeButton = m_shell.element<Controls::AppBarButton>(L"RemoveButton");
+    m_clearCompletedButton = m_shell.element<Controls::AppBarButton>(L"ClearCompletedButton");
     m_emptyState = m_shell.element<Xaml::FrameworkElement>(L"EmptyState");
     m_footer = m_shell.element<Controls::TextBlock>(L"FooterText");
 }
@@ -277,6 +278,7 @@ void MainWindow::bindCommands()
     onClick(L"PauseButton", [this] { pauseSelected(); });
     onClick(L"ResumeButton", [this] { resumeSelected(); });
     onClick(L"RemoveButton", [this] { removeSelected(false); });
+    onClick(L"ClearCompletedButton", [this] { clearCompleted(); });
     onClick(L"PauseAllButton", [this] { m_manager->pauseAll(); });
     onClick(L"ResumeAllButton", [this] { m_manager->resumeAll(); });
     onClick(L"SettingsButton", [this] { openSettings(); });
@@ -642,8 +644,31 @@ void MainWindow::resumeSelected()
 
 void MainWindow::removeSelected(bool deleteFiles)
 {
+    std::vector<uint64_t> ids;
+
     for (const DownloadRow* row : selectedRows()) {
-        const uint64_t id = row->id();
+        ids.push_back(row->id());
+    }
+
+    removeRows(ids, deleteFiles);
+}
+
+void MainWindow::clearCompleted()
+{
+    std::vector<uint64_t> ids;
+
+    for (const auto& [id, row] : m_rows) {
+        if (row->isCompleted()) {
+            ids.push_back(id);
+        }
+    }
+
+    removeRows(ids, false);
+}
+
+void MainWindow::removeRows(const std::vector<uint64_t>& ids, bool deleteFiles)
+{
+    for (const uint64_t id : ids) {
         m_removedIds.insert(id);
         m_manager->remove(id, deleteFiles);
         m_rows.erase(id);
@@ -651,6 +676,8 @@ void MainWindow::removeSelected(bool deleteFiles)
 
     rebuildList();
     updateCategoryCounts();
+    updateCommands();
+    updateFooter();
 }
 
 void MainWindow::openSelectedFiles()
@@ -776,6 +803,7 @@ void MainWindow::applyProgress(uint64_t id, const dl::DownloadProgress& progress
         }
 
         updateCategoryCounts();
+        updateCommands();
         updateFooter();
 
         return;
@@ -879,6 +907,7 @@ void MainWindow::updateCommands()
     m_pauseButton.IsEnabled(std::any_of(rows.begin(), rows.end(), [](const DownloadRow* row) { return row->canPause(); }));
     m_resumeButton.IsEnabled(std::any_of(rows.begin(), rows.end(), [](const DownloadRow* row) { return row->canResume(); }));
     m_removeButton.IsEnabled(!rows.empty());
+    m_clearCompletedButton.IsEnabled(std::any_of(m_rows.begin(), m_rows.end(), [](const auto& entry) { return entry.second->isCompleted(); }));
 }
 
 void MainWindow::updateFooter()

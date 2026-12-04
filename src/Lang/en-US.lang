@@ -15,6 +15,7 @@ main.pause = Pause
 main.remove = Remove
 main.resumeAll = Resume all
 main.pauseAll = Pause all
+main.clearCompleted = Clear finished
 main.settings = Options
 main.updateAvailable = Update available
 main.updateNow = Update and restart

@@ -79,6 +79,8 @@ private:
     void pauseSelected();
     void resumeSelected();
     void removeSelected(bool deleteFiles);
+    void removeRows(const std::vector<uint64_t>& ids, bool deleteFiles);
+    void clearCompleted();  // tira os concluídos da lista, sem apagar os arquivos
     void openSelectedFiles();
     void openSelectedDetails();  // duplo clique: concluído abre o arquivo, o resto mostra o progresso
     void openProgressWindow(uint64_t id);
@@ -112,6 +114,7 @@ private:
     winrt::Microsoft::UI::Xaml::Controls::AppBarButton m_pauseButton{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::AppBarButton m_resumeButton{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::AppBarButton m_removeButton{nullptr};
+    winrt::Microsoft::UI::Xaml::Controls::AppBarButton m_clearCompletedButton{nullptr};
     winrt::Microsoft::UI::Xaml::FrameworkElement m_emptyState{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_footer{nullptr};
 

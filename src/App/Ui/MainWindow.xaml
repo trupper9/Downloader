@@ -54,6 +54,13 @@
             </AppBarButton.Icon>
         </AppBarButton>
         <AppBarSeparator />
+        <!-- Tira da lista o que já terminou; os arquivos ficam no disco. -->
+        <AppBarButton x:Name="ClearCompletedButton" Label="[[main.clearCompleted]]" IsEnabled="False">
+            <AppBarButton.Icon>
+                <FontIcon Glyph="&#xE894;" />
+            </AppBarButton.Icon>
+        </AppBarButton>
+        <AppBarSeparator />
         <AppBarButton x:Name="SettingsButton" Icon="Setting" Label="[[main.settings]]" />
     </CommandBar>
 

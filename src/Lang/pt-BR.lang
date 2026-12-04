@@ -12,6 +12,7 @@ main.pause = Pausar
 main.remove = Remover
 main.resumeAll = Retomar tudo
 main.pauseAll = Pausar tudo
+main.clearCompleted = Limpar concluídos
 main.settings = Opções
 main.updateAvailable = Atualização disponível
 main.updateNow = Atualizar e reiniciar

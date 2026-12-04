@@ -17,6 +17,7 @@ constexpr wchar_t DATA_FOLDER[] = L"Downloader";
 constexpr wchar_t SETTINGS_FILE[] = L"settings.txt";
 constexpr wchar_t LIST_FILE[] = L"downloads.txt";
 constexpr wchar_t DATA_DIRECTORY_VARIABLE[] = L"DOWNLOADER_DATA_DIR";
+constexpr wchar_t TEST_DOWNLOADS_FOLDER[] = L"Downloads";
 
 std::wstring knownFolder(const KNOWNFOLDERID& folder)
 {
@@ -34,21 +35,39 @@ std::wstring knownFolder(const KNOWNFOLDERID& folder)
     return result;
 }
 
+// DOWNLOADER_DATA_DIR isola o app para testes: lista, opções e os próprios downloads ficam
+// nessa pasta, sem tocar nos dados nem na pasta Downloads de quem roda.
+std::wstring testDataDirectory()
+{
+    wchar_t custom[MAX_PATH] = {};
+    const DWORD length = GetEnvironmentVariableW(DATA_DIRECTORY_VARIABLE, custom, MAX_PATH);
+
+    if (length == 0 || length >= MAX_PATH) {
+        return {};
+    }
+
+    return std::wstring(custom, length);
+}
+
 }  // namespace
 
 std::wstring defaultDownloadsDirectory()
 {
+    const std::wstring test = testDataDirectory();
+
+    if (!test.empty()) {
+        return joinPath(test, TEST_DOWNLOADS_FOLDER);
+    }
+
     return knownFolder(FOLDERID_Downloads);
 }
 
 std::wstring defaultDataDirectory()
 {
-    // DOWNLOADER_DATA_DIR troca a pasta de dados: os testes abrem o app sem mexer na lista real.
-    wchar_t custom[MAX_PATH] = {};
-    const DWORD length = GetEnvironmentVariableW(DATA_DIRECTORY_VARIABLE, custom, MAX_PATH);
+    const std::wstring test = testDataDirectory();
 
-    if (length > 0 && length < MAX_PATH) {
-        return std::wstring(custom, length);
+    if (!test.empty()) {
+        return test;
     }
 
     return joinPath(knownFolder(FOLDERID_LocalAppData), DATA_FOLDER);
