@@ -11,6 +11,7 @@
 #include "SettingsWindow.h"
 #include "TrayAnimator.h"
 #include "TrayIcon.h"
+#include "Updater.h"
 
 #include <list>
 #include <map>
@@ -81,6 +82,13 @@ private:
     void showSelectedInFolder();
     void copySelectedLinks();
 
+    // Atualizações (MainWindowUpdates.cpp)
+    void startUpdateChecks();
+    winrt::fire_and_forget checkForUpdates(bool manual);
+    winrt::fire_and_forget installUpdate();
+    void showUpdateOffer(const UpdateOffer& offer);
+    void reportUpdateStatus(const std::wstring& status, bool canCheck);
+
     void applyProgress(uint64_t id, const dl::DownloadProgress& progress);
     void announceTransition(const dl::DownloadProgress& previous, const dl::DownloadProgress& current);
     void showCompletedWindow(const dl::DownloadProgress& progress);
@@ -117,6 +125,16 @@ private:
     std::vector<winrt::Microsoft::UI::Xaml::Controls::TextBlock> m_filterCounts;
     ListFilter m_filter;
     std::wstring m_lastClipboardUrl;
+
+    Updater m_updater;
+    std::optional<UpdateOffer> m_offer;
+    std::wstring m_installedVersion = appVersion();
+    std::wstring m_updateStatus;
+    std::wstring m_announcedVersion;
+    bool m_updateBusy = false;
+    bool m_hostRegistered = false;
+    winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_updateTimer{nullptr};
+    winrt::Microsoft::UI::Xaml::Controls::InfoBar m_updateBar{nullptr};
     bool m_dialogOpen = false;
     bool m_exiting = false;
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);

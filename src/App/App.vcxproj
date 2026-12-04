@@ -42,6 +42,7 @@
   <Import Project="..\..\build\Cpp.props" />
   <ItemDefinitionGroup>
     <ClCompile>
+      <AdditionalIncludeDirectories>..\..\third_party\velopack\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <PrecompiledHeaderOutputFile>$(IntDir)pch.pch</PrecompiledHeaderOutputFile>
@@ -49,6 +50,7 @@
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
+      <AdditionalDependencies>..\..\third_party\velopack\lib\velopack_libc_win_x64_msvc.dll.lib;%(AdditionalDependencies)</AdditionalDependencies>
       
     </Link>
   </ItemDefinitionGroup>
@@ -60,6 +62,12 @@
     <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="1.8.260708001" />
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="1.8.260803003" />
     <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="1.8.260921001" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Biblioteca do Velopack (instalador e atualizações): a DLL vai junto do exe. -->
+    <CopyFileToFolders Include="..\..\third_party\velopack\lib\velopack_libc.dll">
+      <DestinationFolders>$(OutDir)</DestinationFolders>
+    </CopyFileToFolders>
   </ItemGroup>
   <ItemGroup>
     <Manifest Include="app.manifest" />
@@ -90,6 +98,8 @@
     <ClInclude Include="Dialogs.h" />
     <ClInclude Include="WindowHelpers.h" />
     <ClInclude Include="WindowShell.h" />
+    <ClInclude Include="Updater.h" />
+    <ClInclude Include="BrowserIntegration.h" />
     <ClInclude Include="WindowPool.h" />
     <ClInclude Include="PerfTrace.h" />
     <ClInclude Include="DuplicateWindow.h" />
@@ -117,6 +127,9 @@
     <ClCompile Include="Dialogs.cpp" />
     <ClCompile Include="WindowHelpers.cpp" />
     <ClCompile Include="WindowShell.cpp" />
+    <ClCompile Include="MainWindowUpdates.cpp" />
+    <ClCompile Include="Updater.cpp" />
+    <ClCompile Include="BrowserIntegration.cpp" />
     <ClCompile Include="PerfTrace.cpp" />
     <ClCompile Include="DuplicateWindow.cpp" />
     <ClCompile Include="Shell.cpp" />

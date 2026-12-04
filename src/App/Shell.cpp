@@ -14,6 +14,8 @@ namespace {
 constexpr wchar_t RUN_KEY[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr wchar_t RUN_VALUE[] = L"Downloader";
 
+}  // namespace
+
 std::wstring executablePath()
 {
     std::wstring path(MAX_PATH, L'\0');
@@ -22,7 +24,11 @@ std::wstring executablePath()
     return path;
 }
 
-}  // namespace
+std::wstring executableDirectory()
+{
+    const std::wstring path = executablePath();
+    return path.substr(0, path.find_last_of(L"\\/"));
+}
 
 void openWithShell(const std::wstring& target)
 {

@@ -14,6 +14,29 @@ Regras de código: [docs/ESTILO.md](docs/ESTILO.md).
 - Fila com N downloads simultâneos e limite global de velocidade.
 - Extensão para Chrome/Edge que manda os downloads para o app, com cookies, Referer e User-Agent.
 
+## Instalar
+Baixe o `DownloaderApp-win-Setup.exe` da [última release](https://github.com/trupper9/Downloader/releases/latest)
+e execute. A instalação é por usuário (não pede administrador): o app vai para
+`%LocalAppData%\DownloaderApp`, ganha atalhos na Área de Trabalho e no Menu Iniciar e já registra o
+host da extensão do navegador. O instalador não é assinado, então na primeira vez o Windows mostra o
+aviso do SmartScreen: **Mais informações → Executar assim mesmo**.
+
+As atualizações chegam sozinhas: o app procura versões novas no GitHub ao abrir e a cada 6 horas
+(dá para desligar em Opções → Geral) e mostra **Atualizar e reiniciar**. Só o que mudou é baixado.
+Desinstalar (em Configurações → Aplicativos) remove o app, mas mantém a lista e as configurações em
+`%LocalAppData%\Downloader`.
+
+## Publicar uma versão
+1. Escreva as novidades em `docs/releases/<versão>.md` (aparecem no aviso de atualização).
+2. Crie e envie a tag: `git tag v0.2.0` e `git push origin v0.2.0`.
+3. O GitHub Actions (`.github/workflows/release.yml`) compila, roda os testes do motor, gera o Setup
+   e os pacotes de atualização (completo e delta) com o [Velopack](https://velopack.io) e publica a
+   release.
+
+Para gerar o instalador localmente: `pwsh scripts/pack.ps1 -Version 0.2.0` (saída em
+`artifacts\releases`). Para testar a atualização sem o GitHub, abra o app instalado com a variável
+`DOWNLOADER_UPDATE_SOURCE` apontando para essa pasta.
+
 ## Compilar
 Precisa do Visual Studio 2026 com "Desenvolvimento para desktop com C++". O workload de WinUI
 **não** é necessário: o Windows App SDK vem por NuGet e as telas (`src/App/Ui/*.xaml`) são
@@ -31,12 +54,14 @@ Tudo sai em `bin\x64\Release\`:
 O app é self-contained e não precisa do Windows App Runtime instalado.
 
 ## Extensão do navegador
-1. Registre o host para o usuário atual (só HKCU, só Chrome e Edge):
+1. Com o app instalado pelo Setup, o host já está registrado. Na build de desenvolvimento,
+   registre manualmente (só HKCU, só Chrome e Edge):
    ```powershell
    .\tools\install-host.ps1
    ```
 2. Em `chrome://extensions` ou `edge://extensions`, ligue o **Modo do desenvolvedor**, clique em
-   **Carregar sem compactação** e escolha a pasta `extension`.
+   **Carregar sem compactação** e escolha a pasta `extension` (na instalação:
+   `%LocalAppData%\DownloaderApp\current\extension`).
 3. Clique no ícone da extensão e confira se aparece "Conectado ao Downloader".
 
 Para desfazer: `.\tools\install-host.ps1 -Uninstall` e remova a extensão.

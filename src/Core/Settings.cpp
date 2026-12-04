@@ -142,6 +142,7 @@ const std::vector<Field>& scalarFields()
     static const std::vector<Field> fields = {
         boolField(L"start-with-windows", &Settings::startWithWindows),
         boolField(L"watch-clipboard", &Settings::watchClipboard),
+        boolField(L"check-updates", &Settings::checkUpdates),
         intField(L"prevent-keys", &Settings::preventCaptureKeys),
         intField(L"force-keys", &Settings::forceCaptureKeys),
         wordsField(L"capture-types", &Settings::captureExtensions),

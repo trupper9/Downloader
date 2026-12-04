@@ -136,6 +136,7 @@ MainWindow::MainWindow(std::shared_ptr<PerfTrace> trace)
     // As outras janelas são montadas logo depois, uma por vez e com prioridade baixa, para cliques e
     // redesenhos passarem no meio: quando alguém pedir uma janela, ela já existe.
     prewarmWindows();
+    startUpdateChecks();
 }
 
 MainWindow::~MainWindow()
@@ -204,7 +205,9 @@ void MainWindow::createSettingsWindow()
         }
     };
     callbacks.preview = [this](const dl::Settings& settings) { applyAppearance(settings); };
+    callbacks.checkUpdates = [this] { checkForUpdates(true); };
     m_settingsWindow = std::make_unique<SettingsWindow>(m_icon, m_settings, callbacks);
+    reportUpdateStatus(m_updateStatus, !m_updateBusy);
     m_settingsWindow->prewarm();
 }
 

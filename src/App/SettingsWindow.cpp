@@ -125,6 +125,13 @@ bool SettingsWindow::isOpen() const
     return m_shell.isVisible();
 }
 
+void SettingsWindow::setUpdateStatus(const std::wstring& version, const std::wstring& status, bool canCheck)
+{
+    element<Controls::TextBlock>(L"VersionText").Text(L"Versão atual: " + version);
+    element<Controls::TextBlock>(L"UpdateStatusText").Text(status);
+    element<Controls::Button>(L"CheckUpdatesNow").IsEnabled(canCheck);
+}
+
 template <typename Element>
 Element SettingsWindow::element(std::wstring_view name) const
 {
@@ -277,6 +284,10 @@ void SettingsWindow::bindButtons()
         m_shell.dismiss();
     });
     element<Controls::Button>(L"SettingsCancel").Click([this](auto&&, auto&&) { m_shell.dismiss(); });
+    element<Controls::Button>(L"CheckUpdatesNow").Click([this](auto&&, auto&&) {
+        element<Controls::TextBlock>(L"UpdateStatusText").Text(L"Procurando…");
+        m_callbacks.checkUpdates();
+    });
 }
 
 void SettingsWindow::bindAppearance()
@@ -292,6 +303,7 @@ void SettingsWindow::load(const dl::Settings& settings)
     m_loading = true;
     element<Controls::ToggleSwitch>(L"StartWithWindowsSwitch").IsOn(settings.startWithWindows);
     element<Controls::ToggleSwitch>(L"ClipboardSwitch").IsOn(settings.watchClipboard);
+    element<Controls::ToggleSwitch>(L"CheckUpdatesSwitch").IsOn(settings.checkUpdates);
     m_preventKeys.set(settings.preventCaptureKeys);
     m_forceKeys.set(settings.forceCaptureKeys);
     element<Controls::TextBox>(L"CaptureTypesBox").Text(dl::joinWords(settings.captureExtensions));
@@ -332,6 +344,7 @@ dl::Settings SettingsWindow::read() const
     dl::Settings settings = m_draft;
     settings.startWithWindows = element<Controls::ToggleSwitch>(L"StartWithWindowsSwitch").IsOn();
     settings.watchClipboard = element<Controls::ToggleSwitch>(L"ClipboardSwitch").IsOn();
+    settings.checkUpdates = element<Controls::ToggleSwitch>(L"CheckUpdatesSwitch").IsOn();
     settings.preventCaptureKeys = m_preventKeys.get();
     settings.forceCaptureKeys = m_forceKeys.get();
     settings.captureExtensions = dl::splitWords(textOf(element<Controls::TextBox>(L"CaptureTypesBox")));

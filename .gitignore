@@ -5,3 +5,4 @@ obj/
 *.aps
 src/App/Generated Files/
 __pycache__/
+artifacts/

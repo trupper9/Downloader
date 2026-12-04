@@ -4,6 +4,7 @@
     <Grid.RowDefinitions>
         <RowDefinition Height="48" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
         <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
@@ -56,10 +57,18 @@
         <AppBarButton x:Name="SettingsButton" Icon="Setting" Label="Opções" />
     </CommandBar>
 
-    <!-- Categorias no painel lateral. Os itens são montados no código. -->
-    <ListView x:Name="CategoryList" Grid.Row="2" Margin="8,4,0,0" SelectionMode="Single" />
+    <!-- Aparece quando há uma versão nova no GitHub. -->
+    <InfoBar x:Name="UpdateBar" Grid.Row="2" Grid.ColumnSpan="2" Margin="16,4,16,4" Severity="Informational"
+             IsOpen="False" Title="Atualização disponível">
+        <InfoBar.ActionButton>
+            <Button x:Name="UpdateNowButton" Content="Atualizar e reiniciar" />
+        </InfoBar.ActionButton>
+    </InfoBar>
 
-    <ListView x:Name="DownloadList" Grid.Row="2" Grid.Column="1" Margin="8,4,8,0" SelectionMode="Extended">
+    <!-- Categorias no painel lateral. Os itens são montados no código. -->
+    <ListView x:Name="CategoryList" Grid.Row="3" Margin="8,4,0,0" SelectionMode="Single" />
+
+    <ListView x:Name="DownloadList" Grid.Row="3" Grid.Column="1" Margin="8,4,8,0" SelectionMode="Extended">
         <ListView.ContextFlyout>
             <MenuFlyout>
                 <MenuFlyoutItem x:Name="OpenFileItem" Text="Abrir arquivo">
@@ -83,7 +92,7 @@
         </ListView.ContextFlyout>
     </ListView>
 
-    <StackPanel x:Name="EmptyState" Grid.Row="2" Grid.Column="1" Spacing="8" HorizontalAlignment="Center"
+    <StackPanel x:Name="EmptyState" Grid.Row="3" Grid.Column="1" Spacing="8" HorizontalAlignment="Center"
                 VerticalAlignment="Center">
         <FontIcon Glyph="&#xE896;" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
         <TextBlock x:Name="EmptyTitle" Text="Nenhum download ainda" HorizontalAlignment="Center"
@@ -92,7 +101,7 @@
                    HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
     </StackPanel>
 
-    <Border Grid.Row="3" Grid.ColumnSpan="2" Padding="16,8" BorderThickness="0,1,0,0"
+    <Border Grid.Row="4" Grid.ColumnSpan="2" Padding="16,8" BorderThickness="0,1,0,0"
             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
         <TextBlock x:Name="FooterText" Style="{StaticResource CaptionTextBlockStyle}"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

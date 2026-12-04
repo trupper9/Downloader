@@ -18,6 +18,7 @@ public:
     struct Callbacks {
         std::function<void(const dl::Settings&)> save;
         std::function<void(const dl::Settings&)> preview;  // aparência ao vivo
+        std::function<void()> checkUpdates;                  // "Procurar agora"
     };
 
     SettingsWindow(HICON icon, const dl::Settings& settings, Callbacks callbacks);
@@ -27,6 +28,8 @@ public:
     void open(const dl::Settings& current, const std::shared_ptr<PerfTrace>& trace = nullptr);
     void prewarm();
     bool isOpen() const;
+    // Versão instalada, resultado da última busca e se dá para buscar (só no app instalado).
+    void setUpdateStatus(const std::wstring& version, const std::wstring& status, bool canCheck);
 
 private:
     void bindNavigation();

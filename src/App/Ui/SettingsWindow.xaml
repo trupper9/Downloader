@@ -86,6 +86,17 @@
                             <ComboBox x:Name="ForceKeysBox" Header="Forçar o Downloader mesmo fora dos tipos de arquivo" MinWidth="240" />
                         </StackPanel>
                     </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Atualizações" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock x:Name="VersionText" Style="{StaticResource Hint}" />
+                            <ToggleSwitch x:Name="CheckUpdatesSwitch" Header="Procurar versões novas automaticamente" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Button x:Name="CheckUpdatesNow" Content="Procurar agora" />
+                                <TextBlock x:Name="UpdateStatusText" VerticalAlignment="Center" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <!-- Tipos de arquivo -->

@@ -1,0 +1,2 @@
+Velopack 1.2.161 (https://github.com/velopack/velopack/releases/tag/1.2.161), arquivo velopack_libc_1.2.161.zip: include/ e a DLL x64 com a lib de importação.
+A DLL velopack_libc_win_x64_msvc.dll foi renomeada para velopack_libc.dll, que é o nome gravado na lib de importação.
