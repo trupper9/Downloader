@@ -34,6 +34,12 @@ jobs:
         with:
           node-version: "24"
 
+      # O restore do NuGet dentro do Visual Studio roda num processo .NET; em algumas imagens do
+      # runner ele só funciona com um SDK instalado aqui (sem isso falha sem dizer o motivo).
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+
       - name: Escolher o toolset do C++
         id: toolset
         shell: pwsh
