@@ -1,0 +1,125 @@
+#include "pch.h"
+
+#include "ExternalRequest.h"
+
+#include "Text.h"
+
+#include <algorithm>
+#include <array>
+#include <vector>
+
+namespace Downloader {
+
+namespace {
+
+using winrt::Windows::Data::Json::JsonObject;
+
+constexpr std::wstring_view ACTION_ADD = L"add";
+constexpr std::wstring_view ACTION_SHOW = L"show";
+constexpr std::wstring_view ACTION_TRAY = L"tray";
+
+struct HeaderField {
+    std::wstring_view jsonKey;
+    std::wstring_view headerName;
+};
+
+// Campos do JSON que viram cabeçalhos HTTP, para o servidor nos tratar como o navegador.
+constexpr std::array<HeaderField, 3> HEADER_FIELDS = {{
+    {L"referrer", L"Referer"},
+    {L"cookies", L"Cookie"},
+    {L"userAgent", L"User-Agent"},
+}};
+
+std::wstring stringField(const JsonObject& object, std::wstring_view key)
+{
+    return std::wstring(object.GetNamedString(winrt::hstring(key), L""));
+}
+
+std::vector<std::wstring> commandLineArguments()
+{
+    int count = 0;
+    LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &count);
+    std::vector<std::wstring> result;
+    for (int i = 1; i < count; ++i) {
+        result.emplace_back(arguments[i]);
+    }
+    LocalFree(arguments);
+    return result;
+}
+
+std::wstring firstUrlArgument()
+{
+    const std::vector<std::wstring> arguments = commandLineArguments();
+    const auto url = std::find_if(arguments.begin(), arguments.end(), isWebUrl);
+    if (url == arguments.end()) {
+        return {};
+    }
+    return *url;
+}
+
+void setString(JsonObject& object, std::wstring_view key, std::wstring_view value)
+{
+    object.SetNamedValue(winrt::hstring(key), winrt::Windows::Data::Json::JsonValue::CreateStringValue(value));
+}
+
+}  // namespace
+
+bool isWebUrl(const std::wstring& text)
+{
+    const std::wstring lower = dl::toLower(dl::trim(text));
+    return dl::startsWith(lower, L"http://") || dl::startsWith(lower, L"https://");
+}
+
+bool startsInTray()
+{
+    const std::vector<std::wstring> arguments = commandLineArguments();
+    return std::find(arguments.begin(), arguments.end(), TRAY_ARGUMENT) != arguments.end();
+}
+
+std::string commandLineRequest()
+{
+    JsonObject request;
+    const std::wstring url = firstUrlArgument();
+    setString(request, L"action", ACTION_SHOW);
+    if (startsInTray()) {
+        setString(request, L"action", ACTION_TRAY);
+    }
+    if (!url.empty()) {
+        setString(request, L"action", ACTION_ADD);
+        setString(request, L"url", url);
+    }
+    return dl::toUtf8(request.Stringify());
+}
+
+std::optional<ExternalRequest> parseExternalRequest(const std::string& message)
+{
+    JsonObject object{nullptr};
+    if (!JsonObject::TryParse(winrt::hstring(dl::fromUtf8(message)), object)) {
+        return std::nullopt;
+    }
+    ExternalRequest request;
+    const std::wstring action = stringField(object, L"action");
+    request.showWindow = action == ACTION_SHOW;
+    if (action != ACTION_ADD) {
+        return request;
+    }
+    const std::wstring url = dl::trim(stringField(object, L"url"));
+    if (!isWebUrl(url)) {
+        return std::nullopt;
+    }
+    dl::NewDownload download;
+    download.url = url;
+    download.fileName = stringField(object, L"fileName");
+    for (const HeaderField& field : HEADER_FIELDS) {
+        const std::wstring value = stringField(object, field.jsonKey);
+        if (!value.empty()) {
+            download.headers.push_back(std::wstring(field.headerName) + L": " + value);
+        }
+    }
+    // Só a extensão manda o User-Agent: é o sinal de que o pedido veio do navegador.
+    download.fromBrowser = !stringField(object, L"userAgent").empty();
+    request.download = download;
+    return request;
+}
+
+}  // namespace Downloader

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <style>
+    :root { color-scheme: light dark; font: 13px "Segoe UI Variable", "Segoe UI", sans-serif; }
+    body { margin: 0; padding: 16px; width: 260px; }
+    h1 { font-size: 15px; margin: 0 0 12px; }
+    label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+    #status { margin-top: 12px; opacity: .75; }
+    #status.ok::before { content: "● "; color: #3fb950; }
+    #status.fail::before { content: "● "; color: #f85149; }
+  </style>
+</head>
+<body>
+  <h1>Downloader</h1>
+  <label><input type="checkbox" id="enabled"> Capturar downloads do navegador</label>
+  <div id="status">Verificando o app…</div>
+  <script src="popup.js"></script>
+</body>
+</html>

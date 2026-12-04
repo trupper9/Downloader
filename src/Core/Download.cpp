@@ -1,0 +1,829 @@
+#include "Download.h"
+
+#include "Remote.h"
+#include "SpeedMeter.h"
+#include "StateFile.h"
+#include "Text.h"
+
+#include <shlobj.h>
+
+#include <algorithm>
+#include <array>
+#include <format>
+
+#pragma comment(lib, "shell32.lib")
+
+namespace dl {
+
+namespace {
+
+constexpr uint32_t CHUNK_BYTES = 256 * 1024;
+static_assert(CHUNK_BYTES <= DEFAULT_MIN_SEGMENT_BYTES,
+              "um bloco nunca pode passar do meio de um segmento dividido");
+
+constexpr std::chrono::milliseconds MONITOR_INTERVAL{250};
+constexpr std::chrono::seconds SAVE_INTERVAL{3};
+
+constexpr std::wstring_view PART_EXTENSION = L".dlpart";
+constexpr std::wstring_view STATE_EXTENSION = L".dlstate";
+constexpr std::wstring_view WEAK_ETAG_PREFIX = L"W/";
+
+struct StatusText {
+    DownloadStatus status;
+    std::wstring_view key;
+    std::wstring_view label;
+};
+
+constexpr std::array<StatusText, 6> STATUS_TEXTS = {{
+    {DownloadStatus::Queued, L"queued", L"Na fila"},
+    {DownloadStatus::Connecting, L"connecting", L"Conectando"},
+    {DownloadStatus::Downloading, L"downloading", L"Baixando"},
+    {DownloadStatus::Paused, L"paused", L"Pausado"},
+    {DownloadStatus::Completed, L"completed", L"Concluído"},
+    {DownloadStatus::Failed, L"failed", L"Erro"},
+}};
+
+const StatusText& statusText(DownloadStatus status)
+{
+    const auto found = std::find_if(STATUS_TEXTS.begin(), STATUS_TEXTS.end(),
+                                    [status](const StatusText& text) { return text.status == status; });
+    return *found;
+}
+
+// Validador para If-Range: ETag forte; senão Last-Modified; senão nenhum.
+std::wstring ifRangeValidator(const std::wstring& etag, const std::wstring& lastModified)
+{
+    if (!etag.empty() && !startsWith(etag, WEAK_ETAG_PREFIX)) {
+        return etag;
+    }
+    return lastModified;
+}
+
+// Há um download interrompido desta mesma URL com este nome? Então o nome é nosso, não ocupado.
+bool isResumeOf(const std::wstring& statePath, const std::wstring& url)
+{
+    const std::optional<ResumeState> saved = loadResumeState(statePath);
+    return saved && saved->url == url;
+}
+
+bool sameRemoteFile(const ResumeState& saved, const std::wstring& etag, const std::wstring& lastModified)
+{
+    if (!saved.etag.empty() && !etag.empty()) {
+        return saved.etag == etag;
+    }
+    if (!saved.lastModified.empty() && !lastModified.empty()) {
+        return saved.lastModified == lastModified;
+    }
+    return true;
+}
+
+}  // namespace
+
+std::wstring statusKey(DownloadStatus status)
+{
+    return std::wstring(statusText(status).key);
+}
+
+std::optional<DownloadStatus> statusFromKey(const std::wstring& key)
+{
+    const auto found = std::find_if(STATUS_TEXTS.begin(), STATUS_TEXTS.end(),
+                                    [&key](const StatusText& text) { return text.key == key; });
+    if (found == STATUS_TEXTS.end()) {
+        return std::nullopt;
+    }
+    return found->status;
+}
+
+std::wstring statusLabel(DownloadStatus status)
+{
+    return std::wstring(statusText(status).label);
+}
+
+bool isActive(DownloadStatus status)
+{
+    return status == DownloadStatus::Connecting || status == DownloadStatus::Downloading;
+}
+
+Download::RequestTracker::RequestTracker(Download& owner, HttpRequest& request)
+    : m_owner(owner), m_request(request)
+{
+    const std::lock_guard lock(m_owner.m_requestsMutex);
+    m_owner.m_requests.insert(&m_request);
+}
+
+Download::RequestTracker::~RequestTracker()
+{
+    const std::lock_guard lock(m_owner.m_requestsMutex);
+    m_owner.m_requests.erase(&m_request);
+}
+
+Download::Download(RateLimiter& limiter, DownloadRequest request, Listener listener)
+    : m_limiter(limiter), m_listener(std::move(listener)), m_request(std::move(request))
+{
+    m_request.maxConnections = std::clamp(m_request.maxConnections, 1, MAX_CONNECTIONS);
+    m_request.minSegmentBytes = std::max<uint64_t>(m_request.minSegmentBytes, CHUNK_BYTES);
+}
+
+void Download::setTuning(const DownloadTuning& tuning)
+{
+    const std::lock_guard lock(m_mutex);
+    m_tuning = tuning;
+    m_request.maxConnections = std::clamp(tuning.maxConnections, 1, MAX_CONNECTIONS);
+}
+
+Download::~Download()
+{
+    requestStop();
+    joinThread();
+}
+
+void Download::start()
+{
+    if (m_running.exchange(true)) {
+        return;
+    }
+    joinThread();
+    m_stopFlag = false;
+    m_pauseRequested = false;
+    m_aborted = false;
+    {
+        const std::lock_guard lock(m_mutex);
+        m_error.clear();
+        m_speed = 0.0;
+    }
+    {
+        const std::lock_guard lock(m_mutex);
+        m_runSession = m_tuning.session;
+    }
+    m_thread = std::thread(&Download::run, this);
+}
+
+void Download::pause()
+{
+    if (!m_running) {
+        pauseQueued();
+        return;
+    }
+    requestStop();
+}
+
+void Download::stop()
+{
+    pause();
+    joinThread();
+}
+
+void Download::restoreIdleStatus(DownloadStatus status, const std::wstring& error)
+{
+    if (m_running) {
+        return;
+    }
+    const std::lock_guard lock(m_mutex);
+    m_status = status;
+    m_error = error;
+}
+
+// A thread anterior já terminou ou está terminando. Se quem chama é ela mesma
+// (pelo listener), não dá para esperar a si própria: só solta.
+void Download::joinThread()
+{
+    if (m_thread.joinable() && m_thread.get_id() == std::this_thread::get_id()) {
+        m_thread.detach();
+    }
+    if (m_thread.joinable()) {
+        m_thread.join();
+    }
+}
+
+void Download::pauseQueued()
+{
+    {
+        const std::lock_guard lock(m_mutex);
+        if (m_status != DownloadStatus::Queued) {
+            return;
+        }
+        m_status = DownloadStatus::Paused;
+    }
+    notify();
+}
+
+void Download::requestStop()
+{
+    m_pauseRequested = true;
+    m_stopFlag = true;
+    cancelRequests();
+    m_wake.notify_all();
+}
+
+void Download::restoreSavedProgress()
+{
+    const std::optional<ResumeState> saved = loadResumeState(statePath());
+    if (!saved) {
+        return;
+    }
+    {
+        const std::lock_guard lock(m_mutex);
+        m_totalSize = saved->totalSize;
+        m_rangeable = true;
+    }
+    m_segments.restore(saved->segments);
+}
+
+void Download::markQueued()
+{
+    if (m_running) {
+        return;
+    }
+    setStatus(DownloadStatus::Queued);
+}
+
+void Download::markCompleted(const std::wstring& filePath, uint64_t size)
+{
+    {
+        const std::lock_guard lock(m_mutex);
+        m_completedPath = filePath;
+        m_totalSize = size;
+        m_status = DownloadStatus::Completed;
+    }
+    m_segments.reset(size);
+    m_segments.advance(0, size);
+}
+
+void Download::discardPartialFiles()
+{
+    if (m_running) {
+        return;
+    }
+    DeleteFileW(partPath().c_str());
+    DeleteFileW(statePath().c_str());
+}
+
+bool Download::isRunning() const
+{
+    return m_running;
+}
+
+DownloadProgress Download::progress() const
+{
+    DownloadProgress progress;
+    {
+        const std::lock_guard lock(m_mutex);
+        progress.status = m_status;
+        progress.fileName = m_request.fileName;
+        progress.filePath = m_completedPath;
+        progress.totalBytes = m_totalSize;
+        progress.bytesPerSecond = m_speed;
+        progress.resumable = m_rangeable;
+        progress.error = m_error;
+    }
+    {
+        const std::lock_guard lock(m_requestsMutex);
+        progress.connections = static_cast<int>(m_requests.size());
+    }
+    progress.receivedBytes = receivedBytes();
+    progress.segments = m_segments.pending();
+    return progress;
+}
+
+DownloadRequest Download::request() const
+{
+    const std::lock_guard lock(m_mutex);
+    return m_request;
+}
+
+void Download::run()
+{
+    setStatus(DownloadStatus::Connecting);
+    const std::optional<RemoteFile> remote = probe();
+    if (!remote || !prepareTarget(*remote)) {
+        conclude();
+        return;
+    }
+    setStatus(DownloadStatus::Downloading);
+    runWorkers(workerCount());
+    conclude();
+}
+
+std::optional<RemoteFile> Download::probe()
+{
+    for (int attempt = 1; !stopping(); ++attempt) {
+        std::optional<RemoteFile> remote = probeOnce();
+        if (remote) {
+            return remote;
+        }
+        if (m_aborted || retryLimitReached(attempt) || !waitFor(retryDelay())) {
+            return std::nullopt;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<RemoteFile> Download::probeOnce()
+{
+    const DownloadRequest request = this->request();
+    if (!m_runSession) {
+        abort(L"Sessão de rede não configurada");
+        return std::nullopt;
+    }
+    RequestSpec spec = probeRequest(request.url, request.headers);
+    spec.login = tuning().login;
+    HttpRequest http(*m_runSession, spec);
+    const RequestTracker tracker(*this, http);
+    if (stopping()) {
+        return std::nullopt;
+    }
+    if (!http.send()) {
+        recordError(http.lastError());
+        return std::nullopt;
+    }
+    const ProbeResult result = describeProbeResponse(http, request.url);
+    if (result.permanent) {
+        abort(result.error);
+        return std::nullopt;
+    }
+    if (!result.file) {
+        recordError(result.error);
+    }
+    return result.file;
+}
+
+bool Download::prepareTarget(const RemoteFile& remote)
+{
+    {
+        const std::lock_guard lock(m_mutex);
+        m_remote = remote;
+        m_totalSize = remote.totalSize;
+        m_rangeable = remote.rangeable;
+    }
+    resolveFileName(remote);
+    if (restoreFromState(remote)) {
+        return true;
+    }
+    return startFresh();
+}
+
+void Download::resolveFileName(const RemoteFile& remote)
+{
+    if (!request().fileName.empty()) {
+        return;
+    }
+    const std::wstring directory = request().directory;
+    const std::wstring parts = partDirectory();
+    const auto isTaken = [&directory, &parts, &remote](const std::wstring& name) {
+        const std::wstring partBase = joinPath(parts, name);
+        if (isResumeOf(partBase + std::wstring(STATE_EXTENSION), remote.finalUrl)) {
+            return false;
+        }
+        return fileExists(joinPath(directory, name)) || fileExists(partBase + std::wstring(PART_EXTENSION));
+    };
+    const std::wstring name = uniqueFileName(remote.suggestedName, isTaken);
+    const std::lock_guard lock(m_mutex);
+    m_request.fileName = name;
+}
+
+bool Download::restoreFromState(const RemoteFile& remote)
+{
+    if (!remote.rangeable) {
+        return false;
+    }
+    const std::optional<ResumeState> saved = loadResumeState(statePath());
+    if (!saved || saved->totalSize != remote.totalSize || saved->segments.empty()) {
+        return false;
+    }
+    if (!sameRemoteFile(*saved, remote.etag, remote.lastModified)) {
+        return false;
+    }
+    if (!m_file.openExisting(partPath())) {
+        return false;
+    }
+    m_segments.restore(saved->segments);
+    return true;
+}
+
+bool Download::startFresh()
+{
+    DeleteFileW(statePath().c_str());
+    const std::wstring directory = request().directory;
+    SHCreateDirectoryExW(nullptr, directory.c_str(), nullptr);
+    SHCreateDirectoryExW(nullptr, partDirectory().c_str(), nullptr);
+
+    const std::optional<uint64_t> total = m_remote.totalSize;
+    const uint64_t available = freeDiskSpace(directory);
+    if (total && available != 0 && available < *total) {
+        abort(std::format(L"Espaço insuficiente: precisa de {}, livre {}", formatBytes(*total), formatBytes(available)));
+        return false;
+    }
+    if (!m_file.create(partPath(), total.value_or(0))) {
+        abort(m_file.lastError());
+        return false;
+    }
+    m_segments.reset(total.value_or(UNKNOWN_END));
+    return true;
+}
+
+int Download::workerCount() const
+{
+    const std::lock_guard lock(m_mutex);
+    if (!m_rangeable) {
+        return 1;
+    }
+    return m_request.maxConnections;
+}
+
+void Download::runWorkers(int count)
+{
+    m_activeWorkers = count;
+    {
+        std::vector<std::jthread> workers;
+        workers.reserve(static_cast<size_t>(count));
+        for (int worker = 0; worker < count; ++worker) {
+            workers.emplace_back(&Download::workerLoop, this, worker);
+        }
+        monitor();
+    }
+    saveState();
+}
+
+void Download::workerLoop(int worker)
+{
+    const uint64_t minSegment = request().minSegmentBytes;
+    const bool allowSplit = m_rangeable;
+    int failures = 0;
+    while (!stopping()) {
+        const std::optional<size_t> lease = m_segments.acquire(worker, minSegment, allowSplit);
+        if (!lease) {
+            break;
+        }
+        const FetchOutcome outcome = fetchSegment(*lease);
+        m_segments.release(*lease);
+        if (outcome == FetchOutcome::Done) {
+            failures = 0;
+            continue;
+        }
+        if (outcome == FetchOutcome::Stopped || outcome == FetchOutcome::Fatal) {
+            break;
+        }
+        // O servidor recusou mais uma conexão: seguimos com menos, mas nunca com nenhuma.
+        if (outcome == FetchOutcome::Throttled && m_activeWorkers > 1) {
+            break;
+        }
+        ++failures;
+        if (retryLimitReached(failures) || !waitFor(retryDelay())) {
+            break;
+        }
+    }
+    --m_activeWorkers;
+    m_wake.notify_all();
+}
+
+Download::FetchOutcome Download::fetchSegment(size_t index)
+{
+    if (!m_rangeable) {
+        m_segments.rewind(index);
+    }
+    const uint64_t position = m_segments.position(index);
+    HttpRequest http(*m_runSession, segmentRequest(position, m_segments.end(index)));
+    const RequestTracker tracker(*this, http);
+    if (stopping()) {
+        return FetchOutcome::Stopped;
+    }
+    if (!http.send()) {
+        return transportFailure(http.lastError());
+    }
+    const std::optional<FetchOutcome> rejected = rejectResponse(http, position);
+    if (rejected) {
+        return *rejected;
+    }
+    return streamBody(http, index);
+}
+
+RequestSpec Download::segmentRequest(uint64_t position, uint64_t end) const
+{
+    const std::lock_guard lock(m_mutex);
+    RequestSpec spec{m_remote.finalUrl, m_request.headers, std::nullopt, L"", m_tuning.login};
+    if (!m_rangeable) {
+        return spec;
+    }
+    spec.range = ByteRange{position, end - 1};
+    spec.ifRange = ifRangeValidator(m_remote.etag, m_remote.lastModified);
+    return spec;
+}
+
+std::optional<Download::FetchOutcome> Download::rejectResponse(const HttpRequest& http, uint64_t position)
+{
+    const uint32_t status = http.status();
+    if (status == HTTP_PARTIAL) {
+        const std::optional<uint64_t> first = firstByteFromContentRange(http.header(L"Content-Range"));
+        if (first && *first != position) {
+            abort(L"O servidor devolveu uma faixa de bytes diferente da pedida");
+            return FetchOutcome::Fatal;
+        }
+        return std::nullopt;
+    }
+    if (status == HTTP_OK && !m_rangeable) {
+        return std::nullopt;
+    }
+    if (status == HTTP_OK) {
+        // Pedimos Range com If-Range e veio o arquivo inteiro: ele mudou no servidor.
+        abort(L"O arquivo mudou no servidor desde o início do download; reinicie-o");
+        return FetchOutcome::Fatal;
+    }
+    recordError(httpError(status));
+    if (status == HTTP_TOO_MANY_REQUESTS || status == HTTP_SERVICE_UNAVAILABLE) {
+        return FetchOutcome::Throttled;
+    }
+    if (isPermanentHttpError(status)) {
+        abort(httpError(status));
+        return FetchOutcome::Fatal;
+    }
+    return FetchOutcome::Retry;
+}
+
+Download::FetchOutcome Download::streamBody(HttpRequest& http, size_t index)
+{
+    std::vector<uint8_t> buffer(CHUNK_BYTES);
+    while (!stopping()) {
+        const std::optional<uint32_t> received = http.read(buffer.data(), CHUNK_BYTES);
+        if (!received) {
+            return transportFailure(http.lastError());
+        }
+        if (*received == 0) {
+            return finishStream(index);
+        }
+        if (!m_limiter.consume(*received, m_stopFlag)) {
+            return FetchOutcome::Stopped;
+        }
+        // Outra conexão pode ter encolhido este segmento: grava só o que ainda é nosso.
+        const Slice slice = m_segments.nextSlice(index, *received);
+        if (!m_file.writeAt(slice.offset, buffer.data(), slice.length)) {
+            abort(m_file.lastError());
+            return FetchOutcome::Fatal;
+        }
+        if (m_segments.advance(index, slice.length)) {
+            return FetchOutcome::Done;
+        }
+    }
+    return FetchOutcome::Stopped;
+}
+
+Download::FetchOutcome Download::finishStream(size_t index)
+{
+    const uint64_t position = m_segments.position(index);
+    if (m_segments.end(index) == UNKNOWN_END) {
+        m_segments.closeAt(index, position);
+        const std::lock_guard lock(m_mutex);
+        m_totalSize = position;
+        return FetchOutcome::Done;
+    }
+    if (position >= m_segments.end(index)) {
+        return FetchOutcome::Done;
+    }
+    return transportFailure(L"A conexão foi encerrada antes do fim do segmento");
+}
+
+Download::FetchOutcome Download::transportFailure(const std::wstring& error)
+{
+    if (stopping()) {
+        return FetchOutcome::Stopped;
+    }
+    recordError(error);
+    return FetchOutcome::Retry;
+}
+
+void Download::monitor()
+{
+    SpeedMeter meter;
+    auto lastSave = std::chrono::steady_clock::now();
+    while (m_activeWorkers > 0) {
+        {
+            std::unique_lock lock(m_wakeMutex);
+            m_wake.wait_for(lock, MONITOR_INTERVAL, [this] { return m_activeWorkers == 0; });
+        }
+        meter.sample(receivedBytes());
+        {
+            const std::lock_guard lock(m_mutex);
+            m_speed = meter.bytesPerSecond();
+        }
+        notify();
+        const auto now = std::chrono::steady_clock::now();
+        if (now - lastSave >= SAVE_INTERVAL) {
+            saveState();
+            lastSave = now;
+        }
+    }
+}
+
+void Download::conclude()
+{
+    {
+        const std::lock_guard lock(m_mutex);
+        m_speed = 0.0;
+    }
+    if (m_file.isOpen() && !m_aborted && m_segments.complete()) {
+        finishCompleted();
+        return;
+    }
+    m_file.close();
+    if (m_pauseRequested && !m_aborted) {
+        finishRun(DownloadStatus::Paused);
+        return;
+    }
+    finishRun(DownloadStatus::Failed);
+}
+
+void Download::finishCompleted()
+{
+    m_file.flush();
+    m_file.close();
+    const std::wstring directory = request().directory;
+    const bool overwrite = request().overwrite;
+    const auto isTaken = [&directory, overwrite](const std::wstring& name) {
+        return !overwrite && fileExists(joinPath(directory, name));
+    };
+    const std::wstring finalName = uniqueFileName(request().fileName, isTaken);
+    const std::wstring finalPath = finalPathFor(finalName);
+    // COPY_ALLOWED: com pasta temporária em outro disco, o Windows copia e apaga a parte.
+    DWORD moveFlags = MOVEFILE_WRITE_THROUGH | MOVEFILE_COPY_ALLOWED;
+    if (overwrite) {
+        moveFlags |= MOVEFILE_REPLACE_EXISTING;
+    }
+    if (!MoveFileExW(partPath().c_str(), finalPath.c_str(), moveFlags)) {
+        recordError(L"Não foi possível renomear o arquivo: " + describeSystemError(GetLastError()));
+        finishRun(DownloadStatus::Failed);
+        return;
+    }
+    DeleteFileW(statePath().c_str());
+    applyServerTime(finalPath);
+    {
+        const std::lock_guard lock(m_mutex);
+        m_request.fileName = finalName;
+        m_completedPath = finalPath;
+        m_error.clear();
+    }
+    finishRun(DownloadStatus::Completed);
+}
+
+void Download::finishRun(DownloadStatus status)
+{
+    m_running = false;
+    setStatus(status);
+}
+
+void Download::saveState()
+{
+    if (!m_rangeable || !m_file.isOpen()) {
+        return;
+    }
+    ResumeState state;
+    {
+        const std::lock_guard lock(m_mutex);
+        state.url = m_remote.finalUrl;
+        state.totalSize = m_totalSize.value_or(0);
+        state.etag = m_remote.etag;
+        state.lastModified = m_remote.lastModified;
+    }
+    // A foto dos segmentos vem antes do flush: assim o estado nunca promete bytes que
+    // ainda não chegaram ao disco.
+    state.segments = m_segments.pending();
+    m_file.flush();
+    saveResumeState(statePath(), state);
+}
+
+void Download::recordError(const std::wstring& error)
+{
+    const std::lock_guard lock(m_mutex);
+    m_error = error;
+}
+
+void Download::abort(const std::wstring& reason)
+{
+    recordError(reason);
+    m_aborted = true;
+    m_stopFlag = true;
+    cancelRequests();
+    m_wake.notify_all();
+}
+
+void Download::cancelRequests()
+{
+    const std::lock_guard lock(m_requestsMutex);
+    for (HttpRequest* request : m_requests) {
+        request->cancel();
+    }
+}
+
+bool Download::stopping() const
+{
+    return m_stopFlag;
+}
+
+bool Download::waitFor(std::chrono::milliseconds delay)
+{
+    std::unique_lock lock(m_wakeMutex);
+    m_wake.wait_for(lock, delay, [this] { return stopping(); });
+    return !stopping();
+}
+
+void Download::setStatus(DownloadStatus status)
+{
+    {
+        const std::lock_guard lock(m_mutex);
+        m_status = status;
+    }
+    notify();
+}
+
+void Download::notify()
+{
+    if (!m_listener) {
+        return;
+    }
+    m_listener(progress());
+}
+
+uint64_t Download::receivedBytes() const
+{
+    const std::vector<Segment> pending = m_segments.pending();
+    std::optional<uint64_t> total;
+    {
+        const std::lock_guard lock(m_mutex);
+        total = m_totalSize;
+    }
+    if (!pending.empty() && pending.front().end == UNKNOWN_END) {
+        return pending.front().position;
+    }
+    uint64_t missing = 0;
+    for (const Segment& segment : pending) {
+        missing += segment.end - segment.position;
+    }
+    return total.value_or(0) - std::min(missing, total.value_or(0));
+}
+
+std::wstring Download::partDirectory() const
+{
+    const DownloadRequest current = request();
+    if (current.partDirectory.empty()) {
+        return current.directory;
+    }
+    return current.partDirectory;
+}
+
+std::wstring Download::partPath() const
+{
+    return joinPath(partDirectory(), request().fileName + std::wstring(PART_EXTENSION));
+}
+
+std::wstring Download::statePath() const
+{
+    return joinPath(partDirectory(), request().fileName + std::wstring(STATE_EXTENSION));
+}
+
+DownloadTuning Download::tuning() const
+{
+    const std::lock_guard lock(m_mutex);
+    return m_tuning;
+}
+
+bool Download::retryLimitReached(int failures) const
+{
+    const int limit = tuning().retryAttempts;
+    return limit > 0 && failures > limit;
+}
+
+std::chrono::seconds Download::retryDelay() const
+{
+    return tuning().retryDelay;
+}
+
+// "Definir a data do arquivo como fornecida pelo servidor" (Last-Modified).
+void Download::applyServerTime(const std::wstring& path) const
+{
+    std::wstring lastModified;
+    {
+        const std::lock_guard lock(m_mutex);
+        if (!m_tuning.useServerTime) {
+            return;
+        }
+        lastModified = m_remote.lastModified;
+    }
+    SYSTEMTIME systemTime{};
+    FILETIME fileTime{};
+    if (lastModified.empty() || !WinHttpTimeToSystemTime(lastModified.c_str(), &systemTime) ||
+        !SystemTimeToFileTime(&systemTime, &fileTime)) {
+        return;
+    }
+    const HANDLE file = CreateFileW(path.c_str(), FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+                                    FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    SetFileTime(file, &fileTime, nullptr, &fileTime);
+    CloseHandle(file);
+}
+
+std::wstring Download::finalPathFor(const std::wstring& fileName) const
+{
+    return joinPath(request().directory, fileName);
+}
+
+}  // namespace dl

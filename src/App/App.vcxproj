@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals">
+    <CppWinRTOptimized>true</CppWinRTOptimized>
+    <CppWinRTRootNamespaceAutoMerge>true</CppWinRTRootNamespaceAutoMerge>
+    <MinimalCoreWin>true</MinimalCoreWin>
+    <ProjectGuid>{6B1D2C3A-1F0E-4C55-9E21-0D5A7C1B9F03}</ProjectGuid>
+    <ProjectName>App</ProjectName>
+    <RootNamespace>Downloader</RootNamespace>
+    <TargetName>Downloader</TargetName>
+    <DefaultLanguage>pt-BR</DefaultLanguage>
+    <MinimumVisualStudioVersion>17.0</MinimumVisualStudioVersion>
+    <AppContainerApplication>false</AppContainerApplication>
+    <AppxPackage>false</AppxPackage>
+    <WindowsTargetPlatformVersion>10.0.26100.0</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformMinVersion>10.0.19041.0</WindowsTargetPlatformMinVersion>
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <DesktopCompatible>true</DesktopCompatible>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="..\..\build\Cpp.props" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)pch.pch</PrecompiledHeaderOutputFile>
+      <AdditionalOptions>%(AdditionalOptions) /bigobj</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CppWinRT" Version="2.0.250303.1" />
+    <PackageReference Include="Microsoft.Windows.ImplementationLibrary" Version="1.0.250325.1" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Base" Version="1.8.251216001" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="1.8.260803002" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="1.8.260708001" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="1.8.260803003" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="1.8.260921001" />
+  </ItemGroup>
+  <ItemGroup>
+    <Manifest Include="app.manifest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="App.rc" />
+    <None Include="TrayIcons.rc2" />
+    <None Include="Ui\DuplicateWindow.xaml" />
+    <None Include="Ui\SettingsWindow.xaml" />
+    <None Include="Ui\CompletedWindow.xaml" />
+    <None Include="Ui\MainWindow.xaml" />
+    <None Include="Ui\DownloadRow.xaml" />
+    <None Include="Ui\CaptureWindow.xaml" />
+    <Image Include="Assets\app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="pch.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="App.h" />
+    <ClInclude Include="MainWindow.h" />
+    <ClInclude Include="DownloadRow.h" />
+    <ClInclude Include="ProgressText.h" />
+    <ClInclude Include="XamlLoader.h" />
+    <ClInclude Include="ExternalRequest.h" />
+    <ClInclude Include="CaptureWindow.h" />
+    <ClInclude Include="TrayIcon.h" />
+    <ClInclude Include="TrayAnimator.h" />
+    <ClInclude Include="Dialogs.h" />
+    <ClInclude Include="WindowHelpers.h" />
+    <ClInclude Include="DuplicateWindow.h" />
+    <ClInclude Include="Shell.h" />
+    <ClInclude Include="Sounds.h" />
+    <ClInclude Include="CompletedWindow.h" />
+    <ClInclude Include="FormControls.h" />
+    <ClInclude Include="SettingsWindow.h" />
+    <ClInclude Include="GlassBackdrop.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="pch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="App.cpp" />
+    <ClCompile Include="MainWindow.cpp" />
+    <ClCompile Include="DownloadRow.cpp" />
+    <ClCompile Include="ProgressText.cpp" />
+    <ClCompile Include="XamlLoader.cpp" />
+    <ClCompile Include="ExternalRequest.cpp" />
+    <ClCompile Include="CaptureWindow.cpp" />
+    <ClCompile Include="TrayIcon.cpp" />
+    <ClCompile Include="TrayAnimator.cpp" />
+    <ClCompile Include="Dialogs.cpp" />
+    <ClCompile Include="WindowHelpers.cpp" />
+    <ClCompile Include="DuplicateWindow.cpp" />
+    <ClCompile Include="Shell.cpp" />
+    <ClCompile Include="Sounds.cpp" />
+    <ClCompile Include="CompletedWindow.cpp" />
+    <ClCompile Include="FormControls.cpp" />
+    <ClCompile Include="SettingsWindow.cpp" />
+    <ClCompile Include="GlassBackdrop.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\Core.vcxproj">
+      <Project>{6B1D2C3A-1F0E-4C55-9E21-0D5A7C1B9F01}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

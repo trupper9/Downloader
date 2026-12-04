@@ -1,0 +1,11 @@
+#include "resource.h"
+
+IDI_APP_ICON ICON "Assets\\app.ico"
+#include "TrayIcons.rc2"
+
+IDR_MAIN_WINDOW_XAML RCDATA "Ui\\MainWindow.xaml"
+IDR_DOWNLOAD_ROW_XAML RCDATA "Ui\\DownloadRow.xaml"
+IDR_CAPTURE_WINDOW_XAML RCDATA "Ui\\CaptureWindow.xaml"
+IDR_SETTINGS_WINDOW_XAML RCDATA "Ui\\SettingsWindow.xaml"
+IDR_COMPLETED_WINDOW_XAML RCDATA "Ui\\CompletedWindow.xaml"
+IDR_DUPLICATE_WINDOW_XAML RCDATA "Ui\\DuplicateWindow.xaml"

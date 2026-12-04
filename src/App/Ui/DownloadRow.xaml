@@ -1,0 +1,26 @@
+<Grid
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Padding="4,12" ColumnSpacing="14">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Border Width="40" Height="40" CornerRadius="8" VerticalAlignment="Center"
+            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+        <FontIcon x:Name="RowIcon" Glyph="&#xE896;" FontSize="18" />
+    </Border>
+    <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="RowName" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="RowStatus" Grid.Column="1" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Grid>
+        <ProgressBar x:Name="RowProgress" Maximum="100" />
+        <TextBlock x:Name="RowDetail" Style="{StaticResource CaptionTextBlockStyle}"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+    </StackPanel>
+</Grid>

@@ -1,0 +1,48 @@
+<Grid
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Padding="20,12,20,20" RowSpacing="12" ColumnSpacing="12">
+    <Grid.RowDefinitions>
+        <RowDefinition Height="32" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <!-- Barra de título própria. -->
+    <StackPanel x:Name="CaptureTitleBar" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <FontIcon Glyph="&#xE896;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        <TextBlock Text="Informação do arquivo de download" Style="{StaticResource CaptionTextBlockStyle}" />
+    </StackPanel>
+
+    <TextBlock Grid.Row="1" Text="URL" VerticalAlignment="Center" />
+    <TextBox x:Name="CaptureUrl" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" />
+
+    <TextBlock Grid.Row="2" Text="Categoria" VerticalAlignment="Center" />
+    <ComboBox x:Name="CaptureCategory" Grid.Row="2" Grid.Column="1" MinWidth="220" />
+
+    <TextBlock Grid.Row="3" Text="Salvar como" VerticalAlignment="Center" />
+    <TextBox x:Name="CapturePath" Grid.Row="3" Grid.Column="1" />
+    <Button x:Name="CaptureBrowse" Grid.Row="3" Grid.Column="2" Content="…" MinWidth="44"
+            ToolTipService.ToolTip="Escolher onde salvar" />
+
+    <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="10">
+        <ProgressRing x:Name="CaptureBusy" Width="16" Height="16" IsActive="True" />
+        <TextBlock x:Name="CaptureInfo" Text="Consultando o servidor…" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+    </StackPanel>
+
+    <StackPanel Grid.Row="6" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button x:Name="CaptureLater" Content="Baixar mais tarde" />
+        <Button x:Name="CaptureStart" Content="Iniciar download" Style="{StaticResource AccentButtonStyle}" />
+        <Button x:Name="CaptureCancel" Content="Cancelar" />
+    </StackPanel>
+
+</Grid>

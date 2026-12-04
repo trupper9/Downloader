@@ -1,0 +1,42 @@
+<Grid
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Padding="20,12,20,20" RowSpacing="10">
+    <Grid.RowDefinitions>
+        <RowDefinition Height="32" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <StackPanel x:Name="DuplicateTitleBar" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <FontIcon Glyph="&#xE8C8;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        <TextBlock Text="Link de download duplicado" Style="{StaticResource CaptionTextBlockStyle}" />
+    </StackPanel>
+
+    <TextBox x:Name="DuplicateUrl" Grid.Row="1" IsReadOnly="True" />
+
+    <TextBlock Grid.Row="2" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+               Text="Este arquivo já está na lista de downloads. Escolha o que fazer, ou Cancelar para ignorar este download." />
+
+    <StackPanel Grid.Row="3" Spacing="2">
+        <RadioButton x:Name="DuplicateRename" GroupName="Duplicate" Content="Adicionar de novo e numerar o arquivo (ex.: arquivo (1).zip)" />
+        <RadioButton x:Name="DuplicateOverwrite" GroupName="Duplicate" Content="Adicionar de novo e sobrepor o arquivo existente" />
+        <RadioButton x:Name="DuplicateShow" GroupName="Duplicate" Content="Mostrar o download concluído, ou então retomá-lo" />
+    </StackPanel>
+
+    <Grid Grid.Row="5" ColumnSpacing="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <CheckBox x:Name="DuplicateRemember" VerticalAlignment="Center"
+                  Content="Lembrar a escolha e não perguntar de novo (dá para mudar em Opções → Downloads)" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+            <Button x:Name="DuplicateOk" Content="OK" Style="{StaticResource AccentButtonStyle}" MinWidth="88" />
+            <Button x:Name="DuplicateCancel" Content="Cancelar" MinWidth="88" />
+        </StackPanel>
+    </Grid>
+</Grid>
