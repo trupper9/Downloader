@@ -2,31 +2,30 @@
 #define DOWNLOADER_APP_COMPLETED_WINDOW_H
 
 #include "Download.h"
-#include "GlassBackdrop.h"
+#include "WindowShell.h"
 
 #include <functional>
 #include <memory>
 
 namespace Downloader {
 
-// Aviso de "download concluído" com Abrir / Abrir pasta / Fechar.
+// Aviso de "download concluído" com Abrir / Abrir pasta / Fechar. Reaproveitada.
 class CompletedWindow {
 public:
-    using Closed = std::function<void(CompletedWindow* window, bool dontShowAgain)>;
+    using Closed = std::function<void(bool dontShowAgain)>;
 
-    CompletedWindow(const dl::DownloadProgress& progress, const dl::Settings& settings, HICON icon, Closed closed);
-    ~CompletedWindow();
-    CompletedWindow(const CompletedWindow&) = delete;
-    CompletedWindow& operator=(const CompletedWindow&) = delete;
+    CompletedWindow(HICON icon, const dl::Settings& settings);
 
-    void show();
+    void open(const dl::DownloadProgress& progress, const dl::Settings& settings, Closed closed,
+              const std::shared_ptr<PerfTrace>& trace = nullptr);
+    void prewarm();
+    void onClosed(std::function<void()> callback);
 
 private:
-    winrt::Microsoft::UI::Xaml::Window m_window;
-    winrt::Microsoft::UI::Xaml::FrameworkElement m_root{nullptr};
-    std::unique_ptr<GlassBackdrop> m_glass;
+    WindowShell m_shell;
     std::wstring m_filePath;
     Closed m_closed;
+    std::function<void()> m_onClosed;
 };
 
 }  // namespace Downloader

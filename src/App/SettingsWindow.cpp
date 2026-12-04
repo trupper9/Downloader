@@ -78,57 +78,57 @@ std::wstring loginLabel(const dl::SiteLogin& login)
 
 }  // namespace
 
-SettingsWindow::SettingsWindow(const dl::Settings& current, HICON icon, Callbacks callbacks)
-    : m_original(current), m_draft(current), m_callbacks(std::move(callbacks))
+SettingsWindow::SettingsWindow(HICON icon, const dl::Settings& settings, Callbacks callbacks)
+    : m_original(settings), m_draft(settings), m_callbacks(std::move(callbacks)),
+      m_shell(WindowShellOptions{IDR_SETTINGS_WINDOW_XAML, std::wstring(WINDOW_TITLE), L"SettingsTitleBar", WINDOW_WIDTH,
+                                 WINDOW_HEIGHT, false},
+              icon, settings)
 {
-    m_root = loadXaml(IDR_SETTINGS_WINDOW_XAML);
-    m_window.Content(m_root);
-    openWithoutFlash(m_window, m_root);
-    configureWindow(icon);
     bindNavigation();
     bindChoices();
     bindLists();
     bindButtons();
     bindAppearance();
+    // Fechou sem salvar: a aparência volta a ser a de antes da prévia.
+    m_shell.onDismissed([this] {
+        if (!m_saved) {
+            m_callbacks.preview(m_original);
+        }
+    });
+}
+
+void SettingsWindow::open(const dl::Settings& current, const std::shared_ptr<PerfTrace>& trace)
+{
+    if (m_shell.isVisible()) {
+        m_shell.present(trace);
+        return;
+    }
+    m_original = current;
+    m_draft = current;
+    m_saved = false;
     load(m_draft);
+    element<Controls::NavigationView>(L"SettingsNav").SelectedItem(
+        element<Controls::NavigationView>(L"SettingsNav").MenuItems().GetAt(0));
     showPage(std::wstring(FIRST_PAGE));
+    perfMark(trace, L"dados preenchidos");
+    m_shell.present(trace);
 }
 
-SettingsWindow::~SettingsWindow() = default;
-
-void SettingsWindow::show()
+void SettingsWindow::prewarm()
 {
-    bringToFront(m_window);
+    load(m_draft);
+    m_shell.prewarm();
 }
 
-void SettingsWindow::close()
+bool SettingsWindow::isOpen() const
 {
-    closeWithoutFlash(m_window);
+    return m_shell.isVisible();
 }
 
 template <typename Element>
 Element SettingsWindow::element(std::wstring_view name) const
 {
-    return findElement<Element>(m_root, name);
-}
-
-void SettingsWindow::configureWindow(HICON icon)
-{
-    m_window.Title(WINDOW_TITLE);
-    m_window.ExtendsContentIntoTitleBar(true);
-    m_window.SetTitleBar(element<Xaml::UIElement>(L"SettingsTitleBar"));
-    setWindowIcon(m_window, icon);
-    resizeForDpi(m_window, WINDOW_WIDTH, WINDOW_HEIGHT);
-    centerOnScreen(m_window);
-    m_glass = std::make_unique<GlassBackdrop>(m_window, m_root);
-    m_glass->apply(m_draft);
-    m_window.Closed([this](auto&&, auto&&) {
-        // Fechou sem salvar: a aparência volta a ser a de antes da prévia.
-        if (!m_saved) {
-            m_callbacks.preview(m_original);
-        }
-        m_callbacks.closed();
-    });
+    return m_shell.element<Element>(name);
 }
 
 void SettingsWindow::bindNavigation()
@@ -274,9 +274,9 @@ void SettingsWindow::bindButtons()
     element<Controls::Button>(L"SettingsSave").Click([this](auto&&, auto&&) {
         m_saved = true;
         m_callbacks.save(read());
-        close();
+        m_shell.dismiss();
     });
-    element<Controls::Button>(L"SettingsCancel").Click([this](auto&&, auto&&) { close(); });
+    element<Controls::Button>(L"SettingsCancel").Click([this](auto&&, auto&&) { m_shell.dismiss(); });
 }
 
 void SettingsWindow::bindAppearance()
@@ -422,13 +422,13 @@ void SettingsWindow::previewAppearance()
     const dl::Settings settings = read();
     element<Controls::TextBlock>(L"OpacityValue").Text(std::format(L"{}%", settings.backgroundOpacity));
     element<Xaml::Controls::Control>(L"OpacitySlider").IsEnabled(settings.acrylicEnabled);
-    m_glass->apply(settings);
+    m_shell.applyAppearance(settings);
     m_callbacks.preview(settings);
 }
 
 void SettingsWindow::browseFolder(const Controls::TextBox& box)
 {
-    const std::optional<std::wstring> folder = pickFolder(windowHandle(m_window), textOf(box));
+    const std::optional<std::wstring> folder = pickFolder(windowHandle(m_shell.window()), textOf(box));
     if (folder) {
         box.Text(*folder);
     }
@@ -436,7 +436,7 @@ void SettingsWindow::browseFolder(const Controls::TextBox& box)
 
 void SettingsWindow::browseSound(const Controls::TextBox& box)
 {
-    const std::optional<std::wstring> file = pickOpenFile(windowHandle(m_window), textOf(box), L"Sons (*.wav)", L"*.wav");
+    const std::optional<std::wstring> file = pickOpenFile(windowHandle(m_shell.window()), textOf(box), L"Sons (*.wav)", L"*.wav");
     if (file) {
         box.Text(*file);
     }

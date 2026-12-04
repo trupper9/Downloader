@@ -6,7 +6,8 @@
 #include "DownloadManager.h"
 #include "DownloadRow.h"
 #include "DuplicateWindow.h"
-#include "GlassBackdrop.h"
+#include "WindowPool.h"
+#include "WindowShell.h"
 #include "SettingsWindow.h"
 #include "TrayAnimator.h"
 #include "TrayIcon.h"
@@ -28,7 +29,7 @@ struct ListFilter {
 // Fechar a janela só a esconde: o app continua na bandeja até "Sair".
 class MainWindow {
 public:
-    MainWindow();
+    explicit MainWindow(std::shared_ptr<PerfTrace> trace = nullptr);
     ~MainWindow();
     MainWindow(const MainWindow&) = delete;
     MainWindow& operator=(const MainWindow&) = delete;
@@ -47,7 +48,9 @@ private:
     void onClick(std::wstring_view elementName, Click action);
     void startManager();
     void createTrayIcon();
-    void hideOnClose();
+    void createWindowPools();
+    void prewarmWindows();
+    void createSettingsWindow();
     void exitApp();
 
     // Configurações
@@ -86,15 +89,10 @@ private:
     void updateCommands();
     void updateFooter();
 
-    // Fecha janelas filhas depois do evento Closed delas (não dá para destruí-las dentro dele).
-    template <typename Window>
-    void forgetLater(std::list<std::unique_ptr<Window>>& windows, Window* window);
-
     HICON m_icon = nullptr;
     dl::Settings m_settings;
-    winrt::Microsoft::UI::Xaml::Window m_window;
+    WindowShell m_shell;
     winrt::Microsoft::UI::Xaml::FrameworkElement m_root{nullptr};
-    std::unique_ptr<GlassBackdrop> m_glass;
     winrt::Microsoft::UI::Xaml::Controls::ListView m_list{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::ListView m_categoryList{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::ContentDialog m_confirmDelete{nullptr};
@@ -108,9 +106,10 @@ private:
     std::unique_ptr<dl::DownloadManager> m_manager;
     std::unique_ptr<TrayIcon> m_tray;
     std::unique_ptr<TrayAnimator> m_trayAnimator;  // depois de m_tray: é destruído antes dele
-    std::list<std::unique_ptr<CaptureWindow>> m_captures;
-    std::list<std::unique_ptr<CompletedWindow>> m_completed;
-    std::list<std::unique_ptr<DuplicateWindow>> m_duplicates;
+    // Janelas reaproveitadas (criar uma janela WinUI na hora custa ~100 ms).
+    std::unique_ptr<WindowPool<CaptureWindow>> m_capturePool;
+    std::unique_ptr<WindowPool<DuplicateWindow>> m_duplicatePool;
+    std::unique_ptr<WindowPool<CompletedWindow>> m_completedPool;
     std::unique_ptr<SettingsWindow> m_settingsWindow;
     std::map<uint64_t, std::unique_ptr<DownloadRow>> m_rows;
     std::set<uint64_t> m_removedIds;

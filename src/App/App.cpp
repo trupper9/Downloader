@@ -8,9 +8,12 @@ namespace Downloader {
 
 void App::OnLaunched(const winrt::Microsoft::UI::Xaml::LaunchActivatedEventArgs&)
 {
+    const auto trace = PerfTrace::startAtProcessCreation(L"principal");
     Resources().MergedDictionaries().Append(winrt::Microsoft::UI::Xaml::Controls::XamlControlsResources());
     softenFocusVisuals();
-    m_window = std::make_unique<MainWindow>();
+    perfMark(trace, L"recursos do WinUI");
+    m_window = std::make_unique<MainWindow>(trace);
+    perfMark(trace, L"construída");
 
     // Pedidos de outras instâncias e do navegador chegam pela thread do pipe.
     MainWindow* window = m_window.get();

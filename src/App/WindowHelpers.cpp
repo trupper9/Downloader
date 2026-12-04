@@ -4,41 +4,12 @@
 
 #include "resource.h"
 
-#include <dwmapi.h>
-
-#include <memory>
-
-#pragma comment(lib, "dwmapi.lib")
 
 namespace Downloader {
 
 namespace {
 
 constexpr UINT BASE_DPI = 96;
-// Quadros a esperar depois do Loaded: o primeiro desenha o XAML, o seguinte já tem o vidro.
-constexpr int FRAMES_BEFORE_REVEAL = 2;
-
-void setCloaked(HWND window, bool cloaked)
-{
-    const BOOL value = cloaked;
-    DwmSetWindowAttribute(window, DWMWA_CLOAK, &value, sizeof(value));
-}
-
-void revealAfterFrames(const winrt::Microsoft::UI::Xaml::Window& window)
-{
-    using winrt::Microsoft::UI::Xaml::Media::CompositionTarget;
-    auto token = std::make_shared<winrt::event_token>();
-    auto frames = std::make_shared<int>(0);
-    *token = CompositionTarget::Rendering([window, token, frames](auto&&, auto&&) {
-        ++*frames;
-        if (*frames < FRAMES_BEFORE_REVEAL) {
-            return;
-        }
-        CompositionTarget::Rendering(*token);
-        setCloaked(windowHandle(window), false);
-    });
-}
-
 int scale(int logical, UINT dpi)
 {
     return MulDiv(logical, static_cast<int>(dpi), static_cast<int>(BASE_DPI));
@@ -81,28 +52,6 @@ void bringToFront(const winrt::Microsoft::UI::Xaml::Window& window)
     }
     window.Activate();
     SetForegroundWindow(handle);
-}
-
-void openWithoutFlash(const winrt::Microsoft::UI::Xaml::Window& window, const winrt::Microsoft::UI::Xaml::FrameworkElement& root)
-{
-    setCloaked(windowHandle(window), true);
-    auto loadedToken = std::make_shared<winrt::event_token>();
-    *loadedToken = root.Loaded([window, root, loadedToken](auto&&, auto&&) {
-        root.Loaded(*loadedToken);
-        revealAfterFrames(window);
-    });
-    // Fechar pelo X: some antes de o Windows apagar o fundo da janela.
-    window.AppWindow().Closing([window](auto&&, const winrt::Microsoft::UI::Windowing::AppWindowClosingEventArgs& args) {
-        if (!args.Cancel()) {
-            setCloaked(windowHandle(window), true);
-        }
-    });
-}
-
-void closeWithoutFlash(const winrt::Microsoft::UI::Xaml::Window& window)
-{
-    setCloaked(windowHandle(window), true);
-    window.Close();
 }
 
 HICON loadAppIcon()

@@ -1,8 +1,8 @@
 #ifndef DOWNLOADER_APP_DUPLICATE_WINDOW_H
 #define DOWNLOADER_APP_DUPLICATE_WINDOW_H
 
-#include "GlassBackdrop.h"
 #include "Settings.h"
+#include "WindowShell.h"
 
 #include <functional>
 #include <memory>
@@ -11,27 +11,26 @@
 namespace Downloader {
 
 // "Link de download duplicado": numerar, sobrepor ou mostrar/retomar o existente.
+// Reaproveitada: open() mostra para um novo link.
 class DuplicateWindow {
 public:
     // Escolha vazia = Cancelar. `remember` = gravar a escolha como padrão nas Opções.
-    using Decided = std::function<void(DuplicateWindow* window, std::optional<dl::DuplicatePolicy> choice, bool remember)>;
+    using Decided = std::function<void(std::optional<dl::DuplicatePolicy> choice, bool remember)>;
 
-    DuplicateWindow(const std::wstring& url, const dl::Settings& settings, HICON icon, Decided decided);
-    ~DuplicateWindow();
-    DuplicateWindow(const DuplicateWindow&) = delete;
-    DuplicateWindow& operator=(const DuplicateWindow&) = delete;
+    DuplicateWindow(HICON icon, const dl::Settings& settings);
 
-    void show();
+    void open(const std::wstring& url, const dl::Settings& settings, Decided decided,
+              const std::shared_ptr<PerfTrace>& trace = nullptr);
+    void prewarm();
+    void onClosed(std::function<void()> callback);
 
 private:
     void decide(std::optional<dl::DuplicatePolicy> choice);
     dl::DuplicatePolicy selected() const;
 
-    winrt::Microsoft::UI::Xaml::Window m_window;
-    winrt::Microsoft::UI::Xaml::FrameworkElement m_root{nullptr};
-    std::unique_ptr<GlassBackdrop> m_glass;
+    WindowShell m_shell;
     Decided m_decided;
-    bool m_decidedOnce = false;
+    std::function<void()> m_onClosed;
 };
 
 }  // namespace Downloader

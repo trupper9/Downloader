@@ -2,8 +2,6 @@
 
 #include "DuplicateWindow.h"
 
-#include "WindowHelpers.h"
-#include "XamlLoader.h"
 #include "resource.h"
 
 namespace Downloader {
@@ -14,7 +12,12 @@ namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
 
 constexpr int WINDOW_WIDTH = 560;
 constexpr int WINDOW_HEIGHT = 330;
-constexpr std::wstring_view WINDOW_TITLE = L"Link de download duplicado";
+
+WindowShellOptions shellOptions()
+{
+    return {IDR_DUPLICATE_WINDOW_XAML, L"Link de download duplicado", L"DuplicateTitleBar", WINDOW_WIDTH, WINDOW_HEIGHT,
+            true};
+}
 
 bool isChecked(const Controls::RadioButton& button)
 {
@@ -24,67 +27,62 @@ bool isChecked(const Controls::RadioButton& button)
 
 }  // namespace
 
-DuplicateWindow::DuplicateWindow(const std::wstring& url, const dl::Settings& settings, HICON icon, Decided decided)
-    : m_decided(std::move(decided))
+DuplicateWindow::DuplicateWindow(HICON icon, const dl::Settings& settings)
+    : m_shell(shellOptions(), icon, settings)
 {
-    using winrt::Microsoft::UI::Windowing::OverlappedPresenter;
-    m_root = loadXaml(IDR_DUPLICATE_WINDOW_XAML);
-    m_window.Content(m_root);
-    openWithoutFlash(m_window, m_root);
-    m_window.Title(WINDOW_TITLE);
-    m_window.ExtendsContentIntoTitleBar(true);
-    m_window.SetTitleBar(findElement<winrt::Microsoft::UI::Xaml::UIElement>(m_root, L"DuplicateTitleBar"));
-    const OverlappedPresenter presenter = OverlappedPresenter::Create();
-    presenter.IsResizable(false);
-    presenter.IsMaximizable(false);
-    presenter.IsMinimizable(false);
-    presenter.IsAlwaysOnTop(true);
-    m_window.AppWindow().SetPresenter(presenter);
-    setWindowIcon(m_window, icon);
-    resizeForDpi(m_window, WINDOW_WIDTH, WINDOW_HEIGHT);
-    centerOnScreen(m_window);
-    m_glass = std::make_unique<GlassBackdrop>(m_window, m_root);
-    m_glass->apply(settings);
-
-    findElement<Controls::TextBox>(m_root, L"DuplicateUrl").Text(url);
-    // A opção sugerida é sobrepor o arquivo existente.
-    findElement<Controls::RadioButton>(m_root, L"DuplicateOverwrite").IsChecked(true);
-    findElement<Controls::Button>(m_root, L"DuplicateOk").Click([this](auto&&, auto&&) {
-        decide(selected());
-        closeWithoutFlash(m_window);
-    });
-    findElement<Controls::Button>(m_root, L"DuplicateCancel").Click([this](auto&&, auto&&) {
+    m_shell.element<Controls::Button>(L"DuplicateOk").Click([this](auto&&, auto&&) { decide(selected()); });
+    m_shell.element<Controls::Button>(L"DuplicateCancel").Click([this](auto&&, auto&&) { decide(std::nullopt); });
+    // Fechar pelo X (ou Esc) conta como Cancelar.
+    m_shell.onDismissed([this] {
         decide(std::nullopt);
-        closeWithoutFlash(m_window);
+        if (m_onClosed) {
+            m_onClosed();
+        }
     });
-    // Fechar pelo X conta como Cancelar (a janela já está fechando: não chama Close de novo).
-    m_window.Closed([this](auto&&, auto&&) { decide(std::nullopt); });
 }
 
-DuplicateWindow::~DuplicateWindow() = default;
-
-void DuplicateWindow::show()
+void DuplicateWindow::open(const std::wstring& url, const dl::Settings& settings, Decided decided,
+                           const std::shared_ptr<PerfTrace>& trace)
 {
-    bringToFront(m_window);
+    m_decided = std::move(decided);
+    m_shell.applyAppearance(settings);
+    m_shell.element<Controls::TextBox>(L"DuplicateUrl").Text(url);
+    // A opção sugerida é sobrepor o arquivo existente.
+    m_shell.element<Controls::RadioButton>(L"DuplicateOverwrite").IsChecked(true);
+    m_shell.element<Controls::CheckBox>(L"DuplicateRemember").IsChecked(false);
+    perfMark(trace, L"dados preenchidos");
+    m_shell.present(trace);
 }
 
+void DuplicateWindow::prewarm()
+{
+    m_shell.prewarm();
+}
+
+void DuplicateWindow::onClosed(std::function<void()> callback)
+{
+    m_onClosed = std::move(callback);
+}
+
+// Entrega a escolha uma única vez por abertura e esconde a janela.
 void DuplicateWindow::decide(std::optional<dl::DuplicatePolicy> choice)
 {
-    if (m_decidedOnce) {
+    if (!m_decided) {
         return;
     }
-    m_decidedOnce = true;
-    const auto remember = findElement<Controls::CheckBox>(m_root, L"DuplicateRemember").IsChecked();
-    const bool rememberChoice = choice.has_value() && remember && remember.Value();
-    m_decided(this, choice, rememberChoice);
+    const Decided decided = std::move(m_decided);
+    m_decided = nullptr;
+    const auto remember = m_shell.element<Controls::CheckBox>(L"DuplicateRemember").IsChecked();
+    decided(choice, choice.has_value() && remember && remember.Value());
+    m_shell.dismiss();
 }
 
 dl::DuplicatePolicy DuplicateWindow::selected() const
 {
-    if (isChecked(findElement<Controls::RadioButton>(m_root, L"DuplicateRename"))) {
+    if (isChecked(m_shell.element<Controls::RadioButton>(L"DuplicateRename"))) {
         return dl::DuplicatePolicy::Rename;
     }
-    if (isChecked(findElement<Controls::RadioButton>(m_root, L"DuplicateShow"))) {
+    if (isChecked(m_shell.element<Controls::RadioButton>(L"DuplicateShow"))) {
         return dl::DuplicatePolicy::ShowExisting;
     }
     return dl::DuplicatePolicy::Overwrite;

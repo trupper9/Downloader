@@ -2,8 +2,8 @@
 #define DOWNLOADER_APP_SETTINGS_WINDOW_H
 
 #include "FormControls.h"
-#include "GlassBackdrop.h"
 #include "Settings.h"
+#include "WindowShell.h"
 
 #include <functional>
 #include <memory>
@@ -12,24 +12,23 @@ namespace Downloader {
 
 // Janela de opções (abas numa navegação lateral). Edita uma cópia das
 // configurações; "Salvar" entrega a cópia, "Cancelar" desfaz a prévia da aparência.
+// Criada uma vez e reaproveitada: open() recarrega as configurações atuais.
 class SettingsWindow {
 public:
     struct Callbacks {
         std::function<void(const dl::Settings&)> save;
         std::function<void(const dl::Settings&)> preview;  // aparência ao vivo
-        std::function<void()> closed;
     };
 
-    SettingsWindow(const dl::Settings& current, HICON icon, Callbacks callbacks);
-    ~SettingsWindow();
+    SettingsWindow(HICON icon, const dl::Settings& settings, Callbacks callbacks);
     SettingsWindow(const SettingsWindow&) = delete;
     SettingsWindow& operator=(const SettingsWindow&) = delete;
 
-    void show();
-    void close();
+    void open(const dl::Settings& current, const std::shared_ptr<PerfTrace>& trace = nullptr);
+    void prewarm();
+    bool isOpen() const;
 
 private:
-    void configureWindow(HICON icon);
     void bindNavigation();
     void bindChoices();
     void bindLists();
@@ -55,9 +54,7 @@ private:
     bool m_loading = false;
     bool m_saved = false;
 
-    winrt::Microsoft::UI::Xaml::Window m_window;
-    winrt::Microsoft::UI::Xaml::FrameworkElement m_root{nullptr};
-    std::unique_ptr<GlassBackdrop> m_glass;
+    WindowShell m_shell;
 
     Choice<int> m_preventKeys;
     Choice<int> m_forceKeys;

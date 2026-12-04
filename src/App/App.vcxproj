@@ -89,6 +89,9 @@
     <ClInclude Include="TrayAnimator.h" />
     <ClInclude Include="Dialogs.h" />
     <ClInclude Include="WindowHelpers.h" />
+    <ClInclude Include="WindowShell.h" />
+    <ClInclude Include="WindowPool.h" />
+    <ClInclude Include="PerfTrace.h" />
     <ClInclude Include="DuplicateWindow.h" />
     <ClInclude Include="Shell.h" />
     <ClInclude Include="Sounds.h" />
@@ -113,6 +116,8 @@
     <ClCompile Include="TrayAnimator.cpp" />
     <ClCompile Include="Dialogs.cpp" />
     <ClCompile Include="WindowHelpers.cpp" />
+    <ClCompile Include="WindowShell.cpp" />
+    <ClCompile Include="PerfTrace.cpp" />
     <ClCompile Include="DuplicateWindow.cpp" />
     <ClCompile Include="Shell.cpp" />
     <ClCompile Include="Sounds.cpp" />

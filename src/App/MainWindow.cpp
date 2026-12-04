@@ -115,46 +115,97 @@ std::wstring quotaText(const std::optional<dl::RateLimiter::Clock::time_point>& 
 
 }  // namespace
 
-MainWindow::MainWindow()
-    : m_icon(loadAppIcon())
+// Fechar a janela principal só a esconde (o WindowShell já faz isso): o app segue na bandeja.
+MainWindow::MainWindow(std::shared_ptr<PerfTrace> trace)
+    : m_icon(loadAppIcon()),
+      m_shell(WindowShellOptions{IDR_MAIN_WINDOW_XAML, std::wstring(WINDOW_TITLE), L"AppTitleBar", WINDOW_WIDTH,
+                                 WINDOW_HEIGHT, false},
+              m_icon, dl::defaultSettings())
 {
-    m_root = loadXaml(IDR_MAIN_WINDOW_XAML);
-    m_window.Content(m_root);
-    // Primeiro o "fechar vai para a bandeja"; só depois o cloak de fechamento, que respeita o cancelamento.
-    hideOnClose();
-    openWithoutFlash(m_window, m_root);
-    m_window.Title(WINDOW_TITLE);
-    m_window.ExtendsContentIntoTitleBar(true);
-    m_window.SetTitleBar(findElement<Xaml::UIElement>(m_root, L"AppTitleBar"));
-    setWindowIcon(m_window, m_icon);
-    resizeForDpi(m_window, WINDOW_WIDTH, WINDOW_HEIGHT);
-    centerOnScreen(m_window);
-    m_glass = std::make_unique<GlassBackdrop>(m_window, m_root);
+    m_root = m_shell.root();
+    perfMark(trace, L"janela montada");
     bindElements();
     bindCommands();
     startManager();
+    perfMark(trace, L"lista carregada");
     createTrayIcon();
+    perfMark(trace, L"bandeja");
     applySettings(m_manager->settings());
+    perfMark(trace, L"categorias e opções");
+    createWindowPools();
+    // As outras janelas são montadas logo depois, uma por vez e com prioridade baixa, para cliques e
+    // redesenhos passarem no meio: quando alguém pedir uma janela, ela já existe.
+    prewarmWindows();
 }
 
 MainWindow::~MainWindow()
 {
     *m_alive = false;
-    m_captures.clear();
-    m_completed.clear();
-    m_duplicates.clear();
+    m_capturePool.reset();
+    m_duplicatePool.reset();
+    m_completedPool.reset();
     m_settingsWindow.reset();
     m_manager.reset();
 }
 
 void MainWindow::show()
 {
-    bringToFront(m_window);
+    const auto trace = PerfTrace::start(L"principal");
+    m_shell.present(trace);
 }
 
 winrt::Microsoft::UI::Dispatching::DispatcherQueue MainWindow::dispatcher() const
 {
-    return m_window.DispatcherQueue();
+    return m_shell.window().DispatcherQueue();
+}
+
+void MainWindow::createWindowPools()
+{
+    m_capturePool = std::make_unique<WindowPool<CaptureWindow>>(
+        [this] { return std::make_unique<CaptureWindow>(m_icon, m_settings); });
+    m_duplicatePool = std::make_unique<WindowPool<DuplicateWindow>>(
+        [this] { return std::make_unique<DuplicateWindow>(m_icon, m_settings); });
+    m_completedPool = std::make_unique<WindowPool<CompletedWindow>>(
+        [this] { return std::make_unique<CompletedWindow>(m_icon, m_settings); });
+}
+
+void MainWindow::prewarmWindows()
+{
+    const std::vector<std::function<void()>> steps = {
+        [this] { m_capturePool->prewarm(); },
+        [this] { m_duplicatePool->prewarm(); },
+        [this] { m_completedPool->prewarm(); },
+        [this] { createSettingsWindow(); },
+    };
+    const std::weak_ptr<bool> alive = m_alive;
+    for (const std::function<void()>& step : steps) {
+        dispatcher().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [alive, step] {
+            const std::shared_ptr<bool> living = alive.lock();
+            if (!living || !*living) {
+                return;
+            }
+            step();
+        });
+    }
+}
+
+void MainWindow::createSettingsWindow()
+{
+    if (m_settingsWindow) {
+        return;
+    }
+    SettingsWindow::Callbacks callbacks;
+    callbacks.save = [this](const dl::Settings& settings) {
+        const bool startupChanged = settings.startWithWindows != m_settings.startWithWindows;
+        m_manager->applySettings(settings);
+        applySettings(m_manager->settings());
+        if (startupChanged) {
+            setStartWithWindows(settings.startWithWindows);
+        }
+    };
+    callbacks.preview = [this](const dl::Settings& settings) { applyAppearance(settings); };
+    m_settingsWindow = std::make_unique<SettingsWindow>(m_icon, m_settings, callbacks);
+    m_settingsWindow->prewarm();
 }
 
 void MainWindow::handleExternal(const std::string& message)
@@ -174,15 +225,15 @@ void MainWindow::handleExternal(const std::string& message)
 
 void MainWindow::bindElements()
 {
-    m_list = findElement<Controls::ListView>(m_root, L"DownloadList");
-    m_categoryList = findElement<Controls::ListView>(m_root, L"CategoryList");
-    m_confirmDelete = findElement<Controls::ContentDialog>(m_root, L"ConfirmDeleteDialog");
-    m_confirmDeleteText = findElement<Controls::TextBlock>(m_root, L"ConfirmDeleteText");
-    m_pauseButton = findElement<Controls::AppBarButton>(m_root, L"PauseButton");
-    m_resumeButton = findElement<Controls::AppBarButton>(m_root, L"ResumeButton");
-    m_removeButton = findElement<Controls::AppBarButton>(m_root, L"RemoveButton");
-    m_emptyState = findElement<Xaml::FrameworkElement>(m_root, L"EmptyState");
-    m_footer = findElement<Controls::TextBlock>(m_root, L"FooterText");
+    m_list = m_shell.element<Controls::ListView>(L"DownloadList");
+    m_categoryList = m_shell.element<Controls::ListView>(L"CategoryList");
+    m_confirmDelete = m_shell.element<Controls::ContentDialog>(L"ConfirmDeleteDialog");
+    m_confirmDeleteText = m_shell.element<Controls::TextBlock>(L"ConfirmDeleteText");
+    m_pauseButton = m_shell.element<Controls::AppBarButton>(L"PauseButton");
+    m_resumeButton = m_shell.element<Controls::AppBarButton>(L"ResumeButton");
+    m_removeButton = m_shell.element<Controls::AppBarButton>(L"RemoveButton");
+    m_emptyState = m_shell.element<Xaml::FrameworkElement>(L"EmptyState");
+    m_footer = m_shell.element<Controls::TextBlock>(L"FooterText");
 }
 
 void MainWindow::bindCommands()
@@ -268,52 +319,26 @@ void MainWindow::createTrayIcon()
     m_trayAnimator = std::make_unique<TrayAnimator>(*m_tray);
 }
 
-void MainWindow::hideOnClose()
-{
-    m_window.AppWindow().Closing([this](const auto& sender, const auto& args) {
-        if (m_exiting) {
-            return;
-        }
-        args.Cancel(true);
-        sender.Hide();
-    });
-}
-
 void MainWindow::exitApp()
 {
     m_exiting = true;
-    m_captures.clear();
-    m_completed.clear();
-    m_duplicates.clear();
+    m_capturePool.reset();
+    m_duplicatePool.reset();
+    m_completedPool.reset();
     m_settingsWindow.reset();
     m_trayAnimator.reset();
     m_tray.reset();
     // Para os downloads (gravando o estado de cada um) antes de o app sair.
     m_manager.reset();
+    m_shell.destroy();
     Xaml::Application::Current().Exit();
 }
 
 void MainWindow::openSettings()
 {
-    if (m_settingsWindow) {
-        m_settingsWindow->show();
-        return;
-    }
-    SettingsWindow::Callbacks callbacks;
-    callbacks.save = [this](const dl::Settings& settings) {
-        const bool startupChanged = settings.startWithWindows != m_settings.startWithWindows;
-        m_manager->applySettings(settings);
-        applySettings(m_manager->settings());
-        if (startupChanged) {
-            setStartWithWindows(settings.startWithWindows);
-        }
-    };
-    callbacks.preview = [this](const dl::Settings& settings) { applyAppearance(settings); };
-    callbacks.closed = [this] {
-        dispatcher().TryEnqueue([this] { m_settingsWindow.reset(); });
-    };
-    m_settingsWindow = std::make_unique<SettingsWindow>(m_settings, m_icon, callbacks);
-    m_settingsWindow->show();
+    const auto trace = PerfTrace::start(L"opções");
+    createSettingsWindow();
+    m_settingsWindow->open(m_settings, trace);
 }
 
 void MainWindow::applySettings(const dl::Settings& settings)
@@ -327,7 +352,7 @@ void MainWindow::applySettings(const dl::Settings& settings)
 
 void MainWindow::applyAppearance(const dl::Settings& settings)
 {
-    m_glass->apply(settings);
+    m_shell.applyAppearance(settings);
 }
 
 void MainWindow::applyClipboardWatch()
@@ -446,8 +471,7 @@ void MainWindow::openCaptureWindow(const dl::NewDownload& proposal)
 
 void MainWindow::askAboutDuplicate(const dl::NewDownload& proposal)
 {
-    auto decided = [this, proposal](DuplicateWindow* window, std::optional<dl::DuplicatePolicy> choice, bool remember) {
-        forgetLater(m_duplicates, window);
+    auto decided = [this, proposal](std::optional<dl::DuplicatePolicy> choice, bool remember) {
         if (!choice || !m_manager) {
             return;
         }
@@ -459,8 +483,7 @@ void MainWindow::askAboutDuplicate(const dl::NewDownload& proposal)
         }
         resolveDuplicate(proposal, *choice);
     };
-    m_duplicates.push_back(std::make_unique<DuplicateWindow>(proposal.url, m_settings, m_icon, decided));
-    m_duplicates.back()->show();
+    m_duplicatePool->acquire().open(proposal.url, m_settings, decided, PerfTrace::start(L"duplicado"));
 }
 
 void MainWindow::resolveDuplicate(const dl::NewDownload& proposal, dl::DuplicatePolicy choice)
@@ -492,28 +515,12 @@ void MainWindow::showExisting(uint64_t id)
 
 void MainWindow::showCaptureWindow(const dl::NewDownload& proposal)
 {
-    CaptureWindow::Callbacks callbacks;
-    callbacks.submit = [this](const dl::NewDownload& download) {
+    auto submit = [this](const dl::NewDownload& download) {
         if (m_manager) {
             m_manager->add(download);
         }
     };
-    callbacks.closed = [this](CaptureWindow* window) { forgetLater(m_captures, window); };
-    m_captures.push_back(std::make_unique<CaptureWindow>(proposal, m_settings, m_icon, callbacks));
-    m_captures.back()->show();
-}
-
-template <typename Window>
-void MainWindow::forgetLater(std::list<std::unique_ptr<Window>>& windows, Window* window)
-{
-    const std::weak_ptr<bool> alive = m_alive;
-    dispatcher().TryEnqueue([alive, &windows, window] {
-        const std::shared_ptr<bool> living = alive.lock();
-        if (!living || !*living) {
-            return;
-        }
-        windows.remove_if([window](const std::unique_ptr<Window>& item) { return item.get() == window; });
-    });
+    m_capturePool->acquire().open(proposal, m_settings, submit, PerfTrace::start(L"captura"));
 }
 
 winrt::fire_and_forget MainWindow::confirmRemoveWithFiles()
@@ -668,17 +675,15 @@ void MainWindow::showCompletedWindow(const dl::DownloadProgress& progress)
 
 void MainWindow::openCompletedWindow(const dl::DownloadProgress& progress)
 {
-    auto closed = [this](CompletedWindow* window, bool dontShowAgain) {
+    auto closed = [this](bool dontShowAgain) {
         if (dontShowAgain && m_manager) {
             dl::Settings settings = m_manager->settings();
             settings.showCompletedWindow = false;
             m_manager->applySettings(settings);
             m_settings = m_manager->settings();
         }
-        forgetLater(m_completed, window);
     };
-    m_completed.push_back(std::make_unique<CompletedWindow>(progress, m_settings, m_icon, closed));
-    m_completed.back()->show();
+    m_completedPool->acquire().open(progress, m_settings, closed, PerfTrace::start(L"concluído"));
 }
 
 std::vector<DownloadRow*> MainWindow::selectedRows() const

@@ -8,7 +8,6 @@
 #include "Remote.h"
 #include "Text.h"
 #include "WindowHelpers.h"
-#include "XamlLoader.h"
 #include "resource.h"
 
 #include <filesystem>
@@ -21,8 +20,13 @@ namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
 
 constexpr int WINDOW_WIDTH = 660;
 constexpr int WINDOW_HEIGHT = 300;
-constexpr std::wstring_view WINDOW_TITLE = L"Informação do arquivo de download";
 constexpr std::wstring_view SEPARATOR = L"  ·  ";
+
+WindowShellOptions shellOptions()
+{
+    return {IDR_CAPTURE_WINDOW_XAML, L"Informação do arquivo de download", L"CaptureTitleBar", WINDOW_WIDTH,
+            WINDOW_HEIGHT, true};
+}
 
 std::wstring textOf(const Controls::TextBox& box)
 {
@@ -60,18 +64,25 @@ std::wstring categoryFromName(const dl::Settings& settings, const std::wstring& 
 
 }  // namespace
 
-CaptureWindow::CaptureWindow(dl::NewDownload proposal, const dl::Settings& settings, HICON icon, Callbacks callbacks)
-    : m_proposal(std::move(proposal)), m_settings(settings), m_callbacks(std::move(callbacks))
+CaptureWindow::CaptureWindow(HICON icon, const dl::Settings& settings)
+    : m_shell(shellOptions(), icon, settings), m_settings(settings)
 {
-    m_root = loadXaml(IDR_CAPTURE_WINDOW_XAML);
-    m_window.Content(m_root);
-    openWithoutFlash(m_window, m_root);
     bindElements();
-    configureWindow(icon);
+}
+
+void CaptureWindow::open(const dl::NewDownload& proposal, const dl::Settings& settings, Submit submit,
+                         const std::shared_ptr<PerfTrace>& trace)
+{
+    ++m_generation;
+    m_proposal = proposal;
+    m_settings = settings;
+    m_submit = std::move(submit);
+    m_pathEdited = false;
+    m_categoryPicked = !proposal.category.empty();
+    m_shell.applyAppearance(settings);
     fillCategories();
 
     const std::wstring fileName = initialFileName(m_proposal);
-    m_categoryPicked = !m_proposal.category.empty();
     std::wstring category = m_proposal.category;
     if (category.empty()) {
         category = categoryFromName(m_settings, fileName);
@@ -82,36 +93,36 @@ CaptureWindow::CaptureWindow(dl::NewDownload proposal, const dl::Settings& setti
     if (!m_proposal.directory.empty()) {
         setPath(dl::joinPath(m_proposal.directory, fileName));
     }
-    probeServer();
+    m_busy.IsActive(true);
+    m_busy.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
+    m_info.Text(L"Consultando o servidor…");
+    perfMark(trace, L"dados preenchidos");
+    m_shell.present(trace);
+    probeServer(m_generation);
 }
 
-CaptureWindow::~CaptureWindow()
+void CaptureWindow::prewarm()
 {
-    *m_alive = false;
+    m_shell.prewarm();
 }
 
-void CaptureWindow::show()
+void CaptureWindow::onClosed(std::function<void()> callback)
 {
-    bringToFront(m_window);
-}
-
-void CaptureWindow::close()
-{
-    closeWithoutFlash(m_window);
+    m_shell.onDismissed(std::move(callback));
 }
 
 void CaptureWindow::bindElements()
 {
-    m_url = findElement<Controls::TextBox>(m_root, L"CaptureUrl");
-    m_category = findElement<Controls::ComboBox>(m_root, L"CaptureCategory");
-    m_path = findElement<Controls::TextBox>(m_root, L"CapturePath");
-    m_info = findElement<Controls::TextBlock>(m_root, L"CaptureInfo");
-    m_busy = findElement<Controls::ProgressRing>(m_root, L"CaptureBusy");
+    m_url = m_shell.element<Controls::TextBox>(L"CaptureUrl");
+    m_category = m_shell.element<Controls::ComboBox>(L"CaptureCategory");
+    m_path = m_shell.element<Controls::TextBox>(L"CapturePath");
+    m_info = m_shell.element<Controls::TextBlock>(L"CaptureInfo");
+    m_busy = m_shell.element<Controls::ProgressRing>(L"CaptureBusy");
 
-    findElement<Controls::Button>(m_root, L"CaptureStart").Click([this](auto&&, auto&&) { submit(true); });
-    findElement<Controls::Button>(m_root, L"CaptureLater").Click([this](auto&&, auto&&) { submit(false); });
-    findElement<Controls::Button>(m_root, L"CaptureCancel").Click([this](auto&&, auto&&) { close(); });
-    findElement<Controls::Button>(m_root, L"CaptureBrowse").Click([this](auto&&, auto&&) { browse(); });
+    m_shell.element<Controls::Button>(L"CaptureStart").Click([this](auto&&, auto&&) { submit(true); });
+    m_shell.element<Controls::Button>(L"CaptureLater").Click([this](auto&&, auto&&) { submit(false); });
+    m_shell.element<Controls::Button>(L"CaptureCancel").Click([this](auto&&, auto&&) { m_shell.dismiss(); });
+    m_shell.element<Controls::Button>(L"CaptureBrowse").Click([this](auto&&, auto&&) { browse(); });
     m_path.TextChanged([this](auto&&, auto&&) {
         if (!m_updating) {
             m_pathEdited = true;
@@ -127,39 +138,22 @@ void CaptureWindow::bindElements()
     });
 }
 
-void CaptureWindow::configureWindow(HICON icon)
-{
-    using winrt::Microsoft::UI::Windowing::OverlappedPresenter;
-    m_window.Title(WINDOW_TITLE);
-    m_window.ExtendsContentIntoTitleBar(true);
-    m_window.SetTitleBar(findElement<winrt::Microsoft::UI::Xaml::UIElement>(m_root, L"CaptureTitleBar"));
-    const OverlappedPresenter presenter = OverlappedPresenter::Create();
-    presenter.IsResizable(false);
-    presenter.IsMaximizable(false);
-    presenter.IsMinimizable(false);
-    presenter.IsAlwaysOnTop(true);
-    m_window.AppWindow().SetPresenter(presenter);
-    setWindowIcon(m_window, icon);
-    resizeForDpi(m_window, WINDOW_WIDTH, WINDOW_HEIGHT);
-    centerOnScreen(m_window);
-    m_glass = std::make_unique<GlassBackdrop>(m_window, m_root);
-    m_glass->apply(m_settings);
-    m_window.Closed([this](auto&&, auto&&) { m_callbacks.closed(this); });
-}
-
 void CaptureWindow::fillCategories()
 {
+    m_updating = true;
+    m_category.Items().Clear();
     m_category.Items().Append(winrt::box_value(winrt::hstring(dl::GENERAL_CATEGORY)));
     for (const dl::Category& category : m_settings.categories) {
         m_category.Items().Append(winrt::box_value(winrt::hstring(category.name)));
     }
+    m_updating = false;
 }
 
 // A consulta ao servidor roda fora da thread da janela e volta para ela só para mostrar o resultado.
-winrt::fire_and_forget CaptureWindow::probeServer()
+winrt::fire_and_forget CaptureWindow::probeServer(uint64_t generation)
 {
     const std::weak_ptr<bool> alive = m_alive;
-    const auto queue = m_window.DispatcherQueue();
+    const auto queue = m_shell.window().DispatcherQueue();
     const std::wstring url = m_proposal.url;
     const std::vector<std::wstring> headers = m_proposal.headers;
     co_await winrt::resume_background();
@@ -167,7 +161,7 @@ winrt::fire_and_forget CaptureWindow::probeServer()
     const dl::ProbeResult result = dl::probeRemote(session, url, headers);
     co_await wil::resume_foreground(queue);
     const std::shared_ptr<bool> living = alive.lock();
-    if (!living || !*living) {
+    if (!living || !*living || generation != m_generation) {
         co_return;
     }
     showRemoteInfo(result);
@@ -250,13 +244,13 @@ void CaptureWindow::submit(bool startNow)
     download.directory = path.parent_path().wstring();
     download.fileName = path.filename().wstring();
     download.startNow = startNow;
-    m_callbacks.submit(download);
-    close();
+    m_submit(download);
+    m_shell.dismiss();
 }
 
 void CaptureWindow::browse()
 {
-    const std::optional<std::wstring> chosen = pickSaveFile(windowHandle(m_window), textOf(m_path));
+    const std::optional<std::wstring> chosen = pickSaveFile(windowHandle(m_shell.window()), textOf(m_path));
     if (!chosen) {
         return;
     }
