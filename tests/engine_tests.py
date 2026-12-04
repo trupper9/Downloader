@@ -177,6 +177,46 @@ def test_errors_and_names(runner, files, out):
     runner.check("nome repetido vira 'medium (1).bin'", os.path.exists(os.path.join(target, "medium (1).bin")))
 
 
+def test_redirect_security(runner, files, out):
+    base = f"http://127.0.0.1:{FAST_PORT}"
+    cookie = ["-H", "Cookie: sessao=segredo"]
+    cases = [
+        ("redirecionamento na mesma origem mantém o cookie", "same-origin", EXIT_COMPLETED),
+        ("redirecionamento para outra origem descarta o cookie", "other-origin", EXIT_COMPLETED),
+        ("redirecionamento para file:// é recusado", "to-file", EXIT_FAILED),
+        ("redirecionamento em loop desiste", "loop", EXIT_FAILED),
+    ]
+    for name, mode, expected in cases:
+        target = fresh_dir(out, "redirect-" + mode)
+        code, seconds, output = runner.run(f"{base}/{mode}/medium.bin", target, "-c", "4", *cookie)
+        runner.check(name, code == expected, f"{seconds:.1f}s {output.strip()[-100:]}")
+    saved = os.path.join(out, "redirect-other-origin", "medium.bin")
+    runner.check("hash depois de redirecionar", os.path.exists(saved) and digest(saved) == files["medium.bin"])
+
+
+def test_mark_of_the_web(runner, files, out):
+    target = fresh_dir(out, "motw")
+    url = f"http://127.0.0.1:{FAST_PORT}/plain/medium.bin"
+    runner.run(url, target, "-H", "Referer: http://127.0.0.1/pagina")
+    zone = ""
+    try:
+        with open(os.path.join(target, "medium.bin:Zone.Identifier"), encoding="utf-8") as stream:
+            zone = stream.read()
+    except OSError:
+        zone = ""
+    runner.check("arquivo baixado recebe a marca da web (ZoneId=3)", "ZoneId=3" in zone, zone.replace("\r\n", " | "))
+    runner.check("marca guarda a origem do arquivo", f"HostUrl={url}" in zone)
+
+
+def test_header_injection(runner, files, out):
+    target = fresh_dir(out, "injection")
+    url = f"http://127.0.0.1:{FAST_PORT}/plain/medium.bin"
+    server_stats(FAST_PORT, reset=True)
+    code, _, _ = runner.run(url, target, "-H", "Referer: x\r\nCookie: injetado=1")
+    cookie = server_stats(FAST_PORT).get("last_cookie", "")
+    runner.check("quebra de linha não cria cabeçalho novo", code == EXIT_COMPLETED and cookie == "", f"Cookie={cookie!r}")
+
+
 def main():
     dl = DEFAULT_DL
     if len(sys.argv) > 1:
@@ -203,6 +243,9 @@ def main():
         test_simple_modes(runner, files, out)
         test_changed_file(runner, files, out, root)
         test_errors_and_names(runner, files, out)
+        test_redirect_security(runner, files, out)
+        test_mark_of_the_web(runner, files, out)
+        test_header_injection(runner, files, out)
     finally:
         for server in servers:
             server.kill()

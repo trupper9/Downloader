@@ -20,12 +20,16 @@ constexpr wchar_t LIST_FILE[] = L"downloads.txt";
 std::wstring knownFolder(const KNOWNFOLDERID& folder)
 {
     wchar_t* path = nullptr;
+
     if (FAILED(SHGetKnownFolderPath(folder, KF_FLAG_DEFAULT, nullptr, &path))) {
         CoTaskMemFree(path);
+
         return {};
     }
+
     std::wstring result(path);
     CoTaskMemFree(path);
+
     return result;
 }
 

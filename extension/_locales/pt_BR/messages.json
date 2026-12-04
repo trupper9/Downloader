@@ -1,0 +1,28 @@
+{
+  "extDescription": {
+    "message": "Envia os downloads do navegador para o Downloader, um gerenciador de downloads pessoal."
+  },
+  "menuDownload": {
+    "message": "Baixar com o Downloader"
+  },
+  "popupCapture": {
+    "message": "Capturar downloads do navegador"
+  },
+  "popupChecking": {
+    "message": "Verificando o app…"
+  },
+  "popupConnected": {
+    "message": "Conectado ao Downloader."
+  },
+  "popupDisconnected": {
+    "message": "Sem conexão com o Downloader: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "hostNoAnswer": {
+    "message": "o host não respondeu"
+  }
+}

@@ -29,6 +29,7 @@ NOTIFYICONDATAW baseData(HWND window)
     data.cbSize = sizeof(data);
     data.hWnd = window;
     data.uID = ICON_ID;
+
     return data;
 }
 
@@ -40,6 +41,7 @@ void registerWindowClass()
         windowClass.lpfnWndProc = DefWindowProcW;
         windowClass.hInstance = GetModuleHandleW(nullptr);
         windowClass.lpszClassName = WINDOW_CLASS;
+
         return RegisterClassExW(&windowClass) != 0;
     }();
     (void)registered;
@@ -85,6 +87,7 @@ void TrayIcon::setTooltip(const std::wstring& tooltip)
     if (tooltip == m_tooltip) {
         return;
     }
+
     m_tooltip = tooltip;
     NOTIFYICONDATAW data = baseData(m_window);
     data.uFlags = NIF_TIP;
@@ -102,9 +105,11 @@ void TrayIcon::watchClipboard(std::function<void()> callback)
     const bool wasWatching = static_cast<bool>(m_onClipboard);
     m_onClipboard = std::move(callback);
     const bool watching = static_cast<bool>(m_onClipboard);
+
     if (watching && !wasWatching) {
         AddClipboardFormatListener(m_window);
     }
+
     if (!watching && wasWatching) {
         RemoveClipboardFormatListener(m_window);
     }
@@ -124,9 +129,11 @@ void TrayIcon::notify(const std::wstring& title, const std::wstring& text)
 LRESULT CALLBACK TrayIcon::windowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
 {
     auto* self = reinterpret_cast<TrayIcon*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+
     if (self == nullptr) {
         return DefWindowProcW(window, message, wParam, lParam);
     }
+
     return self->handle(message, wParam, lParam);
 }
 
@@ -135,27 +142,38 @@ LRESULT TrayIcon::handle(UINT message, WPARAM wParam, LPARAM lParam)
     // O Explorer reiniciou: o ícone sumiu e precisa ser recolocado.
     if (message == m_taskbarCreated) {
         addIcon();
+
         return 0;
     }
+
     if ((message == WM_SETTINGCHANGE || message == WM_DPICHANGED || message == WM_DISPLAYCHANGE) && m_onThemeChanged) {
         m_onThemeChanged();
+
         return DefWindowProcW(m_window, message, wParam, lParam);
     }
+
     if (message == WM_CLIPBOARDUPDATE && m_onClipboard) {
         m_onClipboard();
+
         return 0;
     }
+
     if (message != TRAY_CALLBACK) {
         return DefWindowProcW(m_window, message, wParam, lParam);
     }
+
     const UINT mouse = LOWORD(lParam);
+
     if (mouse == WM_LBUTTONDBLCLK || mouse == NIN_BALLOONUSERCLICK) {
         m_onOpen();
+
         return 0;
     }
+
     if (mouse == WM_RBUTTONUP || mouse == WM_CONTEXTMENU) {
         showMenu();
     }
+
     return 0;
 }
 
@@ -172,13 +190,16 @@ void TrayIcon::addIcon()
 void TrayIcon::showMenu()
 {
     const HMENU menu = CreatePopupMenu();
+
     for (size_t i = 0; i < m_menu.size(); ++i) {
         if (!m_menu[i].action) {
             AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
             continue;
         }
+
         AppendMenuW(menu, MF_STRING, FIRST_MENU_COMMAND + i, m_menu[i].text.c_str());
     }
+
     POINT cursor{};
     GetCursorPos(&cursor);
     // Sem isso o menu não fecha ao clicar fora dele (comportamento documentado do Windows).
@@ -186,9 +207,11 @@ void TrayIcon::showMenu()
     const UINT command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, cursor.x, cursor.y, 0,
                                         m_window, nullptr);
     DestroyMenu(menu);
+
     if (command < FIRST_MENU_COMMAND || command >= FIRST_MENU_COMMAND + m_menu.size()) {
         return;
     }
+
     m_menu[command - FIRST_MENU_COMMAND].action();
 }
 

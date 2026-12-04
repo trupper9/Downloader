@@ -6,15 +6,19 @@ const KEY_SHIFT = 4;
 
 function keysOf(event) {
   let keys = 0;
+
   if (event.altKey) {
     keys |= KEY_ALT;
   }
+
   if (event.ctrlKey) {
     keys |= KEY_CTRL;
   }
+
   if (event.shiftKey) {
     keys |= KEY_SHIFT;
   }
+
   return keys;
 }
 

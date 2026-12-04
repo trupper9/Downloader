@@ -32,15 +32,18 @@ public:
                 return;
             }
         }
+
         m_box.SelectedIndex(0);
     }
 
     Value get() const
     {
         const int32_t index = m_box.SelectedIndex();
+
         if (index < 0 || static_cast<size_t>(index) >= m_options.size()) {
             return m_options.front().second;
         }
+
         return m_options[static_cast<size_t>(index)].second;
     }
 

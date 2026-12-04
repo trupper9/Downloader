@@ -1,0 +1,65 @@
+name: Testes
+
+# Compila e roda todos os testes (scripts/test.ps1) em todo push e pull request. O workflow de
+# release chama este mesmo workflow e só publica se tudo passar.
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_call:
+    inputs:
+      version:
+        description: "Versão a compilar (ex.: 0.2.0)"
+        type: string
+        default: "0.0.0-ci"
+
+# Só leitura: este workflow não publica nada.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      # Actions fixadas por commit (não por tag), para uma tag movida não trocar o código que roda.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Escolher o toolset do C++
+        id: toolset
+        shell: pwsh
+        run: |
+          # O projeto usa o v145 (VS 2026); se o runner só tiver o VS 2022, compila com o v143.
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $major = (& $vswhere -latest -property installationVersion).Split('.')[0]
+          $toolset = 'v145'
+          if ($major -eq '17') { $toolset = 'v143' }
+          Write-Host "Visual Studio $major -> $toolset"
+          "toolset=$toolset" >> $env:GITHUB_OUTPUT
+
+      - name: Compilar
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version || '0.0.0-ci' }}
+          TOOLSET: ${{ steps.toolset.outputs.toolset }}
+        run: pwsh scripts/pack.ps1 -Version $env:VERSION.TrimStart('v') -Toolset $env:TOOLSET -BuildOnly
+
+      - name: Testar tudo
+        shell: pwsh
+        run: pwsh scripts/test.ps1
+
+      - name: Guardar o build testado
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: bin/x64/Release
+          retention-days: 1

@@ -2,6 +2,7 @@
 
 #include "DuplicateWindow.h"
 
+#include "Localization.h"
 #include "resource.h"
 
 namespace Downloader {
@@ -15,13 +16,14 @@ constexpr int WINDOW_HEIGHT = 330;
 
 WindowShellOptions shellOptions()
 {
-    return {IDR_DUPLICATE_WINDOW_XAML, L"Link de download duplicado", L"DuplicateTitleBar", WINDOW_WIDTH, WINDOW_HEIGHT,
+    return {IDR_DUPLICATE_WINDOW_XAML, dl::tr("duplicate.title"), L"DuplicateTitleBar", WINDOW_WIDTH, WINDOW_HEIGHT,
             true};
 }
 
 bool isChecked(const Controls::RadioButton& button)
 {
     const auto checked = button.IsChecked();
+
     return checked && checked.Value();
 }
 
@@ -35,6 +37,7 @@ DuplicateWindow::DuplicateWindow(HICON icon, const dl::Settings& settings)
     // Fechar pelo X (ou Esc) conta como Cancelar.
     m_shell.onDismissed([this] {
         decide(std::nullopt);
+
         if (m_onClosed) {
             m_onClosed();
         }
@@ -70,6 +73,7 @@ void DuplicateWindow::decide(std::optional<dl::DuplicatePolicy> choice)
     if (!m_decided) {
         return;
     }
+
     const Decided decided = std::move(m_decided);
     m_decided = nullptr;
     const auto remember = m_shell.element<Controls::CheckBox>(L"DuplicateRemember").IsChecked();
@@ -82,9 +86,11 @@ dl::DuplicatePolicy DuplicateWindow::selected() const
     if (isChecked(m_shell.element<Controls::RadioButton>(L"DuplicateRename"))) {
         return dl::DuplicatePolicy::Rename;
     }
+
     if (isChecked(m_shell.element<Controls::RadioButton>(L"DuplicateShow"))) {
         return dl::DuplicatePolicy::ShowExisting;
     }
+
     return dl::DuplicatePolicy::Overwrite;
 }
 

@@ -25,14 +25,17 @@ function baseName(path) {
 function extensionOf(name) {
   const clean = (name || "").split(/[?#]/)[0];
   const dot = clean.lastIndexOf(".");
+
   if (dot < 0 || dot === clean.length - 1) {
     return "";
   }
+
   return clean.slice(dot + 1).toLowerCase();
 }
 
 function wildcardToRegex(pattern) {
   const escaped = pattern.toLowerCase().replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
+
   return new RegExp(`^${escaped}$`);
 }
 
@@ -51,7 +54,8 @@ function talkToHost(message) {
         resolve({ ok: false, error: chrome.runtime.lastError.message });
         return;
       }
-      resolve(response || { ok: false, error: "o host não respondeu" });
+
+      resolve(response || { ok: false, error: chrome.i18n.getMessage("hostNoAnswer") });
     });
   });
 }
@@ -60,16 +64,20 @@ async function currentConfig() {
   if (config && Date.now() - configTime < CONFIG_MAX_AGE_MS) {
     return config;
   }
+
   const response = await talkToHost({ action: "config" });
+
   if (response.ok) {
     config = response;
     configTime = Date.now();
   }
+
   return config;
 }
 
 async function captureEnabled() {
   const { enabled = true } = await chrome.storage.local.get("enabled");
+
   return enabled;
 }
 
@@ -77,14 +85,17 @@ function recentKeys() {
   if (Date.now() - lastClick.time > CLICK_MAX_AGE_MS) {
     return 0;
   }
+
   return lastClick.keys;
 }
 
 function isWantedType(settings, item, url) {
   const extension = extensionOf(baseName(item.filename)) || extensionOf(new URL(url).pathname);
+
   if (extension) {
     return matchesAny(extension, settings.captureTypes);
   }
+
   return BINARY_MIME_TYPES.includes((item.mime || "").toLowerCase());
 }
 
@@ -92,28 +103,37 @@ async function shouldCapture(item, url) {
   if (returnedToBrowser.delete(url)) {
     return false;
   }
+
   if (!isWebUrl(url) || item.state !== "in_progress" || !(await captureEnabled())) {
     return false;
   }
+
   const settings = await currentConfig();
+
   if (!settings) {
     return false;
   }
+
   const keys = recentKeys();
+
   if (settings.preventKeys && keys === settings.preventKeys) {
     return false;
   }
+
   if (settings.forceKeys && keys === settings.forceKeys) {
     return true;
   }
+
   if (matchesAny(hostOf(url), settings.ignoredSites)) {
     return false;
   }
+
   return isWantedType(settings, item, url);
 }
 
 async function cookieHeader(url) {
   const cookies = await chrome.cookies.getAll({ url });
+
   return cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join("; ");
 }
 
@@ -133,23 +153,36 @@ function returnToBrowser(url) {
   chrome.downloads.download({ url });
 }
 
-chrome.runtime.onMessage.addListener((message) => {
-  if (message && message.type === "click") {
-    lastClick = { keys: message.keys, time: Date.now() };
+const ALL_KEYS = 7;
+
+// Só aceita o aviso de clique vindo do nosso próprio content script, com um número de teclas válido.
+chrome.runtime.onMessage.addListener((message, sender) => {
+  if (sender.id !== chrome.runtime.id || !message || message.type !== "click") {
+    return;
   }
+
+  if (!Number.isInteger(message.keys) || message.keys < 0 || message.keys > ALL_KEYS) {
+    return;
+  }
+
+  lastClick = { keys: message.keys, time: Date.now() };
 });
 
 chrome.downloads.onCreated.addListener(async (item) => {
   const url = item.finalUrl || item.url;
+
   if (!(await shouldCapture(item, url))) {
     return;
   }
+
   await chrome.downloads.cancel(item.id);
   await chrome.downloads.erase({ id: item.id });
   const result = await talkToHost(await buildRequest(url, item.referrer, baseName(item.filename)));
+
   if (result.ok) {
     return;
   }
+
   console.warn("Downloader indisponível, devolvendo ao navegador:", result.error);
   returnToBrowser(url);
 });
@@ -157,15 +190,17 @@ chrome.downloads.onCreated.addListener(async (item) => {
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: MENU_ID,
-    title: "Baixar com o Downloader",
+    title: chrome.i18n.getMessage("menuDownload"),
     contexts: ["link", "video", "audio", "image"],
   });
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const url = info.linkUrl || info.srcUrl;
+
   if (info.menuItemId !== MENU_ID || !isWebUrl(url)) {
     return;
   }
+
   await talkToHost(await buildRequest(url, tab && tab.url, ""));
 });

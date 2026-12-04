@@ -45,7 +45,12 @@
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
-
+    <ResourceCompile Include="Cli.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\Lang\en-US.lang" />
+    <None Include="..\Lang\pt-BR.lang" />
+    <None Include="..\Lang\es.lang" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

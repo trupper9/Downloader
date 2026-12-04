@@ -6,3 +6,4 @@ obj/
 src/App/Generated Files/
 __pycache__/
 artifacts/
+local/

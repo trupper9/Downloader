@@ -42,6 +42,7 @@ WindowShell::WindowShell(const WindowShellOptions& options, HICON icon, const dl
         if (m_destroying) {
             return;
         }
+
         args.Cancel(true);
         dismiss();
     });
@@ -68,6 +69,7 @@ void WindowShell::configure(const WindowShellOptions& options, HICON icon)
     m_window.Title(options.title);
     m_window.ExtendsContentIntoTitleBar(true);
     m_window.SetTitleBar(element<winrt::Microsoft::UI::Xaml::UIElement>(options.titleBarElement));
+
     if (options.dialog) {
         const OverlappedPresenter presenter = m_window.AppWindow().Presenter().as<OverlappedPresenter>();
         presenter.IsResizable(false);
@@ -75,6 +77,7 @@ void WindowShell::configure(const WindowShellOptions& options, HICON icon)
         presenter.IsMinimizable(false);
         presenter.IsAlwaysOnTop(true);
     }
+
     setWindowIcon(m_window, icon);
     resize(options.width, options.height);
 }
@@ -84,6 +87,7 @@ void WindowShell::prewarm()
     if (m_visible || m_loaded) {
         return;
     }
+
     // Mostra coberta (cloak) e sem ativar: o XAML faz o primeiro layout e desenho agora, longe do
     // clique; depois do primeiro quadro ela volta a ficar escondida.
     m_window.AppWindow().Show(false);
@@ -98,13 +102,16 @@ void WindowShell::present(const std::shared_ptr<PerfTrace>& trace)
 {
     const HWND handle = windowHandle(m_window);
     int frames = NEXT_SHOW_FRAMES;
+
     if (!m_loaded) {
         frames = FIRST_SHOW_FRAMES;
     }
+
     if (!m_visible) {
         setCloaked(handle, true);
         centerOnScreen(m_window);
     }
+
     m_visible = true;
     bringToFront(m_window);
     perfMark(trace, L"ativada");
@@ -112,6 +119,7 @@ void WindowShell::present(const std::shared_ptr<PerfTrace>& trace)
         if (m_visible) {
             setCloaked(windowHandle(m_window), false);
         }
+
         perfMark(trace, L"VISÍVEL");
     });
 }
@@ -121,10 +129,12 @@ void WindowShell::dismiss()
     if (!m_visible) {
         return;
     }
+
     m_visible = false;
     // Some primeiro (cloak) e só então esconde: assim o Windows não pinta o fundo vazio.
     setCloaked(windowHandle(m_window), true);
     m_window.AppWindow().Hide();
+
     if (m_onDismissed) {
         m_onDismissed();
     }
@@ -155,6 +165,7 @@ void WindowShell::destroy()
     if (m_destroying) {
         return;
     }
+
     m_destroying = true;
     winrt::Microsoft::UI::Xaml::Media::CompositionTarget::Rendering(m_renderingToken);
     setCloaked(windowHandle(m_window), true);
@@ -171,11 +182,14 @@ void WindowShell::afterFrames(int frames, const std::shared_ptr<PerfTrace>& trac
         if (!m_loaded) {
             return;
         }
+
         --*remaining;
         perfMark(trace, L"quadro desenhado");
+
         if (*remaining > 0) {
             return;
         }
+
         CompositionTarget::Rendering(m_renderingToken);
         m_renderingToken = {};
         done();

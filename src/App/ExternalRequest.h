@@ -20,6 +20,11 @@ struct ExternalRequest {
 constexpr std::wstring_view TRAY_ARGUMENT = L"--tray";
 bool startsInTray();
 
+// Build de desenvolvimento (sem o Setup): registra ou remove o host da extensão e sai.
+constexpr std::wstring_view REGISTER_BROWSER_ARGUMENT = L"--register-browser";
+constexpr std::wstring_view UNREGISTER_BROWSER_ARGUMENT = L"--unregister-browser";
+bool hasArgument(std::wstring_view argument);
+
 std::string commandLineRequest();
 std::optional<ExternalRequest> parseExternalRequest(const std::string& message);
 bool isWebUrl(const std::wstring& text);

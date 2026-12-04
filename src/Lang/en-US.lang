@@ -1,0 +1,250 @@
+# Downloader — English (United States). This is the base language: every other file
+# translates these keys, and a key missing there shows up in English.
+# Format: key = text. Lines starting with # are comments; \n is a line break; {} are
+# filled in by the app (keep the same number and order).
+
+language.tag = en-US
+language.name = English
+
+number.decimal = .
+
+# Main window
+main.add = Add
+main.resume = Resume
+main.pause = Pause
+main.remove = Remove
+main.resumeAll = Resume all
+main.pauseAll = Pause all
+main.settings = Options
+main.updateAvailable = Update available
+main.updateNow = Update and restart
+main.openFile = Open file
+main.showInFolder = Show in folder
+main.copyLink = Copy link
+main.removeFromList = Remove from list
+main.removeWithFile = Remove and delete the file
+main.emptyTitle = No downloads yet
+main.emptyHint = Click Add (Ctrl+N) or download from your browser with the extension installed.
+main.confirmDeleteTitle = Delete files?
+main.confirmDelete = Delete
+main.confirmDeleteText = {} download(s) will leave the list and their files will be deleted from disk, including finished ones. This can't be undone.
+main.footer = {} downloading  ·  {}  ·  {}  ·  {} in the list
+main.quotaReached = quota reached, resumes in {}
+main.trayTooltip = {} — {} downloading at {}
+
+filter.all = All downloads
+filter.incomplete = Unfinished
+filter.completed = Finished
+
+category.general = General
+category.compressed = Compressed
+category.documents = Documents
+category.music = Music
+category.programs = Programs
+category.video = Video
+
+tray.open = Open Downloader
+tray.addUrl = Add URL…
+tray.settings = Options…
+tray.exit = Exit
+
+notify.failed = Download failed
+notify.completed = Download complete
+notify.updateTitle = Downloader {} available
+notify.updateBody = Open Downloader to update.
+
+# Updates
+update.onlyInstalled = Updates only work in the version installed by Setup.
+update.checkFailed = Couldn't check for updates: {}
+update.upToDate = You're on the latest version.
+update.restartNote = Downloads in progress continue after the app restarts.
+update.versionAvailable = Version {} available.
+update.downloading = Downloading the update…
+update.downloadingPercent = Downloading the update… {}%
+update.failed = The update failed: {}
+update.restarting = Restarting…
+update.nonePending = No pending update
+update.noneDownloaded = No downloaded update
+update.currentVersion = Current version: {}
+update.checking = Checking…
+
+# Capture window
+capture.title = Download file info
+capture.url = URL
+capture.category = Category
+capture.saveAs = Save as
+capture.browseTip = Choose where to save
+capture.querying = Contacting the server…
+capture.later = Download later
+capture.start = Start download
+capture.cancel = Cancel
+capture.sizeUnknown = Unknown size
+capture.size = Size: {}
+capture.noRanges = the server doesn't allow splitting into connections or resuming
+capture.probeFailed = Couldn't reach the server ({}). You can still try to download.
+capture.invalid = Check the URL and the file path.
+
+# Download complete window
+completed.title = Download complete
+completed.dontShow = Don't show again
+completed.open = Open
+completed.openFolder = Open folder
+completed.close = Close
+
+# Duplicate link window
+duplicate.title = Duplicate download link
+duplicate.text = This file is already in the download list. Choose what to do, or Cancel to skip this download.
+duplicate.rename = Add it again and number the file (e.g. file (1).zip)
+duplicate.overwrite = Add it again and overwrite the existing file
+duplicate.show = Show the finished download, or resume it
+duplicate.remember = Remember my choice and don't ask again (you can change it in Options → Downloads)
+duplicate.ok = OK
+duplicate.cancel = Cancel
+
+# Download list
+row.unknownName = Finding out the file name…
+status.queued = Queued
+status.connecting = Connecting
+status.downloading = Downloading
+status.paused = Paused
+status.completed = Complete
+status.failed = Error
+progress.of = {} of {}
+progress.remaining = {} left
+progress.oneConnection = 1 connection
+progress.connections = {} connections
+progress.noResume = the server doesn't allow resuming: it will start over
+progress.queued = Waiting for a free slot in the queue
+progress.connecting = Connecting to the server…
+progress.noLimit = no speed limit
+progress.limit = limit {}/s
+
+# Options window
+settings.title = Downloader options
+settings.nav.general = General
+settings.nav.types = File types
+settings.nav.save = Saving and categories
+settings.nav.downloads = Downloads
+settings.nav.connection = Connection
+settings.nav.logins = Sites and users
+settings.nav.proxy = Proxy
+settings.nav.sounds = Sounds
+settings.nav.appearance = Appearance
+settings.cancel = Cancel
+settings.save = Save
+settings.restoreDefaults = Restore defaults
+settings.browse = Browse…
+settings.default = Default
+settings.delete = Delete
+
+settings.startWithWindows = Start Downloader with Windows (in the tray)
+settings.clipboard = Offer to download when you copy a file link
+settings.language = Language
+settings.languageSystem = Same as Windows ({})
+settings.languageHint = The new language shows up the next time Downloader starts.
+settings.keysTitle = Keys when clicking a link in the browser
+settings.preventKeys = Let the browser download (skip Downloader)
+settings.forceKeys = Force Downloader even for other file types
+settings.keyNone = None
+settings.updatesTitle = Updates
+settings.checkUpdates = Check for new versions automatically
+settings.checkNow = Check now
+
+settings.captureTypes = Capture downloads with these extensions (separated by spaces; * matches anything)
+settings.ignoredSites = Never capture from these sites (separated by spaces; *.site.com covers subdomains)
+
+settings.generalFolder = Folder of the "General" category (files that match no category)
+settings.newCategory = New
+settings.newCategoryName = New category
+settings.categoryName = Name
+settings.categoryTypes = Extensions in this category
+settings.folder = Folder
+settings.tempFolder = Temporary folder (empty = parts stay next to the file)
+settings.tempHint = Parts (.dlpart) stay here while downloading. On another drive, writing the parts and putting the file together don't compete for the same disk.
+settings.serverTime = Use the modification date reported by the server
+
+settings.completedWindow = Show the download complete window
+settings.duplicates = When a link that's already in the list is added
+settings.dup.ask = Show a window and ask what to do
+settings.dup.rename = Add it again and number the file
+settings.dup.show = Show the finished one, or resume it
+settings.userAgent = User-Agent for downloads added by hand
+settings.maxConcurrent = Downloads at the same time
+settings.speedLimit = Speed limit in KB/s (0 = no limit)
+settings.retryAttempts = Attempts per connection (0 = unlimited)
+settings.retrySeconds = Seconds between attempts
+
+settings.connections = Maximum connections per download
+settings.serverExceptions = Per-server exceptions
+settings.newServer = New
+settings.newServerHost = server.example.com
+settings.serverHost = Server (accepts *.example.com)
+settings.serverCount = Connections
+settings.quota = Download limits (quota)
+settings.quotaMb = At most (MB)
+settings.quotaHours = Every (hours)
+settings.quotaHint = For data-capped plans: when the quota is reached downloads wait, and bandwidth comes back little by little over the period.
+
+settings.newLogin = New
+settings.newSite = site.example.com
+settings.loginSite = Site or path (e.g. files.example.com/private)
+settings.loginUser = User name
+settings.loginPassword = Password
+settings.loginHint = Used when the server asks for a login (Basic, Digest, NTLM or Negotiate). Windows encrypts the password for your user account.
+
+settings.proxyMode = Connection
+settings.proxy.system = Use the Windows proxy
+settings.proxy.none = Direct connection (no proxy)
+settings.proxy.http = HTTP proxy
+settings.proxy.socks = SOCKS proxy
+settings.proxyHost = Server
+settings.proxyPort = Port
+
+settings.playSounds = Play sounds
+settings.completedSound = When finished (.wav; empty = Windows sound)
+settings.failedSound = When it fails (.wav; empty = Windows sound)
+settings.listen = Play
+settings.soundFilter = Sounds (*.wav)
+
+settings.theme = Theme
+settings.theme.system = System default
+settings.theme.light = Light
+settings.theme.dark = Dark
+settings.acrylic = Glass background (acrylic)
+settings.opacity = Background opacity
+settings.opacityHint = 0% = glass only; 100% = solid background. Changes show up right away.
+settings.glassInactive = Keep the glass when the window isn't focused
+
+# Errors from the download engine
+error.noSession = Network session not configured
+error.diskSpace = Not enough disk space: needs {}, {} free
+error.wrongRange = The server returned a different byte range than requested
+error.fileChanged = The file changed on the server since the download started; restart it
+error.connectionClosed = The connection closed before the end of the segment
+error.rename = Couldn't rename the file: {}
+error.http = The server responded HTTP {}
+error.code = error {}
+error.invalidUrl = Invalid URL
+error.cancelled = cancelled
+error.tooManyRedirects = Too many redirects
+error.badRedirect = The server redirected to an address that isn't a web link
+error.insecureRedirect = The server tried to switch from HTTPS to an insecure HTTP connection
+step.connect = connect
+step.openRequest = open request
+step.send = send
+step.receive = receive response
+step.status = read status
+step.read = read data
+step.reserve = reserve space
+step.write = write
+step.flush = flush to disk
+step.truncate = truncate
+step.openFile = open file
+
+# Command line (dl.exe)
+cli.usage = usage: dl <url> [-o folder] [-n name] [-c connections] [-l KB/s] [-H "Name: value"] [-q]
+cli.saved = saved to {}
+cli.error = error: {}
+cli.connections = connections {}
+cli.segments = segments {}
+cli.of = of

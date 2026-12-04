@@ -29,39 +29,39 @@
             <SolidColorBrush x:Key="CommandBarBackgroundOpen" Color="Transparent" />
             <SolidColorBrush x:Key="CommandBarBorderBrushOpen" Color="Transparent" />
         </CommandBar.Resources>
-        <AppBarButton x:Name="AddButton" Icon="Add" Label="Adicionar">
+        <AppBarButton x:Name="AddButton" Icon="Add" Label="[[main.add]]">
             <AppBarButton.KeyboardAccelerators>
                 <KeyboardAccelerator Modifiers="Control" Key="N" />
             </AppBarButton.KeyboardAccelerators>
         </AppBarButton>
         <AppBarSeparator />
-        <AppBarButton x:Name="ResumeButton" Icon="Play" Label="Retomar" IsEnabled="False" />
-        <AppBarButton x:Name="PauseButton" Icon="Pause" Label="Pausar" IsEnabled="False" />
-        <AppBarButton x:Name="RemoveButton" Icon="Delete" Label="Remover" IsEnabled="False">
+        <AppBarButton x:Name="ResumeButton" Icon="Play" Label="[[main.resume]]" IsEnabled="False" />
+        <AppBarButton x:Name="PauseButton" Icon="Pause" Label="[[main.pause]]" IsEnabled="False" />
+        <AppBarButton x:Name="RemoveButton" Icon="Delete" Label="[[main.remove]]" IsEnabled="False">
             <AppBarButton.KeyboardAccelerators>
                 <KeyboardAccelerator Key="Delete" />
             </AppBarButton.KeyboardAccelerators>
         </AppBarButton>
         <AppBarSeparator />
-        <AppBarButton x:Name="ResumeAllButton" Label="Retomar tudo">
+        <AppBarButton x:Name="ResumeAllButton" Label="[[main.resumeAll]]">
             <AppBarButton.Icon>
                 <FontIcon Glyph="&#xE768;" />
             </AppBarButton.Icon>
         </AppBarButton>
-        <AppBarButton x:Name="PauseAllButton" Label="Pausar tudo">
+        <AppBarButton x:Name="PauseAllButton" Label="[[main.pauseAll]]">
             <AppBarButton.Icon>
                 <FontIcon Glyph="&#xE769;" />
             </AppBarButton.Icon>
         </AppBarButton>
         <AppBarSeparator />
-        <AppBarButton x:Name="SettingsButton" Icon="Setting" Label="Opções" />
+        <AppBarButton x:Name="SettingsButton" Icon="Setting" Label="[[main.settings]]" />
     </CommandBar>
 
     <!-- Aparece quando há uma versão nova no GitHub. -->
     <InfoBar x:Name="UpdateBar" Grid.Row="2" Grid.ColumnSpan="2" Margin="16,4,16,4" Severity="Informational"
-             IsOpen="False" Title="Atualização disponível">
+             IsOpen="False" Title="[[main.updateAvailable]]">
         <InfoBar.ActionButton>
-            <Button x:Name="UpdateNowButton" Content="Atualizar e reiniciar" />
+            <Button x:Name="UpdateNowButton" Content="[[main.updateNow]]" />
         </InfoBar.ActionButton>
     </InfoBar>
 
@@ -71,23 +71,23 @@
     <ListView x:Name="DownloadList" Grid.Row="3" Grid.Column="1" Margin="8,4,8,0" SelectionMode="Extended">
         <ListView.ContextFlyout>
             <MenuFlyout>
-                <MenuFlyoutItem x:Name="OpenFileItem" Text="Abrir arquivo">
+                <MenuFlyoutItem x:Name="OpenFileItem" Text="[[main.openFile]]">
                     <MenuFlyoutItem.Icon>
                         <FontIcon Glyph="&#xE8E5;" />
                     </MenuFlyoutItem.Icon>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="OpenFolderItem" Text="Mostrar na pasta">
+                <MenuFlyoutItem x:Name="OpenFolderItem" Text="[[main.showInFolder]]">
                     <MenuFlyoutItem.Icon>
                         <FontIcon Glyph="&#xE838;" />
                     </MenuFlyoutItem.Icon>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="CopyLinkItem" Text="Copiar link" Icon="Copy" />
+                <MenuFlyoutItem x:Name="CopyLinkItem" Text="[[main.copyLink]]" Icon="Copy" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem x:Name="ResumeItem" Text="Retomar" Icon="Play" />
-                <MenuFlyoutItem x:Name="PauseItem" Text="Pausar" Icon="Pause" />
+                <MenuFlyoutItem x:Name="ResumeItem" Text="[[main.resume]]" Icon="Play" />
+                <MenuFlyoutItem x:Name="PauseItem" Text="[[main.pause]]" Icon="Pause" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem x:Name="RemoveItem" Text="Remover da lista" Icon="Remove" />
-                <MenuFlyoutItem x:Name="RemoveWithFileItem" Text="Remover e apagar o arquivo" Icon="Delete" />
+                <MenuFlyoutItem x:Name="RemoveItem" Text="[[main.removeFromList]]" Icon="Remove" />
+                <MenuFlyoutItem x:Name="RemoveWithFileItem" Text="[[main.removeWithFile]]" Icon="Delete" />
             </MenuFlyout>
         </ListView.ContextFlyout>
     </ListView>
@@ -95,9 +95,9 @@
     <StackPanel x:Name="EmptyState" Grid.Row="3" Grid.Column="1" Spacing="8" HorizontalAlignment="Center"
                 VerticalAlignment="Center">
         <FontIcon Glyph="&#xE896;" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-        <TextBlock x:Name="EmptyTitle" Text="Nenhum download ainda" HorizontalAlignment="Center"
+        <TextBlock x:Name="EmptyTitle" Text="[[main.emptyTitle]]" HorizontalAlignment="Center"
                    Style="{StaticResource SubtitleTextBlockStyle}" />
-        <TextBlock Text="Clique em Adicionar (Ctrl+N) ou baixe pelo navegador com a extensão instalada."
+        <TextBlock Text="[[main.emptyHint]]"
                    HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
     </StackPanel>
 
@@ -107,8 +107,8 @@
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
     </Border>
 
-    <ContentDialog x:Name="ConfirmDeleteDialog" Title="Apagar arquivos?" PrimaryButtonText="Apagar"
-                   CloseButtonText="Cancelar" DefaultButton="Close">
+    <ContentDialog x:Name="ConfirmDeleteDialog" Title="[[main.confirmDeleteTitle]]" PrimaryButtonText="[[main.confirmDelete]]"
+                   CloseButtonText="[[capture.cancel]]" DefaultButton="Close">
         <TextBlock x:Name="ConfirmDeleteText" TextWrapping="Wrap" />
     </ContentDialog>
 </Grid>

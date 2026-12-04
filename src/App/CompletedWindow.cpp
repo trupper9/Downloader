@@ -2,6 +2,7 @@
 
 #include "CompletedWindow.h"
 
+#include "Localization.h"
 #include "Shell.h"
 #include "Text.h"
 #include "resource.h"
@@ -17,7 +18,7 @@ constexpr int WINDOW_HEIGHT = 220;
 
 WindowShellOptions shellOptions()
 {
-    return {IDR_COMPLETED_WINDOW_XAML, L"Download concluído", L"CompletedTitleBar", WINDOW_WIDTH, WINDOW_HEIGHT, true};
+    return {IDR_COMPLETED_WINDOW_XAML, dl::tr("completed.title"), L"CompletedTitleBar", WINDOW_WIDTH, WINDOW_HEIGHT, true};
 }
 
 }  // namespace
@@ -29,18 +30,22 @@ CompletedWindow::CompletedWindow(HICON icon, const dl::Settings& settings)
         openWithShell(m_filePath);
         m_shell.dismiss();
     });
+
     m_shell.element<Controls::Button>(L"CompletedFolder").Click([this](auto&&, auto&&) {
         showInExplorer(m_filePath);
         m_shell.dismiss();
     });
+
     m_shell.element<Controls::Button>(L"CompletedClose").Click([this](auto&&, auto&&) { m_shell.dismiss(); });
     m_shell.onDismissed([this] {
         const auto dontShow = m_shell.element<Controls::CheckBox>(L"CompletedDontShow").IsChecked();
+
         if (m_closed) {
             const Closed closed = std::move(m_closed);
             m_closed = nullptr;
             closed(dontShow && dontShow.Value());
         }
+
         if (m_onClosed) {
             m_onClosed();
         }

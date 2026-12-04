@@ -1,0 +1,247 @@
+# Downloader — Português (Brasil). Chaves iguais às do en-US.lang; o que faltar aqui aparece em inglês.
+
+language.tag = pt-BR
+language.name = Português (Brasil)
+
+number.decimal = ,
+
+# Janela principal
+main.add = Adicionar
+main.resume = Retomar
+main.pause = Pausar
+main.remove = Remover
+main.resumeAll = Retomar tudo
+main.pauseAll = Pausar tudo
+main.settings = Opções
+main.updateAvailable = Atualização disponível
+main.updateNow = Atualizar e reiniciar
+main.openFile = Abrir arquivo
+main.showInFolder = Mostrar na pasta
+main.copyLink = Copiar link
+main.removeFromList = Remover da lista
+main.removeWithFile = Remover e apagar o arquivo
+main.emptyTitle = Nenhum download ainda
+main.emptyHint = Clique em Adicionar (Ctrl+N) ou baixe pelo navegador com a extensão instalada.
+main.confirmDeleteTitle = Apagar arquivos?
+main.confirmDelete = Apagar
+main.confirmDeleteText = {} download(s) saem da lista e os arquivos são apagados do disco, inclusive os já concluídos. Não dá para desfazer.
+main.footer = {} baixando  ·  {}  ·  {}  ·  {} na lista
+main.quotaReached = cota atingida, libera em {}
+main.trayTooltip = {} — {} baixando a {}
+
+filter.all = Todos os downloads
+filter.incomplete = Incompletos
+filter.completed = Completos
+
+category.general = Geral
+category.compressed = Compactados
+category.documents = Documentos
+category.music = Música
+category.programs = Programas
+category.video = Vídeo
+
+tray.open = Abrir o Downloader
+tray.addUrl = Adicionar URL…
+tray.settings = Opções…
+tray.exit = Sair
+
+notify.failed = Falha no download
+notify.completed = Download concluído
+notify.updateTitle = Downloader {} disponível
+notify.updateBody = Abra o Downloader para atualizar.
+
+# Atualizações
+update.onlyInstalled = Atualizações só funcionam na versão instalada pelo Setup.
+update.checkFailed = Não foi possível procurar: {}
+update.upToDate = Você está na versão mais recente.
+update.restartNote = Os downloads em andamento continuam depois que o app reiniciar.
+update.versionAvailable = Versão {} disponível.
+update.downloading = Baixando a atualização…
+update.downloadingPercent = Baixando a atualização… {}%
+update.failed = A atualização falhou: {}
+update.restarting = Reiniciando…
+update.nonePending = Nenhuma atualização pendente
+update.noneDownloaded = Nenhuma atualização baixada
+update.currentVersion = Versão atual: {}
+update.checking = Procurando…
+
+# Janela de captura
+capture.title = Informação do arquivo de download
+capture.url = URL
+capture.category = Categoria
+capture.saveAs = Salvar como
+capture.browseTip = Escolher onde salvar
+capture.querying = Consultando o servidor…
+capture.later = Baixar mais tarde
+capture.start = Iniciar download
+capture.cancel = Cancelar
+capture.sizeUnknown = Tamanho desconhecido
+capture.size = Tamanho: {}
+capture.noRanges = o servidor não permite dividir em conexões nem retomar
+capture.probeFailed = Não foi possível consultar o servidor ({}). Dá para tentar baixar mesmo assim.
+capture.invalid = Confira a URL e o caminho do arquivo.
+
+# Download concluído
+completed.title = Download concluído
+completed.dontShow = Não mostrar de novo
+completed.open = Abrir
+completed.openFolder = Abrir pasta
+completed.close = Fechar
+
+# Link duplicado
+duplicate.title = Link de download duplicado
+duplicate.text = Este arquivo já está na lista de downloads. Escolha o que fazer, ou Cancelar para ignorar este download.
+duplicate.rename = Adicionar de novo e numerar o arquivo (ex.: arquivo (1).zip)
+duplicate.overwrite = Adicionar de novo e sobrepor o arquivo existente
+duplicate.show = Mostrar o download concluído, ou então retomá-lo
+duplicate.remember = Lembrar a escolha e não perguntar de novo (dá para mudar em Opções → Downloads)
+duplicate.ok = OK
+duplicate.cancel = Cancelar
+
+# Lista de downloads
+row.unknownName = Descobrindo o nome do arquivo…
+status.queued = Na fila
+status.connecting = Conectando
+status.downloading = Baixando
+status.paused = Pausado
+status.completed = Concluído
+status.failed = Erro
+progress.of = {} de {}
+progress.remaining = faltam {}
+progress.oneConnection = 1 conexão
+progress.connections = {} conexões
+progress.noResume = o servidor não permite retomar: vai recomeçar do zero
+progress.queued = Aguardando vaga na fila
+progress.connecting = Conectando ao servidor…
+progress.noLimit = sem limite de velocidade
+progress.limit = limite {}/s
+
+# Opções
+settings.title = Opções do Downloader
+settings.nav.general = Geral
+settings.nav.types = Tipos de arquivo
+settings.nav.save = Salvar e categorias
+settings.nav.downloads = Downloads
+settings.nav.connection = Conexão
+settings.nav.logins = Sites e usuários
+settings.nav.proxy = Proxy
+settings.nav.sounds = Sons
+settings.nav.appearance = Aparência
+settings.cancel = Cancelar
+settings.save = Salvar
+settings.restoreDefaults = Restaurar padrões
+settings.browse = Procurar…
+settings.default = Padrão
+settings.delete = Apagar
+
+settings.startWithWindows = Iniciar o Downloader com o Windows (na bandeja)
+settings.clipboard = Oferecer download ao copiar um link de arquivo
+settings.language = Idioma
+settings.languageSystem = O mesmo do Windows ({})
+settings.languageHint = O novo idioma aparece na próxima vez que o Downloader abrir.
+settings.keysTitle = Teclas ao clicar em um link no navegador
+settings.preventKeys = Deixar o navegador baixar (impedir o Downloader)
+settings.forceKeys = Forçar o Downloader mesmo fora dos tipos de arquivo
+settings.keyNone = Nenhuma
+settings.updatesTitle = Atualizações
+settings.checkUpdates = Procurar versões novas automaticamente
+settings.checkNow = Procurar agora
+
+settings.captureTypes = Capturar downloads com estas extensões (separadas por espaço; * vale qualquer coisa)
+settings.ignoredSites = Nunca capturar destes sites (separados por espaço; *.site.com vale os subdomínios)
+
+settings.generalFolder = Pasta da categoria "Geral" (arquivos que não casam com nenhuma categoria)
+settings.newCategory = Nova
+settings.newCategoryName = Nova categoria
+settings.categoryName = Nome
+settings.categoryTypes = Extensões desta categoria
+settings.folder = Pasta
+settings.tempFolder = Pasta temporária (vazio = as partes ficam ao lado do arquivo)
+settings.tempHint = As partes (.dlpart) ficam aqui durante o download. Em outro disco, a gravação das partes e a montagem final não disputam o mesmo disco.
+settings.serverTime = Usar a data de modificação informada pelo servidor
+
+settings.completedWindow = Mostrar a janela de download concluído
+settings.duplicates = Se um link que já está na lista for adicionado
+settings.dup.ask = Mostrar uma janela e perguntar o que fazer
+settings.dup.rename = Adicionar de novo e numerar o arquivo
+settings.dup.show = Mostrar o concluído, ou então retomá-lo
+settings.userAgent = User-Agent dos downloads adicionados à mão
+settings.maxConcurrent = Downloads ao mesmo tempo
+settings.speedLimit = Limite de velocidade em KB/s (0 = sem limite)
+settings.retryAttempts = Tentativas por conexão (0 = infinitas)
+settings.retrySeconds = Segundos entre tentativas
+
+settings.connections = Número máximo de conexões por download
+settings.serverExceptions = Exceções por servidor
+settings.newServer = Nova
+settings.newServerHost = servidor.exemplo.com
+settings.serverHost = Servidor (aceita *.exemplo.com)
+settings.serverCount = Conexões
+settings.quota = Limites de download (cota)
+settings.quotaMb = No máximo (MB)
+settings.quotaHours = A cada (horas)
+settings.quotaHint = Para planos com franquia: ao atingir a cota os downloads esperam, e a banda volta aos poucos ao longo do período.
+
+settings.newLogin = Novo
+settings.newSite = site.exemplo.com
+settings.loginSite = Site ou caminho (ex.: arquivos.exemplo.com/privado)
+settings.loginUser = Usuário
+settings.loginPassword = Senha
+settings.loginHint = Usado quando o servidor pede login (Basic, Digest, NTLM ou Negotiate). A senha fica criptografada pelo Windows para o seu usuário.
+
+settings.proxyMode = Conexão
+settings.proxy.system = Usar o proxy do Windows
+settings.proxy.none = Conexão direta (sem proxy)
+settings.proxy.http = Proxy HTTP
+settings.proxy.socks = Proxy SOCKS
+settings.proxyHost = Servidor
+settings.proxyPort = Porta
+
+settings.playSounds = Tocar sons
+settings.completedSound = Ao concluir (.wav; vazio = som do Windows)
+settings.failedSound = Ao falhar (.wav; vazio = som do Windows)
+settings.listen = Ouvir
+settings.soundFilter = Sons (*.wav)
+
+settings.theme = Tema
+settings.theme.system = Do sistema
+settings.theme.light = Claro
+settings.theme.dark = Escuro
+settings.acrylic = Fundo de vidro (acrílico)
+settings.opacity = Opacidade do fundo
+settings.opacityHint = 0% = só o vidro; 100% = fundo sólido. As mudanças aparecem na hora.
+settings.glassInactive = Manter o vidro com a janela fora de foco
+
+# Erros do motor
+error.noSession = Sessão de rede não configurada
+error.diskSpace = Espaço insuficiente: precisa de {}, livre {}
+error.wrongRange = O servidor devolveu uma faixa de bytes diferente da pedida
+error.fileChanged = O arquivo mudou no servidor desde o início do download; reinicie-o
+error.connectionClosed = A conexão foi encerrada antes do fim do segmento
+error.rename = Não foi possível renomear o arquivo: {}
+error.http = O servidor respondeu HTTP {}
+error.code = erro {}
+error.invalidUrl = URL inválida
+error.cancelled = cancelado
+error.tooManyRedirects = Redirecionamentos demais
+error.badRedirect = O servidor redirecionou para um endereço que não é um link da web
+error.insecureRedirect = O servidor tentou trocar HTTPS por uma conexão HTTP sem segurança
+step.connect = conectar
+step.openRequest = abrir requisição
+step.send = enviar
+step.receive = receber resposta
+step.status = ler status
+step.read = ler dados
+step.reserve = reservar tamanho
+step.write = gravar
+step.flush = descarregar no disco
+step.truncate = truncar
+step.openFile = abrir arquivo
+
+# Linha de comando (dl.exe)
+cli.usage = uso: dl <url> [-o pasta] [-n nome] [-c conexões] [-l KB/s] [-H "Nome: valor"] [-q]
+cli.saved = salvo em {}
+cli.error = erro: {}
+cli.connections = conexões {}
+cli.segments = segmentos {}
+cli.of = de

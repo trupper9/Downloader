@@ -4,9 +4,11 @@ const status = document.getElementById("status");
 
 function showStatus(ok, text) {
   status.className = "fail";
+
   if (ok) {
     status.className = "ok";
   }
+
   status.textContent = text;
 }
 
@@ -20,21 +22,30 @@ function hostError(response) {
   if (chrome.runtime.lastError) {
     return chrome.runtime.lastError.message;
   }
+
   if (!response) {
-    return "o host não respondeu";
+    return chrome.i18n.getMessage("hostNoAnswer");
   }
+
   return response.error || "";
 }
 
 function checkHost() {
   chrome.runtime.sendNativeMessage(HOST, { action: "ping" }, (response) => {
     const error = hostError(response);
+
     if (error || !response.ok) {
-      showStatus(false, `Sem conexão com o Downloader: ${error}`);
+      showStatus(false, chrome.i18n.getMessage("popupDisconnected", [error]));
       return;
     }
-    showStatus(true, "Conectado ao Downloader.");
+
+    showStatus(true, chrome.i18n.getMessage("popupConnected"));
   });
+}
+
+// Textos do popup no idioma do navegador (_locales).
+for (const element of document.querySelectorAll("[data-i18n]")) {
+  element.textContent = chrome.i18n.getMessage(element.dataset.i18n);
 }
 
 checkbox.addEventListener("change", () => chrome.storage.local.set({ enabled: checkbox.checked }));

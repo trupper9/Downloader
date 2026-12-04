@@ -28,6 +28,20 @@ std::wstring fileNameFromUrl(std::wstring_view url);
 // Lê filename*= (RFC 5987) ou filename= do Content-Disposition.
 std::wstring fileNameFromContentDisposition(std::wstring_view header);
 
+// Tira quebras de linha e outros caracteres de controle: um valor vindo de fora não consegue
+// inventar cabeçalhos HTTP novos ("valor\r\nX-Outro: ...").
+std::wstring withoutControlChars(std::wstring_view text);
+
+// Texto pronto para ir entre aspas num JSON (UTF-8): escapa aspas, barra invertida e controles.
+std::string jsonEscaped(std::wstring_view text);
+
+// URL absoluta a partir de um Location relativo ("/x", "//host/x", "x", "?q") e da URL atual.
+std::wstring resolveUrl(std::wstring_view base, std::wstring_view reference);
+
+// "https://exemplo.com:443": esquema, host e porta, sem usuário/senha, caminho nem query.
+// Cookies e senhas só seguem um redirecionamento quando a origem não muda.
+std::wstring urlOrigin(std::wstring_view url);
+
 // "1,5 MB", "820 KB"...
 std::wstring formatBytes(uint64_t bytes);
 

@@ -22,8 +22,10 @@ bool tracingEnabled()
 {
     static const bool enabled = [] {
         wchar_t value[2] = {};
+
         return GetEnvironmentVariableW(ENABLE_VARIABLE, value, 2) > 0 && value[0] == L'1';
     }();
+
     return enabled;
 }
 
@@ -60,6 +62,7 @@ std::shared_ptr<PerfTrace> PerfTrace::start(const wchar_t* name)
     if (!tracingEnabled()) {
         return nullptr;
     }
+
     return std::make_shared<PerfTrace>(name, Clock::now());
 }
 
@@ -68,6 +71,7 @@ std::shared_ptr<PerfTrace> PerfTrace::startAtProcessCreation(const wchar_t* name
     if (!tracingEnabled()) {
         return nullptr;
     }
+
     FILETIME created{};
     FILETIME unused{};
     GetProcessTimes(GetCurrentProcess(), &created, &unused, &unused, &unused);
@@ -77,11 +81,13 @@ std::shared_ptr<PerfTrace> PerfTrace::startAtProcessCreation(const wchar_t* name
     const auto ticks = [](const FILETIME& time) {
         return (static_cast<uint64_t>(time.dwHighDateTime) << DWORD_BITS) | time.dwLowDateTime;
     };
+
     // FILETIME conta em unidades de 100 ns.
     constexpr uint64_t TICKS_PER_MICROSECOND = 10;
     const std::chrono::microseconds alive((ticks(now) - ticks(created)) / TICKS_PER_MICROSECOND);
     auto trace = std::make_shared<PerfTrace>(name, Clock::now() - alive);
     trace->mark(L"OnLaunched (runtime pronto)");
+
     return trace;
 }
 

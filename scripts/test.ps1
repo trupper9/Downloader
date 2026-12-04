@@ -1,0 +1,39 @@
+<#
+Roda todos os testes do Downloader (o CI roda este mesmo script antes de cada versão).
+
+  pwsh scripts/test.ps1            depois de compilar em Release (bin\x64\Release)
+
+  1. Unitários do Core (UnitTests.exe): texto, URLs, idiomas, segmentos, configurações, segurança.
+  2. Idiomas: todas as traduções com as mesmas chaves e campos.
+  3. Extensão do navegador (Node).
+  4. Host do navegador (DownloaderHost.exe): origem, limites e mensagens quebradas.
+  5. Motor de ponta a ponta (dl.exe contra um servidor local): velocidade, retomada, falhas,
+     redirecionamentos, marca da web.
+#>
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$bin = Join-Path $root 'bin\x64\Release'
+$env:PYTHONIOENCODING = 'utf-8'
+$failed = @()
+
+function Invoke-Suite([string]$Name, [scriptblock]$Command) {
+    Write-Host "`n=== $Name ===" -ForegroundColor Cyan
+    & $Command
+
+    if ($LASTEXITCODE -ne 0) {
+        $script:failed += $Name
+    }
+}
+
+Invoke-Suite 'Unitários' { & (Join-Path $bin 'tests\UnitTests.exe') }
+Invoke-Suite 'Idiomas' { python -I (Join-Path $root 'tests\lang_tests.py') }
+Invoke-Suite 'Extensão' { node --test (Join-Path $root 'tests\extension_tests.mjs') }
+Invoke-Suite 'Host do navegador' { python -I (Join-Path $root 'tests\host_tests.py') (Join-Path $bin 'DownloaderHost.exe') }
+Invoke-Suite 'Motor' { python -I (Join-Path $root 'tests\engine_tests.py') (Join-Path $bin 'dl.exe') }
+
+if ($failed.Count -gt 0) {
+    Write-Host "`nFalharam: $($failed -join ', ')" -ForegroundColor Red
+    exit 1
+}
+
+Write-Host "`nTodos os testes passaram." -ForegroundColor Green

@@ -47,9 +47,11 @@ void bringToFront(const winrt::Microsoft::UI::Xaml::Window& window)
 {
     const HWND handle = windowHandle(window);
     window.AppWindow().Show();
+
     if (IsIconic(handle)) {
         ShowWindow(handle, SW_RESTORE);
     }
+
     window.Activate();
     SetForegroundWindow(handle);
 }

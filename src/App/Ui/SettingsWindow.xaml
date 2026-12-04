@@ -24,7 +24,7 @@
 
     <StackPanel x:Name="SettingsTitleBar" Orientation="Horizontal" Spacing="10" Padding="16,0" VerticalAlignment="Center">
         <FontIcon Glyph="&#xE713;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-        <TextBlock Text="Opções do Downloader" Style="{StaticResource CaptionTextBlockStyle}" />
+        <TextBlock Text="[[settings.title]]" Style="{StaticResource CaptionTextBlockStyle}" />
     </StackPanel>
 
     <NavigationView x:Name="SettingsNav" Grid.Row="1" PaneDisplayMode="Left" IsBackButtonVisible="Collapsed"
@@ -38,31 +38,31 @@
             <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>
         </NavigationView.Resources>
         <NavigationView.MenuItems>
-            <NavigationViewItem Content="Geral" Tag="General" IsSelected="True">
+            <NavigationViewItem Content="[[settings.nav.general]]" Tag="General" IsSelected="True">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Tipos de arquivo" Tag="Types">
+            <NavigationViewItem Content="[[settings.nav.types]]" Tag="Types">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE8A5;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Salvar e categorias" Tag="Save">
+            <NavigationViewItem Content="[[settings.nav.save]]" Tag="Save">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B7;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Downloads" Tag="Downloads">
+            <NavigationViewItem Content="[[settings.nav.downloads]]" Tag="Downloads">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE896;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Conexão" Tag="Connection">
+            <NavigationViewItem Content="[[settings.nav.connection]]" Tag="Connection">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE968;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Sites e usuários" Tag="Logins">
+            <NavigationViewItem Content="[[settings.nav.logins]]" Tag="Logins">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE8D7;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Proxy" Tag="Proxy">
+            <NavigationViewItem Content="[[settings.nav.proxy]]" Tag="Proxy">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE774;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Sons" Tag="Sounds">
+            <NavigationViewItem Content="[[settings.nav.sounds]]" Tag="Sounds">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE767;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Aparência" Tag="Appearance">
+            <NavigationViewItem Content="[[settings.nav.appearance]]" Tag="Appearance">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE790;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
         </NavigationView.MenuItems>
@@ -72,27 +72,33 @@
 
                 <!-- Geral -->
                 <StackPanel x:Name="PageGeneral" Spacing="12">
-                    <TextBlock Text="Geral" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="[[settings.nav.general]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="8">
-                            <ToggleSwitch x:Name="StartWithWindowsSwitch" Header="Iniciar o Downloader com o Windows (na bandeja)" />
-                            <ToggleSwitch x:Name="ClipboardSwitch" Header="Oferecer download ao copiar um link de arquivo" />
+                            <ToggleSwitch x:Name="StartWithWindowsSwitch" Header="[[settings.startWithWindows]]" />
+                            <ToggleSwitch x:Name="ClipboardSwitch" Header="[[settings.clipboard]]" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="8">
-                            <TextBlock Text="Teclas ao clicar em um link no navegador" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                            <ComboBox x:Name="PreventKeysBox" Header="Deixar o navegador baixar (impedir o Downloader)" MinWidth="240" />
-                            <ComboBox x:Name="ForceKeysBox" Header="Forçar o Downloader mesmo fora dos tipos de arquivo" MinWidth="240" />
+                            <ComboBox x:Name="LanguageBox" Header="[[settings.language]]" MinWidth="240" />
+                            <TextBlock Style="{StaticResource Hint}" Text="[[settings.languageHint]]" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="8">
-                            <TextBlock Text="Atualizações" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="[[settings.keysTitle]]" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <ComboBox x:Name="PreventKeysBox" Header="[[settings.preventKeys]]" MinWidth="240" />
+                            <ComboBox x:Name="ForceKeysBox" Header="[[settings.forceKeys]]" MinWidth="240" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="[[settings.updatesTitle]]" Style="{StaticResource BodyStrongTextBlockStyle}" />
                             <TextBlock x:Name="VersionText" Style="{StaticResource Hint}" />
-                            <ToggleSwitch x:Name="CheckUpdatesSwitch" Header="Procurar versões novas automaticamente" />
+                            <ToggleSwitch x:Name="CheckUpdatesSwitch" Header="[[settings.checkUpdates]]" />
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Button x:Name="CheckUpdatesNow" Content="Procurar agora" />
+                                <Button x:Name="CheckUpdatesNow" Content="[[settings.checkNow]]" />
                                 <TextBlock x:Name="UpdateStatusText" VerticalAlignment="Center" Style="{StaticResource Hint}" />
                             </StackPanel>
                         </StackPanel>
@@ -101,26 +107,26 @@
 
                 <!-- Tipos de arquivo -->
                 <StackPanel x:Name="PageTypes" Spacing="12" Visibility="Collapsed">
-                    <TextBlock Text="Tipos de arquivo" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="[[settings.nav.types]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="8">
-                            <TextBox x:Name="CaptureTypesBox" Header="Capturar downloads com estas extensões (separadas por espaço; * vale qualquer coisa)"
+                            <TextBox x:Name="CaptureTypesBox" Header="[[settings.captureTypes]]"
                                      TextWrapping="Wrap" AcceptsReturn="False" MinHeight="96" />
-                            <Button x:Name="CaptureTypesDefault" Content="Padrão" />
+                            <Button x:Name="CaptureTypesDefault" Content="[[settings.default]]" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="8">
-                            <TextBox x:Name="IgnoredSitesBox" Header="Nunca capturar destes sites (separados por espaço; *.site.com vale os subdomínios)"
+                            <TextBox x:Name="IgnoredSitesBox" Header="[[settings.ignoredSites]]"
                                      TextWrapping="Wrap" MinHeight="72" />
-                            <Button x:Name="IgnoredSitesDefault" Content="Padrão" />
+                            <Button x:Name="IgnoredSitesDefault" Content="[[settings.default]]" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
                 <!-- Salvar e categorias -->
                 <StackPanel x:Name="PageSave" Spacing="12" Visibility="Collapsed">
-                    <TextBlock Text="Salvar e categorias" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="[[settings.nav.save]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="8">
                             <Grid ColumnSpacing="8">
@@ -128,8 +134,8 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="GeneralFolderBox" Header="Pasta da categoria &quot;Geral&quot; (arquivos que não casam com nenhuma categoria)" />
-                                <Button x:Name="GeneralFolderBrowse" Grid.Column="1" VerticalAlignment="Bottom" Content="Procurar…" />
+                                <TextBox x:Name="GeneralFolderBox" Header="[[settings.generalFolder]]" />
+                                <Button x:Name="GeneralFolderBrowse" Grid.Column="1" VerticalAlignment="Bottom" Content="[[settings.browse]]" />
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -142,20 +148,20 @@
                             <StackPanel Spacing="8">
                                 <ListView x:Name="CategoryEditorList" Height="220" SelectionMode="Single" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button x:Name="CategoryAdd" Content="Nova" />
-                                    <Button x:Name="CategoryRemove" Content="Apagar" />
+                                    <Button x:Name="CategoryAdd" Content="[[settings.newCategory]]" />
+                                    <Button x:Name="CategoryRemove" Content="[[settings.delete]]" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel x:Name="CategoryForm" Grid.Column="1" Spacing="8">
-                                <TextBox x:Name="CategoryNameBox" Header="Nome" />
-                                <TextBox x:Name="CategoryTypesBox" Header="Extensões desta categoria" TextWrapping="Wrap" MinHeight="64" />
+                                <TextBox x:Name="CategoryNameBox" Header="[[settings.categoryName]]" />
+                                <TextBox x:Name="CategoryTypesBox" Header="[[settings.categoryTypes]]" TextWrapping="Wrap" MinHeight="64" />
                                 <Grid ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBox x:Name="CategoryFolderBox" Header="Pasta" />
-                                    <Button x:Name="CategoryFolderBrowse" Grid.Column="1" VerticalAlignment="Bottom" Content="Procurar…" />
+                                    <TextBox x:Name="CategoryFolderBox" Header="[[settings.folder]]" />
+                                    <Button x:Name="CategoryFolderBrowse" Grid.Column="1" VerticalAlignment="Bottom" Content="[[settings.browse]]" />
                                 </Grid>
                             </StackPanel>
                         </Grid>
@@ -167,43 +173,43 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="TempFolderBox" Header="Pasta temporária (vazio = as partes ficam ao lado do arquivo)" />
-                                <Button x:Name="TempFolderBrowse" Grid.Column="1" VerticalAlignment="Bottom" Content="Procurar…" />
+                                <TextBox x:Name="TempFolderBox" Header="[[settings.tempFolder]]" />
+                                <Button x:Name="TempFolderBrowse" Grid.Column="1" VerticalAlignment="Bottom" Content="[[settings.browse]]" />
                             </Grid>
                             <TextBlock Style="{StaticResource Hint}"
-                                       Text="As partes (.dlpart) ficam aqui durante o download. Em outro disco, a gravação das partes e a montagem final não disputam o mesmo disco." />
-                            <CheckBox x:Name="ServerTimeCheck" Content="Usar a data de modificação informada pelo servidor" />
+                                       Text="[[settings.tempHint]]" />
+                            <CheckBox x:Name="ServerTimeCheck" Content="[[settings.serverTime]]" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
                 <!-- Downloads -->
                 <StackPanel x:Name="PageDownloads" Spacing="12" Visibility="Collapsed">
-                    <TextBlock Text="Downloads" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="[[settings.nav.downloads]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="8">
-                            <ToggleSwitch x:Name="CompletedWindowSwitch" Header="Mostrar a janela de download concluído" />
-                            <ComboBox x:Name="DuplicateBox" Header="Se um link que já está na lista for adicionado" MinWidth="320" />
-                            <TextBox x:Name="UserAgentBox" Header="User-Agent dos downloads adicionados à mão" />
+                            <ToggleSwitch x:Name="CompletedWindowSwitch" Header="[[settings.completedWindow]]" />
+                            <ComboBox x:Name="DuplicateBox" Header="[[settings.duplicates]]" MinWidth="320" />
+                            <TextBox x:Name="UserAgentBox" Header="[[settings.userAgent]]" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="8">
-                            <NumberBox x:Name="MaxConcurrentBox" Header="Downloads ao mesmo tempo" Minimum="1" Maximum="16" SpinButtonPlacementMode="Inline" />
-                            <NumberBox x:Name="SpeedLimitBox" Header="Limite de velocidade em KB/s (0 = sem limite)" Minimum="0" SmallChange="256" LargeChange="1024" SpinButtonPlacementMode="Inline" />
-                            <NumberBox x:Name="RetryAttemptsBox" Header="Tentativas por conexão (0 = infinitas)" Minimum="0" Maximum="1000" SpinButtonPlacementMode="Inline" />
-                            <NumberBox x:Name="RetrySecondsBox" Header="Segundos entre tentativas" Minimum="1" Maximum="3600" SpinButtonPlacementMode="Inline" />
+                            <NumberBox x:Name="MaxConcurrentBox" Header="[[settings.maxConcurrent]]" Minimum="1" Maximum="16" SpinButtonPlacementMode="Inline" />
+                            <NumberBox x:Name="SpeedLimitBox" Header="[[settings.speedLimit]]" Minimum="0" SmallChange="256" LargeChange="1024" SpinButtonPlacementMode="Inline" />
+                            <NumberBox x:Name="RetryAttemptsBox" Header="[[settings.retryAttempts]]" Minimum="0" Maximum="1000" SpinButtonPlacementMode="Inline" />
+                            <NumberBox x:Name="RetrySecondsBox" Header="[[settings.retrySeconds]]" Minimum="1" Maximum="3600" SpinButtonPlacementMode="Inline" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
                 <!-- Conexão -->
                 <StackPanel x:Name="PageConnection" Spacing="12" Visibility="Collapsed">
-                    <TextBlock Text="Conexão" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="[[settings.nav.connection]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="8">
-                            <NumberBox x:Name="ConnectionsBox" Header="Número máximo de conexões por download" Minimum="1" Maximum="32" SpinButtonPlacementMode="Inline" />
-                            <TextBlock Text="Exceções por servidor" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,8,0,0" />
+                            <NumberBox x:Name="ConnectionsBox" Header="[[settings.connections]]" Minimum="1" Maximum="32" SpinButtonPlacementMode="Inline" />
+                            <TextBlock Text="[[settings.serverExceptions]]" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,8,0,0" />
                             <Grid ColumnSpacing="16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="260" />
@@ -212,33 +218,33 @@
                                 <StackPanel Spacing="8">
                                     <ListView x:Name="ServerList" Height="160" SelectionMode="Single" />
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button x:Name="ServerAdd" Content="Nova" />
-                                        <Button x:Name="ServerRemove" Content="Apagar" />
+                                        <Button x:Name="ServerAdd" Content="[[settings.newServer]]" />
+                                        <Button x:Name="ServerRemove" Content="[[settings.delete]]" />
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel x:Name="ServerForm" Grid.Column="1" Spacing="8">
-                                    <TextBox x:Name="ServerHostBox" Header="Servidor (aceita *.exemplo.com)" />
-                                    <NumberBox x:Name="ServerCountBox" Header="Conexões" Minimum="1" Maximum="32" SpinButtonPlacementMode="Inline" />
+                                    <TextBox x:Name="ServerHostBox" Header="[[settings.serverHost]]" />
+                                    <NumberBox x:Name="ServerCountBox" Header="[[settings.serverCount]]" Minimum="1" Maximum="32" SpinButtonPlacementMode="Inline" />
                                 </StackPanel>
                             </Grid>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="8">
-                            <ToggleSwitch x:Name="QuotaSwitch" Header="Limites de download (cota)" />
+                            <ToggleSwitch x:Name="QuotaSwitch" Header="[[settings.quota]]" />
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <NumberBox x:Name="QuotaMbBox" Header="No máximo (MB)" Minimum="1" SpinButtonPlacementMode="Inline" MinWidth="160" />
-                                <NumberBox x:Name="QuotaHoursBox" Header="A cada (horas)" Minimum="1" Maximum="168" SpinButtonPlacementMode="Inline" MinWidth="160" />
+                                <NumberBox x:Name="QuotaMbBox" Header="[[settings.quotaMb]]" Minimum="1" SpinButtonPlacementMode="Inline" MinWidth="160" />
+                                <NumberBox x:Name="QuotaHoursBox" Header="[[settings.quotaHours]]" Minimum="1" Maximum="168" SpinButtonPlacementMode="Inline" MinWidth="160" />
                             </StackPanel>
                             <TextBlock Style="{StaticResource Hint}"
-                                       Text="Para planos com franquia: ao atingir a cota os downloads esperam, e a banda volta aos poucos ao longo do período." />
+                                       Text="[[settings.quotaHint]]" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
                 <!-- Sites e usuários -->
                 <StackPanel x:Name="PageLogins" Spacing="12" Visibility="Collapsed">
-                    <TextBlock Text="Sites e usuários" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="[[settings.nav.logins]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
                         <Grid ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
@@ -248,16 +254,16 @@
                             <StackPanel Spacing="8">
                                 <ListView x:Name="LoginList" Height="220" SelectionMode="Single" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button x:Name="LoginAdd" Content="Novo" />
-                                    <Button x:Name="LoginRemove" Content="Apagar" />
+                                    <Button x:Name="LoginAdd" Content="[[settings.newLogin]]" />
+                                    <Button x:Name="LoginRemove" Content="[[settings.delete]]" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel x:Name="LoginForm" Grid.Column="1" Spacing="8">
-                                <TextBox x:Name="LoginSiteBox" Header="Site ou caminho (ex.: arquivos.exemplo.com/privado)" />
-                                <TextBox x:Name="LoginUserBox" Header="Usuário" />
-                                <PasswordBox x:Name="LoginPasswordBox" Header="Senha" />
+                                <TextBox x:Name="LoginSiteBox" Header="[[settings.loginSite]]" />
+                                <TextBox x:Name="LoginUserBox" Header="[[settings.loginUser]]" />
+                                <PasswordBox x:Name="LoginPasswordBox" Header="[[settings.loginPassword]]" />
                                 <TextBlock Style="{StaticResource Hint}"
-                                           Text="Usado quando o servidor pede login (Basic, Digest, NTLM ou Negotiate). A senha fica criptografada pelo Windows para o seu usuário." />
+                                           Text="[[settings.loginHint]]" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -265,13 +271,13 @@
 
                 <!-- Proxy -->
                 <StackPanel x:Name="PageProxy" Spacing="12" Visibility="Collapsed">
-                    <TextBlock Text="Proxy" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="[[settings.nav.proxy]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="8">
-                            <ComboBox x:Name="ProxyModeBox" Header="Conexão" MinWidth="280" />
+                            <ComboBox x:Name="ProxyModeBox" Header="[[settings.proxyMode]]" MinWidth="280" />
                             <StackPanel x:Name="ProxyAddressPanel" Orientation="Horizontal" Spacing="12">
-                                <TextBox x:Name="ProxyHostBox" Header="Servidor" MinWidth="280" />
-                                <NumberBox x:Name="ProxyPortBox" Header="Porta" Minimum="1" Maximum="65535" SpinButtonPlacementMode="Inline" MinWidth="140" />
+                                <TextBox x:Name="ProxyHostBox" Header="[[settings.proxyHost]]" MinWidth="280" />
+                                <NumberBox x:Name="ProxyPortBox" Header="[[settings.proxyPort]]" Minimum="1" Maximum="65535" SpinButtonPlacementMode="Inline" MinWidth="140" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -279,19 +285,19 @@
 
                 <!-- Sons -->
                 <StackPanel x:Name="PageSounds" Spacing="12" Visibility="Collapsed">
-                    <TextBlock Text="Sons" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="[[settings.nav.sounds]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="12">
-                            <ToggleSwitch x:Name="SoundsSwitch" Header="Tocar sons" />
+                            <ToggleSwitch x:Name="SoundsSwitch" Header="[[settings.playSounds]]" />
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="CompletedSoundBox" Header="Ao concluir (.wav; vazio = som do Windows)" />
-                                <Button x:Name="CompletedSoundBrowse" Grid.Column="1" VerticalAlignment="Bottom" Content="Procurar…" />
-                                <Button x:Name="CompletedSoundTest" Grid.Column="2" VerticalAlignment="Bottom" Content="Ouvir" />
+                                <TextBox x:Name="CompletedSoundBox" Header="[[settings.completedSound]]" />
+                                <Button x:Name="CompletedSoundBrowse" Grid.Column="1" VerticalAlignment="Bottom" Content="[[settings.browse]]" />
+                                <Button x:Name="CompletedSoundTest" Grid.Column="2" VerticalAlignment="Bottom" Content="[[settings.listen]]" />
                             </Grid>
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
@@ -299,9 +305,9 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="FailedSoundBox" Header="Ao falhar (.wav; vazio = som do Windows)" />
-                                <Button x:Name="FailedSoundBrowse" Grid.Column="1" VerticalAlignment="Bottom" Content="Procurar…" />
-                                <Button x:Name="FailedSoundTest" Grid.Column="2" VerticalAlignment="Bottom" Content="Ouvir" />
+                                <TextBox x:Name="FailedSoundBox" Header="[[settings.failedSound]]" />
+                                <Button x:Name="FailedSoundBrowse" Grid.Column="1" VerticalAlignment="Bottom" Content="[[settings.browse]]" />
+                                <Button x:Name="FailedSoundTest" Grid.Column="2" VerticalAlignment="Bottom" Content="[[settings.listen]]" />
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -309,20 +315,20 @@
 
                 <!-- Aparência -->
                 <StackPanel x:Name="PageAppearance" Spacing="12" Visibility="Collapsed">
-                    <TextBlock Text="Aparência" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="[[settings.nav.appearance]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="12">
-                            <ComboBox x:Name="ThemeBox" Header="Tema" MinWidth="200" />
-                            <ToggleSwitch x:Name="AcrylicSwitch" Header="Fundo de vidro (acrílico)" />
+                            <ComboBox x:Name="ThemeBox" Header="[[settings.theme]]" MinWidth="200" />
+                            <ToggleSwitch x:Name="AcrylicSwitch" Header="[[settings.acrylic]]" />
                             <StackPanel x:Name="OpacityPanel" Spacing="4">
                                 <Grid>
-                                    <TextBlock Text="Opacidade do fundo" />
+                                    <TextBlock Text="[[settings.opacity]]" />
                                     <TextBlock x:Name="OpacityValue" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </Grid>
                                 <Slider x:Name="OpacitySlider" Minimum="0" Maximum="100" StepFrequency="1" />
-                                <TextBlock Style="{StaticResource Hint}" Text="0% = só o vidro; 100% = fundo sólido. As mudanças aparecem na hora." />
+                                <TextBlock Style="{StaticResource Hint}" Text="[[settings.opacityHint]]" />
                             </StackPanel>
-                            <ToggleSwitch x:Name="GlassInactiveSwitch" Header="Manter o vidro com a janela fora de foco" />
+                            <ToggleSwitch x:Name="GlassInactiveSwitch" Header="[[settings.glassInactive]]" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -332,9 +338,9 @@
 
     <Border Grid.Row="2" Padding="16,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-            <Button x:Name="SettingsDefaults" Content="Restaurar padrões" />
-            <Button x:Name="SettingsSave" Content="Salvar" Style="{StaticResource AccentButtonStyle}" MinWidth="96" />
-            <Button x:Name="SettingsCancel" Content="Cancelar" MinWidth="96" />
+            <Button x:Name="SettingsDefaults" Content="[[settings.restoreDefaults]]" />
+            <Button x:Name="SettingsSave" Content="[[settings.save]]" Style="{StaticResource AccentButtonStyle}" MinWidth="96" />
+            <Button x:Name="SettingsCancel" Content="[[settings.cancel]]" MinWidth="96" />
         </StackPanel>
     </Border>
 </Grid>

@@ -1,0 +1,7 @@
+// Idiomas embutidos nos executáveis (App e dl.exe incluem este arquivo).
+// Para traduzir para um idioma novo: copie en-US.lang, traduza os textos e acrescente uma linha aqui.
+// O caminho é relativo à pasta do projeto que compila (src/App ou src/Cli).
+
+EN_US LANG "..\\Lang\\en-US.lang"
+PT_BR LANG "..\\Lang\\pt-BR.lang"
+ES LANG "..\\Lang\\es.lang"

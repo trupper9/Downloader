@@ -3,6 +3,7 @@
 #include "SettingsWindow.h"
 
 #include "Dialogs.h"
+#include "Localization.h"
 #include "Sounds.h"
 #include "Text.h"
 #include "WindowHelpers.h"
@@ -22,26 +23,44 @@ namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
 
 constexpr int WINDOW_WIDTH = 980;
 constexpr int WINDOW_HEIGHT = 720;
-constexpr std::wstring_view WINDOW_TITLE = L"Opções do Downloader";
 constexpr std::wstring_view PAGE_PREFIX = L"Page";
 constexpr std::wstring_view FIRST_PAGE = L"General";
 constexpr uint64_t BYTES_PER_KILOBYTE = 1024;
-constexpr std::wstring_view NEW_CATEGORY = L"Nova categoria";
-constexpr std::wstring_view NEW_SERVER = L"servidor.exemplo.com";
-constexpr std::wstring_view NEW_SITE = L"site.exemplo.com";
 
 constexpr std::array<std::wstring_view, 9> PAGES = {L"General", L"Types", L"Save", L"Downloads", L"Connection",
                                                     L"Logins", L"Proxy", L"Sounds", L"Appearance"};
 
 std::vector<std::pair<std::wstring, int>> keyOptions()
 {
-    return {{L"Nenhuma", dl::KEY_NONE},
+    return {{dl::tr("settings.keyNone"), dl::KEY_NONE},
             {L"Alt", dl::KEY_ALT},
             {L"Ctrl", dl::KEY_CTRL},
             {L"Shift", dl::KEY_SHIFT},
             {L"Alt + Shift", dl::KEY_ALT | dl::KEY_SHIFT},
             {L"Ctrl + Alt", dl::KEY_CTRL | dl::KEY_ALT},
             {L"Ctrl + Shift", dl::KEY_CTRL | dl::KEY_SHIFT}};
+}
+
+// "O mesmo do Windows (English)" primeiro, depois cada idioma embutido no próprio nome dele.
+std::vector<std::pair<std::wstring, std::wstring>> languageOptions()
+{
+    const std::vector<dl::LanguageInfo> languages = dl::availableLanguages();
+    const std::wstring system = dl::systemLanguage();
+    std::wstring systemName = system;
+
+    for (const dl::LanguageInfo& language : languages) {
+        if (language.tag == system) {
+            systemName = language.name;
+        }
+    }
+
+    std::vector<std::pair<std::wstring, std::wstring>> options = {{dl::trf("settings.languageSystem", systemName), L""}};
+
+    for (const dl::LanguageInfo& language : languages) {
+        options.emplace_back(language.name, language.tag);
+    }
+
+    return options;
 }
 
 std::wstring textOf(const Controls::TextBox& box)
@@ -52,9 +71,11 @@ std::wstring textOf(const Controls::TextBox& box)
 int numberOf(const Controls::NumberBox& box, int fallback)
 {
     const double value = box.Value();
+
     if (std::isnan(value)) {
         return fallback;
     }
+
     return static_cast<int>(std::lround(value));
 }
 
@@ -63,6 +84,7 @@ Xaml::Visibility visibleWhen(bool visible)
     if (visible) {
         return Xaml::Visibility::Visible;
     }
+
     return Xaml::Visibility::Collapsed;
 }
 
@@ -80,7 +102,7 @@ std::wstring loginLabel(const dl::SiteLogin& login)
 
 SettingsWindow::SettingsWindow(HICON icon, const dl::Settings& settings, Callbacks callbacks)
     : m_original(settings), m_draft(settings), m_callbacks(std::move(callbacks)),
-      m_shell(WindowShellOptions{IDR_SETTINGS_WINDOW_XAML, std::wstring(WINDOW_TITLE), L"SettingsTitleBar", WINDOW_WIDTH,
+      m_shell(WindowShellOptions{IDR_SETTINGS_WINDOW_XAML, dl::tr("settings.title"), L"SettingsTitleBar", WINDOW_WIDTH,
                                  WINDOW_HEIGHT, false},
               icon, settings)
 {
@@ -103,6 +125,7 @@ void SettingsWindow::open(const dl::Settings& current, const std::shared_ptr<Per
         m_shell.present(trace);
         return;
     }
+
     m_original = current;
     m_draft = current;
     m_saved = false;
@@ -127,7 +150,7 @@ bool SettingsWindow::isOpen() const
 
 void SettingsWindow::setUpdateStatus(const std::wstring& version, const std::wstring& status, bool canCheck)
 {
-    element<Controls::TextBlock>(L"VersionText").Text(L"Versão atual: " + version);
+    element<Controls::TextBlock>(L"VersionText").Text(dl::trf("update.currentVersion", version));
     element<Controls::TextBlock>(L"UpdateStatusText").Text(status);
     element<Controls::Button>(L"CheckUpdatesNow").IsEnabled(canCheck);
 }
@@ -142,31 +165,34 @@ void SettingsWindow::bindNavigation()
 {
     element<Controls::NavigationView>(L"SettingsNav").SelectionChanged([this](auto&&, const Controls::NavigationViewSelectionChangedEventArgs& args) {
         const auto item = args.SelectedItem().try_as<Controls::NavigationViewItem>();
+
         if (!item) {
             return;
         }
+
         showPage(std::wstring(winrt::unbox_value<winrt::hstring>(item.Tag())));
     });
 }
 
 void SettingsWindow::bindChoices()
 {
+    m_language = Choice<std::wstring>(element<Controls::ComboBox>(L"LanguageBox"), languageOptions());
     m_preventKeys = Choice<int>(element<Controls::ComboBox>(L"PreventKeysBox"), keyOptions());
     m_forceKeys = Choice<int>(element<Controls::ComboBox>(L"ForceKeysBox"), keyOptions());
     m_duplicates = Choice<dl::DuplicatePolicy>(element<Controls::ComboBox>(L"DuplicateBox"),
-                                               {{L"Mostrar uma janela e perguntar o que fazer", dl::DuplicatePolicy::Ask},
-                                                {L"Adicionar de novo e numerar o arquivo", dl::DuplicatePolicy::Rename},
-                                                {L"Adicionar de novo e sobrepor o arquivo existente", dl::DuplicatePolicy::Overwrite},
-                                                {L"Mostrar o concluído, ou então retomá-lo", dl::DuplicatePolicy::ShowExisting}});
+                                               {{dl::tr("settings.dup.ask"), dl::DuplicatePolicy::Ask},
+                                                {dl::tr("settings.dup.rename"), dl::DuplicatePolicy::Rename},
+                                                {dl::tr("duplicate.overwrite"), dl::DuplicatePolicy::Overwrite},
+                                                {dl::tr("settings.dup.show"), dl::DuplicatePolicy::ShowExisting}});
     m_proxyMode = Choice<dl::ProxyMode>(element<Controls::ComboBox>(L"ProxyModeBox"),
-                                        {{L"Usar o proxy do Windows", dl::ProxyMode::System},
-                                         {L"Conexão direta (sem proxy)", dl::ProxyMode::None},
-                                         {L"Proxy HTTP", dl::ProxyMode::Http},
-                                         {L"Proxy SOCKS", dl::ProxyMode::Socks}});
+                                        {{dl::tr("settings.proxy.system"), dl::ProxyMode::System},
+                                         {dl::tr("settings.proxy.none"), dl::ProxyMode::None},
+                                         {dl::tr("settings.proxy.http"), dl::ProxyMode::Http},
+                                         {dl::tr("settings.proxy.socks"), dl::ProxyMode::Socks}});
     m_theme = Choice<dl::AppTheme>(element<Controls::ComboBox>(L"ThemeBox"),
-                                   {{L"Do sistema", dl::AppTheme::System},
-                                    {L"Claro", dl::AppTheme::Light},
-                                    {L"Escuro", dl::AppTheme::Dark}});
+                                   {{dl::tr("settings.theme.system"), dl::AppTheme::System},
+                                    {dl::tr("settings.theme.light"), dl::AppTheme::Light},
+                                    {dl::tr("settings.theme.dark"), dl::AppTheme::Dark}});
     m_proxyMode.box().SelectionChanged([this](auto&&, auto&&) {
         const dl::ProxyMode mode = m_proxyMode.get();
         element<Xaml::UIElement>(L"ProxyAddressPanel")
@@ -182,7 +208,7 @@ void SettingsWindow::bindLists()
         ListEditor::Callbacks{[this] { return m_draft.categories.size(); },
          [this](size_t i) { return m_draft.categories[i].name; },
          [this] {
-             m_draft.categories.push_back(dl::Category{std::wstring(NEW_CATEGORY), {}, m_draft.defaultDirectory});
+             m_draft.categories.push_back(dl::Category{dl::tr("settings.newCategoryName"), {}, m_draft.defaultDirectory});
          },
          [this](size_t i) { m_draft.categories.erase(m_draft.categories.begin() + static_cast<ptrdiff_t>(i)); },
          [this](std::optional<size_t> i) { loadCategoryForm(i); }});
@@ -191,7 +217,7 @@ void SettingsWindow::bindLists()
         element<Controls::Button>(L"ServerRemove"),
         ListEditor::Callbacks{[this] { return m_draft.serverConnections.size(); },
          [this](size_t i) { return serverLabel(m_draft.serverConnections[i]); },
-         [this] { m_draft.serverConnections.push_back(dl::ServerConnections{std::wstring(NEW_SERVER), 2}); },
+         [this] { m_draft.serverConnections.push_back(dl::ServerConnections{dl::tr("settings.newServerHost"), 2}); },
          [this](size_t i) {
              m_draft.serverConnections.erase(m_draft.serverConnections.begin() + static_cast<ptrdiff_t>(i));
          },
@@ -201,50 +227,59 @@ void SettingsWindow::bindLists()
         element<Controls::Button>(L"LoginRemove"),
         ListEditor::Callbacks{[this] { return m_draft.logins.size(); },
          [this](size_t i) { return loginLabel(m_draft.logins[i]); },
-         [this] { m_draft.logins.push_back(dl::SiteLogin{std::wstring(NEW_SITE), L"", L""}); },
+         [this] { m_draft.logins.push_back(dl::SiteLogin{dl::tr("settings.newSite"), L"", L""}); },
          [this](size_t i) { m_draft.logins.erase(m_draft.logins.begin() + static_cast<ptrdiff_t>(i)); },
          [this](std::optional<size_t> i) { loadLoginForm(i); }});
 
     // O formulário ao lado escreve de volta no item selecionado.
     const auto onCategoryEdit = [this](auto&&, auto&&) {
         const std::optional<size_t> index = m_categories->selected();
+
         if (m_loading || !index) {
             return;
         }
+
         dl::Category& category = m_draft.categories[*index];
         category.name = textOf(element<Controls::TextBox>(L"CategoryNameBox"));
         category.extensions = dl::splitWords(dl::toLower(textOf(element<Controls::TextBox>(L"CategoryTypesBox"))));
         category.directory = textOf(element<Controls::TextBox>(L"CategoryFolderBox"));
         m_categories->refreshLabel(*index);
     };
+
     element<Controls::TextBox>(L"CategoryNameBox").TextChanged(onCategoryEdit);
     element<Controls::TextBox>(L"CategoryTypesBox").TextChanged(onCategoryEdit);
     element<Controls::TextBox>(L"CategoryFolderBox").TextChanged(onCategoryEdit);
 
     const auto onServerEdit = [this](auto&&, auto&&) {
         const std::optional<size_t> index = m_servers->selected();
+
         if (m_loading || !index) {
             return;
         }
+
         dl::ServerConnections& server = m_draft.serverConnections[*index];
         server.host = dl::toLower(textOf(element<Controls::TextBox>(L"ServerHostBox")));
         server.connections = numberOf(element<Controls::NumberBox>(L"ServerCountBox"), server.connections);
         m_servers->refreshLabel(*index);
     };
+
     element<Controls::TextBox>(L"ServerHostBox").TextChanged(onServerEdit);
     element<Controls::NumberBox>(L"ServerCountBox").ValueChanged(onServerEdit);
 
     const auto onLoginEdit = [this](auto&&, auto&&) {
         const std::optional<size_t> index = m_logins->selected();
+
         if (m_loading || !index) {
             return;
         }
+
         dl::SiteLogin& login = m_draft.logins[*index];
         login.site = dl::toLower(textOf(element<Controls::TextBox>(L"LoginSiteBox")));
         login.user = textOf(element<Controls::TextBox>(L"LoginUserBox"));
         login.password = std::wstring(element<Controls::PasswordBox>(L"LoginPasswordBox").Password());
         m_logins->refreshLabel(*index);
     };
+
     element<Controls::TextBox>(L"LoginSiteBox").TextChanged(onLoginEdit);
     element<Controls::TextBox>(L"LoginUserBox").TextChanged(onLoginEdit);
     element<Controls::PasswordBox>(L"LoginPasswordBox").PasswordChanged(onLoginEdit);
@@ -256,9 +291,11 @@ void SettingsWindow::bindButtons()
     element<Controls::Button>(L"CaptureTypesDefault").Click([this, defaults](auto&&, auto&&) {
         element<Controls::TextBox>(L"CaptureTypesBox").Text(dl::joinWords(defaults.captureExtensions));
     });
+
     element<Controls::Button>(L"IgnoredSitesDefault").Click([this, defaults](auto&&, auto&&) {
         element<Controls::TextBox>(L"IgnoredSitesBox").Text(dl::joinWords(defaults.ignoredSites));
     });
+
     element<Controls::Button>(L"GeneralFolderBrowse").Click([this](auto&&, auto&&) { browseFolder(element<Controls::TextBox>(L"GeneralFolderBox")); });
     element<Controls::Button>(L"CategoryFolderBrowse").Click([this](auto&&, auto&&) { browseFolder(element<Controls::TextBox>(L"CategoryFolderBox")); });
     element<Controls::Button>(L"TempFolderBrowse").Click([this](auto&&, auto&&) { browseFolder(element<Controls::TextBox>(L"TempFolderBox")); });
@@ -267,9 +304,11 @@ void SettingsWindow::bindButtons()
     element<Controls::Button>(L"CompletedSoundTest").Click([this](auto&&, auto&&) {
         playSoundFile(textOf(element<Controls::TextBox>(L"CompletedSoundBox")), SoundEvent::Completed);
     });
+
     element<Controls::Button>(L"FailedSoundTest").Click([this](auto&&, auto&&) {
         playSoundFile(textOf(element<Controls::TextBox>(L"FailedSoundBox")), SoundEvent::Failed);
     });
+
     element<Controls::Button>(L"SettingsDefaults").Click([this](auto&&, auto&&) {
         // Logins são do usuário: restaurar padrões não apaga senhas guardadas.
         dl::Settings defaults = dl::defaultSettings();
@@ -278,14 +317,16 @@ void SettingsWindow::bindButtons()
         load(m_draft);
         previewAppearance();
     });
+
     element<Controls::Button>(L"SettingsSave").Click([this](auto&&, auto&&) {
         m_saved = true;
         m_callbacks.save(read());
         m_shell.dismiss();
     });
+
     element<Controls::Button>(L"SettingsCancel").Click([this](auto&&, auto&&) { m_shell.dismiss(); });
     element<Controls::Button>(L"CheckUpdatesNow").Click([this](auto&&, auto&&) {
-        element<Controls::TextBlock>(L"UpdateStatusText").Text(L"Procurando…");
+        element<Controls::TextBlock>(L"UpdateStatusText").Text(dl::tr("update.checking"));
         m_callbacks.checkUpdates();
     });
 }
@@ -304,6 +345,7 @@ void SettingsWindow::load(const dl::Settings& settings)
     element<Controls::ToggleSwitch>(L"StartWithWindowsSwitch").IsOn(settings.startWithWindows);
     element<Controls::ToggleSwitch>(L"ClipboardSwitch").IsOn(settings.watchClipboard);
     element<Controls::ToggleSwitch>(L"CheckUpdatesSwitch").IsOn(settings.checkUpdates);
+    m_language.set(settings.language);
     m_preventKeys.set(settings.preventCaptureKeys);
     m_forceKeys.set(settings.forceCaptureKeys);
     element<Controls::TextBox>(L"CaptureTypesBox").Text(dl::joinWords(settings.captureExtensions));
@@ -345,6 +387,7 @@ dl::Settings SettingsWindow::read() const
     settings.startWithWindows = element<Controls::ToggleSwitch>(L"StartWithWindowsSwitch").IsOn();
     settings.watchClipboard = element<Controls::ToggleSwitch>(L"ClipboardSwitch").IsOn();
     settings.checkUpdates = element<Controls::ToggleSwitch>(L"CheckUpdatesSwitch").IsOn();
+    settings.language = m_language.get();
     settings.preventCaptureKeys = m_preventKeys.get();
     settings.forceCaptureKeys = m_forceKeys.get();
     settings.captureExtensions = dl::splitWords(textOf(element<Controls::TextBox>(L"CaptureTypesBox")));
@@ -373,6 +416,7 @@ dl::Settings SettingsWindow::read() const
     settings.acrylicEnabled = element<Controls::ToggleSwitch>(L"AcrylicSwitch").IsOn();
     settings.backgroundOpacity = static_cast<int>(std::lround(element<Controls::Slider>(L"OpacitySlider").Value()));
     settings.glassWhenInactive = element<Controls::ToggleSwitch>(L"GlassInactiveSwitch").IsOn();
+
     return settings;
 }
 
@@ -388,9 +432,11 @@ void SettingsWindow::loadCategoryForm(std::optional<size_t> index)
     element<Xaml::Controls::Control>(L"CategoryNameBox").IsEnabled(index.has_value());
     element<Xaml::Controls::Control>(L"CategoryTypesBox").IsEnabled(index.has_value());
     element<Xaml::Controls::Control>(L"CategoryFolderBox").IsEnabled(index.has_value());
+
     if (!index) {
         return;
     }
+
     const dl::Category& category = m_draft.categories[*index];
     m_loading = true;
     element<Controls::TextBox>(L"CategoryNameBox").Text(category.name);
@@ -403,9 +449,11 @@ void SettingsWindow::loadServerForm(std::optional<size_t> index)
 {
     element<Xaml::Controls::Control>(L"ServerHostBox").IsEnabled(index.has_value());
     element<Xaml::Controls::Control>(L"ServerCountBox").IsEnabled(index.has_value());
+
     if (!index) {
         return;
     }
+
     m_loading = true;
     element<Controls::TextBox>(L"ServerHostBox").Text(m_draft.serverConnections[*index].host);
     element<Controls::NumberBox>(L"ServerCountBox").Value(m_draft.serverConnections[*index].connections);
@@ -417,9 +465,11 @@ void SettingsWindow::loadLoginForm(std::optional<size_t> index)
     element<Xaml::Controls::Control>(L"LoginSiteBox").IsEnabled(index.has_value());
     element<Xaml::Controls::Control>(L"LoginUserBox").IsEnabled(index.has_value());
     element<Xaml::Controls::Control>(L"LoginPasswordBox").IsEnabled(index.has_value());
+
     if (!index) {
         return;
     }
+
     m_loading = true;
     element<Controls::TextBox>(L"LoginSiteBox").Text(m_draft.logins[*index].site);
     element<Controls::TextBox>(L"LoginUserBox").Text(m_draft.logins[*index].user);
@@ -432,6 +482,7 @@ void SettingsWindow::previewAppearance()
     if (m_loading) {
         return;
     }
+
     const dl::Settings settings = read();
     element<Controls::TextBlock>(L"OpacityValue").Text(std::format(L"{}%", settings.backgroundOpacity));
     element<Xaml::Controls::Control>(L"OpacitySlider").IsEnabled(settings.acrylicEnabled);
@@ -442,6 +493,7 @@ void SettingsWindow::previewAppearance()
 void SettingsWindow::browseFolder(const Controls::TextBox& box)
 {
     const std::optional<std::wstring> folder = pickFolder(windowHandle(m_shell.window()), textOf(box));
+
     if (folder) {
         box.Text(*folder);
     }
@@ -449,7 +501,8 @@ void SettingsWindow::browseFolder(const Controls::TextBox& box)
 
 void SettingsWindow::browseSound(const Controls::TextBox& box)
 {
-    const std::optional<std::wstring> file = pickOpenFile(windowHandle(m_shell.window()), textOf(box), L"Sons (*.wav)", L"*.wav");
+    const std::optional<std::wstring> file = pickOpenFile(windowHandle(m_shell.window()), textOf(box), dl::tr("settings.soundFilter").c_str(), L"*.wav");
+
     if (file) {
         box.Text(*file);
     }

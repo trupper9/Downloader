@@ -14,11 +14,14 @@ ListEditor::ListEditor(winrt::Microsoft::UI::Xaml::Controls::ListView list, winr
         reload();
         select(m_callbacks.count() - 1);
     });
+
     m_remove.Click([this](auto&&, auto&&) {
         const std::optional<size_t> index = selected();
+
         if (!index) {
             return;
         }
+
         m_callbacks.remove(*index);
         reload();
     });
@@ -27,10 +30,13 @@ ListEditor::ListEditor(winrt::Microsoft::UI::Xaml::Controls::ListView list, winr
 void ListEditor::reload()
 {
     m_list.Items().Clear();
+
     for (size_t i = 0; i < m_callbacks.count(); ++i) {
         m_list.Items().Append(winrt::box_value(winrt::hstring(m_callbacks.label(i))));
     }
+
     select(std::nullopt);
+
     if (m_callbacks.count() > 0) {
         select(0);
     }
@@ -41,6 +47,7 @@ void ListEditor::refreshLabel(size_t index)
     if (index >= m_list.Items().Size()) {
         return;
     }
+
     // Trocar o item faria a ListView perder a seleção; por isso ela é restaurada logo depois.
     m_list.Items().SetAt(static_cast<uint32_t>(index), winrt::box_value(winrt::hstring(m_callbacks.label(index))));
     m_list.SelectedIndex(static_cast<int32_t>(index));
@@ -49,18 +56,22 @@ void ListEditor::refreshLabel(size_t index)
 std::optional<size_t> ListEditor::selected() const
 {
     const int32_t index = m_list.SelectedIndex();
+
     if (index < 0) {
         return std::nullopt;
     }
+
     return static_cast<size_t>(index);
 }
 
 void ListEditor::select(std::optional<size_t> index)
 {
     m_list.SelectedIndex(-1);
+
     if (index) {
         m_list.SelectedIndex(static_cast<int32_t>(*index));
     }
+
     m_remove.IsEnabled(index.has_value());
     m_callbacks.selected(index);
 }

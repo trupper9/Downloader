@@ -1,6 +1,7 @@
 #include "Settings.h"
 
 #include "Http.h"
+#include "Localization.h"
 #include "PartFile.h"
 #include "Paths.h"
 #include "Secrets.h"
@@ -29,18 +30,18 @@ constexpr std::wstring_view DEFAULT_IGNORED_SITES =
     L"*.update.microsoft.com download.windowsupdate.com *.download.windowsupdate.com siteseal.thawte.com "
     L"ecom.cimetz.com *.voice2page.com play-utx.playmycnvs.com";
 
+// Nome e pasta saem no idioma do app na primeira vez que as configurações são criadas.
 struct DefaultCategory {
-    std::wstring_view name;
-    std::wstring_view folder;
+    std::string_view nameKey;
     std::wstring_view extensions;
 };
 
 constexpr std::array<DefaultCategory, 5> DEFAULT_CATEGORIES = {{
-    {L"Compactados", L"Compactados", L"zip rar r0* r1* arj gz sit sitx sea ace bz2 7z tar tgz xz"},
-    {L"Documentos", L"Documentos", L"doc docx pdf ppt pptx pps xls xlsx odt ods odp txt rtf epub"},
-    {L"Música", L"Música", L"mp3 wav wma mpa ram ra aac aif m4a flac ogg opus"},
-    {L"Programas", L"Programas", L"exe msi msu msix appx apk"},
-    {L"Vídeo", L"Vídeo", L"avi mpg mpe mpeg asf wmv mov qt rm rmvb mp4 flv m4v webm ogv mkv ts 3gp"},
+    {"category.compressed", L"zip rar r0* r1* arj gz sit sitx sea ace bz2 7z tar tgz xz"},
+    {"category.documents", L"doc docx pdf ppt pptx pps xls xlsx odt ods odp txt rtf epub"},
+    {"category.music", L"mp3 wav wma mpa ram ra aac aif m4a flac ogg opus"},
+    {"category.programs", L"exe msi msu msix appx apk"},
+    {"category.video", L"avi mpg mpe mpeg asf wmv mov qt rm rmvb mp4 flv m4v webm ogv mkv ts 3gp"},
 }};
 
 using Reader = std::function<void(Settings&, const std::wstring&)>;
@@ -57,6 +58,7 @@ std::wstring boolText(bool value)
     if (value) {
         return L"1";
     }
+
     return L"0";
 }
 
@@ -73,6 +75,7 @@ std::wstring enumText(Enum value, const std::array<std::pair<Enum, std::wstring_
             return std::wstring(name);
         }
     }
+
     return std::wstring(names.front().second);
 }
 
@@ -84,6 +87,7 @@ Enum enumFrom(const std::wstring& text, const std::array<std::pair<Enum, std::ws
             return item;
         }
     }
+
     return names.front().first;
 }
 
@@ -143,6 +147,8 @@ const std::vector<Field>& scalarFields()
         boolField(L"start-with-windows", &Settings::startWithWindows),
         boolField(L"watch-clipboard", &Settings::watchClipboard),
         boolField(L"check-updates", &Settings::checkUpdates),
+        {L"language", [](Settings& s, const std::wstring& v) { s.language = v; },
+         [](const Settings& s) { return s.language; }},
         intField(L"prevent-keys", &Settings::preventCaptureKeys),
         intField(L"force-keys", &Settings::forceCaptureKeys),
         wordsField(L"capture-types", &Settings::captureExtensions),
@@ -175,6 +181,7 @@ const std::vector<Field>& scalarFields()
         textField(L"proxy-host", &Settings::proxyHost),
         intField(L"proxy-port", &Settings::proxyPort),
     };
+
     return fields;
 }
 
@@ -183,21 +190,26 @@ std::vector<std::wstring> splitFields(const std::wstring& text)
     std::vector<std::wstring> parts;
     std::wstringstream stream(text);
     std::wstring part;
+
     while (std::getline(stream, part, FIELD_SEPARATOR)) {
         parts.push_back(part);
     }
+
     return parts;
 }
 
 std::wstring joinFields(const std::vector<std::wstring>& parts)
 {
     std::wstring text;
+
     for (size_t i = 0; i < parts.size(); ++i) {
         if (i > 0) {
             text += FIELD_SEPARATOR;
         }
+
         text += parts[i];
     }
+
     return text;
 }
 
@@ -206,9 +218,11 @@ void readCategory(Settings& settings, const std::wstring& value)
 {
     const std::vector<std::wstring> parts = splitFields(value);
     constexpr size_t CATEGORY_PARTS = 3;
+
     if (parts.size() < CATEGORY_PARTS) {
         return;
     }
+
     settings.categories.push_back(Category{parts[0], splitWords(toLower(parts[1])), parts[2]});
 }
 
@@ -216,9 +230,11 @@ void readServer(Settings& settings, const std::wstring& value)
 {
     const std::vector<std::wstring> parts = splitFields(value);
     constexpr size_t SERVER_PARTS = 2;
+
     if (parts.size() < SERVER_PARTS) {
         return;
     }
+
     settings.serverConnections.push_back(ServerConnections{toLower(parts[0]), toInt(parts[1], 1)});
 }
 
@@ -226,9 +242,11 @@ void readLogin(Settings& settings, const std::wstring& value)
 {
     const std::vector<std::wstring> parts = splitFields(value);
     constexpr size_t LOGIN_PARTS = 3;
+
     if (parts.size() < LOGIN_PARTS) {
         return;
     }
+
     settings.logins.push_back(SiteLogin{toLower(parts[0]), parts[1], unprotectSecret(parts[2])});
 }
 
@@ -245,6 +263,7 @@ const std::vector<ListField>& listFields()
         {L"server", readServer, [](Settings& s) { s.serverConnections.clear(); }},
         {L"login", readLogin, [](Settings& s) { s.logins.clear(); }},
     };
+
     return fields;
 }
 
@@ -253,14 +272,17 @@ bool wildcardMatch(std::wstring_view text, std::wstring_view pattern)
     if (pattern.empty()) {
         return text.empty();
     }
+
     if (pattern.front() == WILDCARD) {
         for (size_t skip = 0; skip <= text.size(); ++skip) {
             if (wildcardMatch(text.substr(skip), pattern.substr(1))) {
                 return true;
             }
         }
+
         return false;
     }
+
     return !text.empty() && text.front() == pattern.front() && wildcardMatch(text.substr(1), pattern.substr(1));
 }
 
@@ -268,22 +290,28 @@ std::wstring pathOf(const std::wstring& url)
 {
     const size_t schemeEnd = url.find(SCHEME_SEPARATOR);
     size_t hostStart = 0;
+
     if (schemeEnd != std::wstring::npos) {
         hostStart = schemeEnd + SCHEME_SEPARATOR.size();
     }
+
     const size_t pathStart = url.find(L'/', hostStart);
+
     if (pathStart == std::wstring::npos) {
         return L"/";
     }
+
     return toLower(url.substr(pathStart));
 }
 
 bool siteMatches(const std::wstring& url, const std::wstring& site)
 {
     const size_t slash = site.find(L'/');
+
     if (slash == std::wstring::npos) {
         return hostMatches(hostOf(url), site);
     }
+
     return hostMatches(hostOf(url), site.substr(0, slash)) && startsWith(pathOf(url), site.substr(slash));
 }
 
@@ -296,10 +324,14 @@ Settings defaultSettings()
     settings.captureExtensions = splitWords(std::wstring(DEFAULT_CAPTURE_TYPES));
     settings.ignoredSites = splitWords(std::wstring(DEFAULT_IGNORED_SITES));
     settings.manualUserAgent = std::wstring(DEFAULT_USER_AGENT);
+
     for (const DefaultCategory& category : DEFAULT_CATEGORIES) {
-        settings.categories.push_back(Category{std::wstring(category.name), splitWords(std::wstring(category.extensions)),
-                                               joinPath(settings.defaultDirectory, std::wstring(category.folder))});
+        const std::wstring name = tr(category.nameKey);
+
+        settings.categories.push_back(Category{name, splitWords(std::wstring(category.extensions)),
+                                               joinPath(settings.defaultDirectory, name)});
     }
+
     return settings;
 }
 
@@ -307,71 +339,91 @@ Settings loadSettings(const std::wstring& path)
 {
     Settings settings = defaultSettings();
     const std::optional<KeyValueLines> lines = readKeyValueFile(path);
+
     if (!lines) {
         return settings;
     }
+
     std::vector<std::wstring_view> clearedLists;
+
     for (const auto& [key, value] : *lines) {
         const auto scalar = std::find_if(scalarFields().begin(), scalarFields().end(),
                                          [&key](const Field& field) { return field.key == key; });
+
         if (scalar != scalarFields().end()) {
             scalar->read(settings, value);
             continue;
         }
+
         const auto list = std::find_if(listFields().begin(), listFields().end(),
                                        [&key](const ListField& field) { return field.key == key; });
+
         if (list == listFields().end()) {
             continue;
         }
+
         // A primeira linha de uma lista substitui os padrões.
         if (std::find(clearedLists.begin(), clearedLists.end(), list->key) == clearedLists.end()) {
             list->clear(settings);
             clearedLists.push_back(list->key);
         }
+
         list->read(settings, value);
     }
+
     return settings;
 }
 
 bool saveSettings(const std::wstring& path, const Settings& settings)
 {
     KeyValueLines lines;
+
     for (const Field& field : scalarFields()) {
         lines.emplace_back(std::wstring(field.key), field.write(settings));
     }
+
     for (const Category& category : settings.categories) {
         lines.emplace_back(L"category", joinFields({category.name, joinWords(category.extensions), category.directory}));
     }
+
     for (const ServerConnections& server : settings.serverConnections) {
         lines.emplace_back(L"server", joinFields({server.host, std::to_wstring(server.connections)}));
     }
+
     for (const SiteLogin& login : settings.logins) {
         lines.emplace_back(L"login", joinFields({login.site, login.user, protectSecret(login.password)}));
     }
+
     return writeKeyValueFile(path, lines);
 }
 
 std::wstring extensionOf(const std::wstring& fileName)
 {
     const size_t dot = fileName.rfind(L'.');
+
     if (dot == std::wstring::npos || dot + 1 >= fileName.size()) {
         return {};
     }
+
     return toLower(fileName.substr(dot + 1));
 }
 
 std::optional<Category> categoryFor(const Settings& settings, const std::wstring& fileName)
 {
     const std::wstring extension = extensionOf(fileName);
+
     if (extension.empty()) {
         return std::nullopt;
     }
+
     for (const Category& category : settings.categories) {
         const auto matches = [&extension](const std::wstring& pattern) { return wildcardMatch(extension, pattern); };
+
         if (std::any_of(category.extensions.begin(), category.extensions.end(), matches)) {
             return category;
         }
     }
+
     return std::nullopt;
 }
 
@@ -379,29 +431,35 @@ std::optional<Category> categoryNamed(const Settings& settings, const std::wstri
 {
     const auto found = std::find_if(settings.categories.begin(), settings.categories.end(),
                                     [&name](const Category& category) { return category.name == name; });
+
     if (found == settings.categories.end()) {
         return std::nullopt;
     }
+
     return *found;
 }
 
 std::wstring directoryFor(const Settings& settings, const std::wstring& categoryName)
 {
     const std::optional<Category> category = categoryNamed(settings, categoryName);
+
     if (!category || category->directory.empty()) {
         return settings.defaultDirectory;
     }
+
     return category->directory;
 }
 
 int connectionsFor(const Settings& settings, const std::wstring& url)
 {
     const std::wstring host = hostOf(url);
+
     for (const ServerConnections& server : settings.serverConnections) {
         if (hostMatches(host, server.host)) {
             return server.connections;
         }
     }
+
     return settings.connectionsPerDownload;
 }
 
@@ -412,12 +470,14 @@ std::optional<SiteLogin> loginFor(const Settings& settings, const std::wstring& 
             return login;
         }
     }
+
     return std::nullopt;
 }
 
 bool isIgnoredSite(const Settings& settings, const std::wstring& url)
 {
     const std::wstring host = hostOf(url);
+
     return std::any_of(settings.ignoredSites.begin(), settings.ignoredSites.end(),
                        [&host](const std::wstring& pattern) { return hostMatches(host, pattern); });
 }
@@ -425,6 +485,7 @@ bool isIgnoredSite(const Settings& settings, const std::wstring& url)
 bool isCapturedType(const Settings& settings, const std::wstring& fileName)
 {
     const std::wstring extension = extensionOf(fileName);
+
     return !extension.empty() &&
            std::any_of(settings.captureExtensions.begin(), settings.captureExtensions.end(),
                        [&extension](const std::wstring& pattern) { return wildcardMatch(extension, toLower(pattern)); });
@@ -439,13 +500,17 @@ std::wstring hostOf(const std::wstring& url)
 {
     const size_t schemeEnd = url.find(SCHEME_SEPARATOR);
     size_t start = 0;
+
     if (schemeEnd != std::wstring::npos) {
         start = schemeEnd + SCHEME_SEPARATOR.size();
     }
+
     const size_t end = url.find_first_of(L"/:?#", start);
+
     if (end == std::wstring::npos) {
         return toLower(url.substr(start));
     }
+
     return toLower(url.substr(start, end - start));
 }
 
@@ -454,21 +519,26 @@ std::vector<std::wstring> splitWords(const std::wstring& text)
     std::vector<std::wstring> words;
     std::wstringstream stream(text);
     std::wstring word;
+
     while (stream >> word) {
         words.push_back(word);
     }
+
     return words;
 }
 
 std::wstring joinWords(const std::vector<std::wstring>& words)
 {
     std::wstring text;
+
     for (const std::wstring& word : words) {
         if (!text.empty()) {
             text += L' ';
         }
+
         text += word;
     }
+
     return text;
 }
 

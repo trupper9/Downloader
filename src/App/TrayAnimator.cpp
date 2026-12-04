@@ -13,7 +13,7 @@ namespace Downloader {
 
 namespace {
 
-// Índices dos quadros, na mesma ordem de tools/make_icon.py.
+// Índices dos quadros, na mesma ordem em que o gerador de ícones os grava.
 constexpr int FRAME_IDLE = 0;
 constexpr int FRAME_FIRST_DOWNLOADING = 1;
 constexpr int DOWNLOADING_FRAMES = 8;
@@ -40,6 +40,7 @@ bool taskbarUsesLightTheme()
     DWORD size = sizeof(value);
     const LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, PERSONALIZE_KEY, TASKBAR_LIGHT_VALUE, RRF_RT_REG_DWORD,
                                         nullptr, &value, &size);
+
     return status == ERROR_SUCCESS && value != 0;
 }
 
@@ -55,6 +56,7 @@ int flashFrameOf(TrayFlash flash)
             return frame;
         }
     }
+
     return FRAME_IDLE;
 }
 
@@ -82,6 +84,7 @@ void TrayAnimator::setDownloading(bool downloading)
     if (downloading == m_downloading) {
         return;
     }
+
     m_downloading = downloading;
     m_timer.Start();
     tick();
@@ -99,9 +102,11 @@ void TrayAnimator::refreshTheme()
 {
     const bool light = taskbarUsesLightTheme();
     const int size = trayIconSize();
+
     if (light == m_lightTheme && size == m_iconSize && !m_icons.empty()) {
         return;
     }
+
     m_lightTheme = light;
     m_iconSize = size;
     clearCache();
@@ -116,12 +121,16 @@ void TrayAnimator::tick()
         showFrame(*m_flashFrame);
         return;
     }
+
     m_flashFrame.reset();
+
     if (m_downloading) {
         showFrame(FRAME_FIRST_DOWNLOADING + m_animationStep);
         m_animationStep = (m_animationStep + 1) % DOWNLOADING_FRAMES;
+
         return;
     }
+
     showFrame(FRAME_IDLE);
     m_timer.Stop();
 }
@@ -131,6 +140,7 @@ void TrayAnimator::showFrame(int frame)
     if (frame == m_shownFrame) {
         return;
     }
+
     m_shownFrame = frame;
     m_tray.setIcon(iconFor(frame));
 }
@@ -138,16 +148,21 @@ void TrayAnimator::showFrame(int frame)
 HICON TrayAnimator::iconFor(int frame)
 {
     const auto cached = m_icons.find(frame);
+
     if (cached != m_icons.end()) {
         return cached->second;
     }
+
     int base = IDI_TRAY_DARK_BASE;
+
     if (m_lightTheme) {
         base = IDI_TRAY_LIGHT_BASE;
     }
+
     const auto icon = static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(base + frame),
                                                     IMAGE_ICON, m_iconSize, m_iconSize, 0));
     m_icons.emplace(frame, icon);
+
     return icon;
 }
 
@@ -156,6 +171,7 @@ void TrayAnimator::clearCache()
     for (const auto& [frame, icon] : m_icons) {
         DestroyIcon(icon);
     }
+
     m_icons.clear();
 }
 

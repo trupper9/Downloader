@@ -24,7 +24,7 @@ $repoUrl = 'https://github.com/trupper9/Downloader'
 $binDir = Join-Path $root 'bin\x64\Release'
 $publishDir = Join-Path $root 'artifacts\publish'
 $releasesDir = Join-Path $root 'artifacts\releases'
-$excluded = @('*.pdb', '*.map', '*.lib', '*.exp', '*.ilk', '*.iobj', '*.ipdb', 'com.downloader.host.json')
+$excluded = @('*.pdb', '*.map', '*.lib', '*.exp', '*.ilk', '*.iobj', '*.ipdb', 'com.downloader.host.json', 'tests')
 
 function Find-MSBuild {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'

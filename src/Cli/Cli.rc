@@ -1,0 +1,2 @@
+// dl.exe usa os mesmos idiomas do app.
+#include "..\\Lang\\Languages.rc"

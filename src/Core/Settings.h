@@ -52,6 +52,7 @@ struct SiteLogin {
 struct Settings {
     // Geral
     bool startWithWindows = false;
+    std::wstring language;     // "pt-BR", "es"...; vazio = o idioma do Windows
     bool checkUpdates = true;  // procurar versões novas ao abrir e a cada poucas horas
     bool watchClipboard = false;
     int preventCaptureKeys = KEY_ALT;

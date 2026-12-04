@@ -4,6 +4,7 @@
 
 #include "BrowserIntegration.h"
 #include "ExternalRequest.h"
+#include "Localization.h"
 #include "Shell.h"
 #include "Text.h"
 
@@ -28,9 +29,11 @@ std::wstring sourceOverride()
 {
     wchar_t buffer[MAX_PATH] = {};
     const DWORD length = GetEnvironmentVariableW(SOURCE_OVERRIDE_VARIABLE, buffer, MAX_PATH);
+
     if (length == 0 || length >= MAX_PATH) {
         return {};
     }
+
     return std::wstring(buffer, length);
 }
 
@@ -38,10 +41,13 @@ std::wstring sourceOverride()
 std::unique_ptr<Velopack::UpdateManager> createManager()
 {
     const std::wstring local = sourceOverride();
+
     if (!local.empty()) {
         return std::make_unique<Velopack::UpdateManager>(dl::toUtf8(local));
     }
+
     auto source = std::make_unique<Velopack::GithubSource>(REPOSITORY_URL, "", false);
+
     return std::make_unique<Velopack::UpdateManager>(std::move(source));
 }
 
@@ -85,6 +91,7 @@ bool Updater::isInstalled() const
 {
     try {
         createManager();
+
         return true;
     } catch (const std::exception&) {
         return false;
@@ -103,16 +110,21 @@ std::wstring Updater::currentVersion() const
 std::optional<UpdateOffer> Updater::check(std::wstring& error)
 {
     const std::lock_guard lock(m_mutex);
+
     try {
         const auto manager = createManager();
         m_state->pending = manager->CheckForUpdates();
+
         if (!m_state->pending) {
             return std::nullopt;
         }
+
         const Velopack::VelopackAsset& release = m_state->pending->TargetFullRelease;
+
         return UpdateOffer{dl::fromUtf8(release.Version), dl::fromUtf8(release.NotesMarkdown)};
     } catch (const std::exception& exception) {
         error = describe(exception);
+
         return std::nullopt;
     }
 }
@@ -120,16 +132,21 @@ std::optional<UpdateOffer> Updater::check(std::wstring& error)
 bool Updater::download(const std::function<void(int)>& progress, std::wstring& error)
 {
     const std::lock_guard lock(m_mutex);
+
     if (!m_state->pending) {
-        error = L"Nenhuma atualização pendente";
+        error = dl::tr("update.nonePending");
+
         return false;
     }
+
     try {
         const auto manager = createManager();
         manager->DownloadUpdates(*m_state->pending, reportProgress, const_cast<std::function<void(int)>*>(&progress));
+
         return true;
     } catch (const std::exception& exception) {
         error = describe(exception);
+
         return false;
     }
 }
@@ -137,20 +154,27 @@ bool Updater::download(const std::function<void(int)>& progress, std::wstring& e
 bool Updater::applyOnExit(bool startInTray, std::wstring& error)
 {
     const std::lock_guard lock(m_mutex);
+
     if (!m_state->pending) {
-        error = L"Nenhuma atualização baixada";
+        error = dl::tr("update.noneDownloaded");
+
         return false;
     }
+
     std::vector<std::string> restartArguments;
+
     if (startInTray) {
         restartArguments.push_back(dl::toUtf8(TRAY_ARGUMENT));
     }
+
     try {
         const auto manager = createManager();
         manager->WaitExitThenApplyUpdates(*m_state->pending, true, true, restartArguments);
+
         return true;
     } catch (const std::exception& exception) {
         error = describe(exception);
+
         return false;
     }
 }

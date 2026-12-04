@@ -59,6 +59,7 @@ private:
 
     WindowShell m_shell;
 
+    Choice<std::wstring> m_language;  // vazio = o idioma do Windows
     Choice<int> m_preventKeys;
     Choice<int> m_forceKeys;
     Choice<dl::DuplicatePolicy> m_duplicates;

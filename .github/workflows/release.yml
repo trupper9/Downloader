@@ -1,52 +1,49 @@
 name: Release
 
-# Uma tag v1.2.3 gera a release 1.2.3: compila, roda os testes do motor, empacota com o
-# Velopack (Setup.exe + pacotes completo e delta) e publica no GitHub Releases. O app instalado
-# procura as versões novas lá.
+# Uma tag v1.2.3 gera a release 1.2.3: compila e roda TODOS os testes (workflow ci.yml); só se
+# passarem, empacota com o Velopack (Setup.exe + pacotes completo e delta) exatamente o build
+# testado e publica no GitHub Releases. O app instalado procura as versões novas lá.
 on:
   push:
     tags:
       - "v*"
 
+permissions:
+  contents: read
+
 jobs:
-  windows:
+  tests:
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ github.ref_name }}
+
+  publish:
+    needs: tests
     runs-on: windows-latest
+    # Só este job escreve no repositório (criar a release).
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: "8.0.x"
 
       - name: Instalar o Velopack (mesma versão da biblioteca em third_party/velopack)
         run: dotnet tool install -g vpk --version 1.2.161
 
-      - name: Escolher o toolset do C++
-        id: toolset
-        shell: pwsh
-        run: |
-          # O projeto usa o v145 (VS 2026); se o runner só tiver o VS 2022, compila com o v143.
-          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-          $major = (& $vswhere -latest -property installationVersion).Split('.')[0]
-          $toolset = 'v145'
-          if ($major -eq '17') { $toolset = 'v143' }
-          Write-Host "Visual Studio $major -> $toolset"
-          "toolset=$toolset" >> $env:GITHUB_OUTPUT
-
-      - name: Compilar
-        shell: pwsh
-        run: pwsh scripts/pack.ps1 -Version $env:GITHUB_REF_NAME.TrimStart('v') -Toolset ${{ steps.toolset.outputs.toolset }} -BuildOnly
-
-      - name: Testar o motor
-        shell: pwsh
-        env:
-          PYTHONIOENCODING: utf-8
-        run: python tests/engine_tests.py bin/x64/Release/dl.exe
+      - name: Baixar o build testado
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+          path: bin/x64/Release
 
       - name: Empacotar e publicar
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pwsh scripts/pack.ps1 -Version $env:GITHUB_REF_NAME.TrimStart('v') -SkipBuild -Upload
+          VERSION: ${{ github.ref_name }}
+        run: pwsh scripts/pack.ps1 -Version $env:VERSION.TrimStart('v') -SkipBuild -Upload

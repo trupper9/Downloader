@@ -57,6 +57,7 @@ winrt::Microsoft::UI::Xaml::XamlTypeInfo::XamlControlsXamlMetaDataProvider& App:
     if (!m_controlsProvider) {
         m_controlsProvider = winrt::Microsoft::UI::Xaml::XamlTypeInfo::XamlControlsXamlMetaDataProvider();
     }
+
     return m_controlsProvider;
 }
 

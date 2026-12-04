@@ -35,12 +35,14 @@ ElementTheme elementThemeOf(dl::AppTheme theme)
             return elementTheme;
         }
     }
+
     return ElementTheme::Default;
 }
 
 Color withAlpha(Color color, int percent)
 {
     color.A = static_cast<uint8_t>(std::clamp(percent, 0, OPAQUE_PERCENT) * MAX_ALPHA / OPAQUE_PERCENT);
+
     return color;
 }
 
@@ -53,6 +55,7 @@ GlassBackdrop::GlassBackdrop(const winrt::Microsoft::UI::Xaml::Window& window,
     if (!Backdrops::DesktopAcrylicController::IsSupported()) {
         return;
     }
+
     m_configuration = Backdrops::SystemBackdropConfiguration();
     m_configuration.IsInputActive(true);
     m_controller = Backdrops::DesktopAcrylicController();
@@ -67,6 +70,7 @@ GlassBackdrop::GlassBackdrop(const winrt::Microsoft::UI::Xaml::Window& window,
         const bool focused = args.WindowActivationState() != winrt::Microsoft::UI::Xaml::WindowActivationState::Deactivated;
         m_configuration.IsInputActive(focused || m_keepWhenInactive);
     });
+
     m_themeToken = m_root.ActualThemeChanged([this](auto&&, auto&&) { updateTheme(); });
     // O vidro tem de ser solto enquanto a janela ainda existe (dentro do Closed); soltar depois
     // que ela foi destruída derruba o XAML.
@@ -84,6 +88,7 @@ void GlassBackdrop::release()
     if (!m_controller) {
         return;
     }
+
     m_window.Activated(m_activatedToken);
     m_window.Closed(m_closedToken);
     m_root.ActualThemeChanged(m_themeToken);
@@ -108,12 +113,15 @@ void GlassBackdrop::updateTheme()
         updateColors();
         return;
     }
+
     {
         m_configuration.Theme(Backdrops::SystemBackdropTheme::Light);
+
         if (isDark()) {
             m_configuration.Theme(Backdrops::SystemBackdropTheme::Dark);
         }
     }
+
     updateColors();
 }
 
@@ -121,16 +129,20 @@ void GlassBackdrop::updateColors()
 {
     Color base = LIGHT_BASE;
     Color fallback = LIGHT_BASE;
+
     if (isDark()) {
         base = DARK_BASE;
         fallback = DARK_FALLBACK;
     }
+
     int opacity = OPAQUE_PERCENT;
+
     if (m_controller && m_acrylic) {
         m_controller.TintColor(base);
         m_controller.FallbackColor(fallback);
         opacity = m_opacity;
     }
+
     m_root.as<winrt::Microsoft::UI::Xaml::Controls::Panel>().Background(
         winrt::Microsoft::UI::Xaml::Media::SolidColorBrush(withAlpha(base, opacity)));
 }

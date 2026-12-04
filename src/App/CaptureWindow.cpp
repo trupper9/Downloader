@@ -4,6 +4,7 @@
 
 #include "Dialogs.h"
 #include "ExternalRequest.h"
+#include "Localization.h"
 #include "PartFile.h"
 #include "Remote.h"
 #include "Text.h"
@@ -24,7 +25,7 @@ constexpr std::wstring_view SEPARATOR = L"  ·  ";
 
 WindowShellOptions shellOptions()
 {
-    return {IDR_CAPTURE_WINDOW_XAML, L"Informação do arquivo de download", L"CaptureTitleBar", WINDOW_WIDTH,
+    return {IDR_CAPTURE_WINDOW_XAML, dl::tr("capture.title"), L"CaptureTitleBar", WINDOW_WIDTH,
             WINDOW_HEIGHT, true};
 }
 
@@ -38,28 +39,48 @@ std::wstring initialFileName(const dl::NewDownload& proposal)
     if (!proposal.fileName.empty()) {
         return dl::sanitizeFileName(proposal.fileName);
     }
+
     return dl::sanitizeFileName(dl::fileNameFromUrl(proposal.url));
 }
 
 std::wstring sizeDescription(const dl::RemoteFile& file)
 {
-    std::wstring text = L"Tamanho desconhecido";
+    std::wstring text = dl::tr("capture.sizeUnknown");
+
     if (file.totalSize) {
-        text = L"Tamanho: " + dl::formatBytes(*file.totalSize);
+        text = dl::trf("capture.size", dl::formatBytes(*file.totalSize));
     }
+
     if (!file.rangeable) {
-        text += std::wstring(SEPARATOR) + L"o servidor não permite dividir em conexões nem retomar";
+        text += std::wstring(SEPARATOR) + dl::tr("capture.noRanges");
     }
+
     return text;
 }
 
 std::wstring categoryFromName(const dl::Settings& settings, const std::wstring& fileName)
 {
     const std::optional<dl::Category> category = dl::categoryFor(settings, fileName);
+
     if (!category) {
         return std::wstring(dl::GENERAL_CATEGORY);
     }
+
     return category->name;
+}
+
+// O item mostra o nome traduzido e guarda o nome interno no Tag.
+void appendCategory(const Controls::ComboBox& box, const std::wstring& name)
+{
+    const Controls::ComboBoxItem item;
+    item.Content(winrt::box_value(winrt::hstring(dl::categoryLabel(name))));
+    item.Tag(winrt::box_value(winrt::hstring(name)));
+    box.Items().Append(item);
+}
+
+std::wstring categoryNameOf(const winrt::Windows::Foundation::IInspectable& item)
+{
+    return std::wstring(winrt::unbox_value<winrt::hstring>(item.as<Controls::ComboBoxItem>().Tag()));
 }
 
 }  // namespace
@@ -84,18 +105,22 @@ void CaptureWindow::open(const dl::NewDownload& proposal, const dl::Settings& se
 
     const std::wstring fileName = initialFileName(m_proposal);
     std::wstring category = m_proposal.category;
+
     if (category.empty()) {
         category = categoryFromName(m_settings, fileName);
     }
+
     m_url.Text(m_proposal.url);
     applyCategory(category);
     setPath(dl::joinPath(dl::directoryFor(m_settings, category), fileName));
+
     if (!m_proposal.directory.empty()) {
         setPath(dl::joinPath(m_proposal.directory, fileName));
     }
+
     m_busy.IsActive(true);
     m_busy.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-    m_info.Text(L"Consultando o servidor…");
+    m_info.Text(dl::tr("capture.querying"));
     perfMark(trace, L"dados preenchidos");
     m_shell.present(trace);
     probeServer(m_generation);
@@ -128,11 +153,13 @@ void CaptureWindow::bindElements()
             m_pathEdited = true;
         }
     });
+
     // Trocar a categoria leva o arquivo para a pasta dela.
     m_category.SelectionChanged([this](auto&&, auto&&) {
         if (m_updating) {
             return;
         }
+
         m_categoryPicked = true;
         setPath(dl::joinPath(dl::directoryFor(m_settings, selectedCategory()), currentFileName()));
     });
@@ -142,10 +169,12 @@ void CaptureWindow::fillCategories()
 {
     m_updating = true;
     m_category.Items().Clear();
-    m_category.Items().Append(winrt::box_value(winrt::hstring(dl::GENERAL_CATEGORY)));
+    appendCategory(m_category, std::wstring(dl::GENERAL_CATEGORY));
+
     for (const dl::Category& category : m_settings.categories) {
-        m_category.Items().Append(winrt::box_value(winrt::hstring(category.name)));
+        appendCategory(m_category, category.name);
     }
+
     m_updating = false;
 }
 
@@ -156,14 +185,18 @@ winrt::fire_and_forget CaptureWindow::probeServer(uint64_t generation)
     const auto queue = m_shell.window().DispatcherQueue();
     const std::wstring url = m_proposal.url;
     const std::vector<std::wstring> headers = m_proposal.headers;
+
     co_await winrt::resume_background();
     const dl::HttpSession session{std::wstring(dl::DEFAULT_USER_AGENT)};
     const dl::ProbeResult result = dl::probeRemote(session, url, headers);
+
     co_await wil::resume_foreground(queue);
     const std::shared_ptr<bool> living = alive.lock();
+
     if (!living || !*living || generation != m_generation) {
         co_return;
     }
+
     showRemoteInfo(result);
 }
 
@@ -171,25 +204,31 @@ void CaptureWindow::showRemoteInfo(const dl::ProbeResult& result)
 {
     m_busy.IsActive(false);
     m_busy.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
+
     if (!result.file) {
-        m_info.Text(L"Não foi possível consultar o servidor (" + result.error + L"). Dá para tentar baixar mesmo assim.");
+        m_info.Text(dl::trf("capture.probeFailed", result.error));
         return;
     }
+
     m_info.Text(sizeDescription(*result.file));
+
     // O nome sugerido pelo servidor vale mais que o tirado da URL, a não ser que você já tenha mexido.
     if (m_pathEdited || !m_proposal.fileName.empty()) {
         return;
     }
+
     applyFileName(result.file->suggestedName);
 }
 
 void CaptureWindow::applyFileName(const std::wstring& fileName)
 {
     std::wstring category = selectedCategory();
+
     if (!m_categoryPicked) {
         category = categoryFromName(m_settings, fileName);
         applyCategory(category);
     }
+
     setPath(dl::joinPath(dl::directoryFor(m_settings, category), fileName));
 }
 
@@ -197,21 +236,25 @@ void CaptureWindow::applyCategory(const std::wstring& category)
 {
     m_updating = true;
     m_category.SelectedIndex(0);
+
     for (uint32_t i = 0; i < m_category.Items().Size(); ++i) {
-        if (winrt::unbox_value<winrt::hstring>(m_category.Items().GetAt(i)) == category) {
+        if (categoryNameOf(m_category.Items().GetAt(i)) == category) {
             m_category.SelectedIndex(static_cast<int32_t>(i));
         }
     }
+
     m_updating = false;
 }
 
 std::wstring CaptureWindow::selectedCategory() const
 {
     const auto selected = m_category.SelectedItem();
+
     if (!selected) {
         return std::wstring(dl::GENERAL_CATEGORY);
     }
-    return std::wstring(winrt::unbox_value<winrt::hstring>(selected));
+
+    return categoryNameOf(selected);
 }
 
 std::wstring CaptureWindow::currentFileName() const
@@ -230,15 +273,19 @@ void CaptureWindow::submit(bool startNow)
 {
     const std::wstring url = textOf(m_url);
     const std::filesystem::path path(textOf(m_path));
+
     if (!isWebUrl(url) || path.filename().empty()) {
-        m_info.Text(L"Confira a URL e o caminho do arquivo.");
+        m_info.Text(dl::tr("capture.invalid"));
         return;
     }
+
     dl::NewDownload download = m_proposal;
+
     // Cookies e cabeçalhos do navegador só valem para o endereço que ele mandou.
     if (url != m_proposal.url) {
         download.headers.clear();
     }
+
     download.url = url;
     download.category = selectedCategory();
     download.directory = path.parent_path().wstring();
@@ -251,9 +298,11 @@ void CaptureWindow::submit(bool startNow)
 void CaptureWindow::browse()
 {
     const std::optional<std::wstring> chosen = pickSaveFile(windowHandle(m_shell.window()), textOf(m_path));
+
     if (!chosen) {
         return;
     }
+
     m_pathEdited = true;
     setPath(*chosen);
 }

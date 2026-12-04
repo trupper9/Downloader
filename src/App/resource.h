@@ -12,7 +12,7 @@
 #define IDR_COMPLETED_WINDOW_XAML 105
 #define IDR_DUPLICATE_WINDOW_XAML 106
 
-// Quadros do ícone da bandeja (gerados por tools/make_icon.py em TrayIcons.rc2):
+// Quadros do ícone da bandeja (gerados em TrayIcons.rc2):
 // id = base do tema + índice do quadro.
 #define IDI_TRAY_DARK_BASE 200
 #define IDI_TRAY_LIGHT_BASE 300

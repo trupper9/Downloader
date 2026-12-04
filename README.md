@@ -1,83 +1,126 @@
-# Downloader
+<div align="center">
 
-Gerenciador de downloads pessoal para Windows, em C++20 + WinUI 3.
-Arquitetura: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
-Regras de código: [docs/ESTILO.md](docs/ESTILO.md).
+# ⬇ Downloader
 
-## O que já faz
-- Divide cada download em segmentos dinâmicos (até 32 conexões). Uma conexão livre corta ao meio
-  o maior pedaço que falta.
-- Retoma depois de pausar, fechar o app, travar ou a rede cair (`.dlpart` + `.dlstate`).
-  Se o arquivo mudou no servidor (ETag/Last-Modified), recomeça do zero em vez de corromper.
-- Tolera servidor sem Range (1 conexão), tamanho desconhecido, conexões caindo e servidor
-  recusando conexões extras (HTTP 429/503 reduz o número de conexões).
-- Fila com N downloads simultâneos e limite global de velocidade.
-- Extensão para Chrome/Edge que manda os downloads para o app, com cookies, Referer e User-Agent.
+**Gerenciador de downloads para Windows: rápido, leve e bonito.**
+C++20 + WinUI 3 · em português, inglês e espanhol
 
-## Instalar
-Baixe o `DownloaderApp-win-Setup.exe` da [última release](https://github.com/trupper9/Downloader/releases/latest)
-e execute. A instalação é por usuário (não pede administrador): o app vai para
-`%LocalAppData%\DownloaderApp`, ganha atalhos na Área de Trabalho e no Menu Iniciar e já registra o
-host da extensão do navegador. O instalador não é assinado, então na primeira vez o Windows mostra o
-aviso do SmartScreen: **Mais informações → Executar assim mesmo**.
+[![Última versão](https://img.shields.io/github/v/release/trupper9/Downloader?label=vers%C3%A3o)](https://github.com/trupper9/Downloader/releases/latest)
+[![Testes](https://github.com/trupper9/Downloader/actions/workflows/ci.yml/badge.svg)](https://github.com/trupper9/Downloader/actions/workflows/ci.yml)
+![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 
-As atualizações chegam sozinhas: o app procura versões novas no GitHub ao abrir e a cada 6 horas
-(dá para desligar em Opções → Geral) e mostra **Atualizar e reiniciar**. Só o que mudou é baixado.
-Desinstalar (em Configurações → Aplicativos) remove o app, mas mantém a lista e as configurações em
-`%LocalAppData%\Downloader`.
+[**Baixar o instalador**](https://github.com/trupper9/Downloader/releases/latest/download/DownloaderApp-win-Setup.exe)
 
-## Publicar uma versão
-1. Escreva as novidades em `docs/releases/<versão>.md` (aparecem no aviso de atualização).
-2. Crie e envie a tag: `git tag v0.2.0` e `git push origin v0.2.0`.
-3. O GitHub Actions (`.github/workflows/release.yml`) compila, roda os testes do motor, gera o Setup
-   e os pacotes de atualização (completo e delta) com o [Velopack](https://velopack.io) e publica a
-   release.
+</div>
 
-Para gerar o instalador localmente: `pwsh scripts/pack.ps1 -Version 0.2.0` (saída em
-`artifacts\releases`). Para testar a atualização sem o GitHub, abra o app instalado com a variável
-`DOWNLOADER_UPDATE_SOURCE` apontando para essa pasta.
+---
 
-## Compilar
-Precisa do Visual Studio 2026 com "Desenvolvimento para desktop com C++". O workload de WinUI
-**não** é necessário: o Windows App SDK vem por NuGet e as telas (`src/App/Ui/*.xaml`) são
-carregadas em tempo de execução com `XamlReader`.
+## ✨ O que ele faz
+
+| | |
+|---|---|
+| 🚀 **Downloads acelerados** | Divide cada arquivo em até 32 conexões. Quando uma termina, ela corta ao meio o maior pedaço que falta, então todas trabalham até o fim. |
+| ⏯️ **Retoma de onde parou** | Pausou, fechou o app, o PC travou ou a internet caiu: continua do ponto em que estava. Se o arquivo mudou no servidor, recomeça do zero em vez de corromper. |
+| 🌐 **Integrado ao navegador** | Extensão para Chrome e Edge manda os downloads para o app, com cookies e referer (funciona em sites com login). Alt deixa o navegador baixar; Alt+Shift força o app. |
+| 🗂️ **Organizado** | Categorias por tipo de arquivo, cada uma com sua pasta. Fila com N downloads ao mesmo tempo. |
+| 🎚️ **No seu controle** | Limite de velocidade, cota (X MB a cada N horas), conexões por servidor, proxy HTTP/SOCKS, login por site, data do servidor no arquivo. |
+| 🪟 **Feito para o Windows 11** | Fica na bandeja com ícone animado, vidro acrílico com transparência ajustável, tema claro/escuro, janelas que abrem em ~25 ms sem piscar. |
+| 🔄 **Sempre atualizado** | Procura versões novas sozinho e atualiza com um clique, baixando só o que mudou. |
+| 🔒 **Seguro** | Cookies e senhas criptografados, arquivos marcados como "vindos da internet", proteção contra redirecionamentos e nomes maliciosos. [Detalhes](docs/SEGURANCA.md). |
+
+## 📦 Instalar
+
+1. Baixe o [**DownloaderApp-win-Setup.exe**](https://github.com/trupper9/Downloader/releases/latest/download/DownloaderApp-win-Setup.exe) e execute.
+   A instalação é só para o seu usuário: não pede administrador.
+2. O instalador ainda não é assinado, então o SmartScreen avisa na primeira vez:
+   **Mais informações → Executar assim mesmo**.
+
+O app vai para `%LocalAppData%\DownloaderApp`, com atalhos na Área de Trabalho e no Menu Iniciar.
+Desinstalar (Configurações → Aplicativos) mantém sua lista e suas opções em `%LocalAppData%\Downloader`.
+
+### Extensão do navegador
+
+1. Abra `chrome://extensions` ou `edge://extensions` e ligue o **Modo do desenvolvedor**.
+2. Clique em **Carregar sem compactação** e escolha `%LocalAppData%\DownloaderApp\current\extension`.
+3. Clique no ícone da extensão: deve aparecer **Conectado ao Downloader**.
+
+> Downloads que o site gera por POST ou `blob:` não podem ser repetidos fora do navegador e ficam nele.
+
+## 🌍 Idiomas
+
+O Downloader abre no idioma do Windows (português, inglês ou espanhol; qualquer outro usa inglês).
+Para trocar: **Opções → Geral → Idioma**.
+
+**Quer traduzir para o seu idioma?** Copie [`src/Lang/en-US.lang`](src/Lang/en-US.lang), traduza os
+textos (mantendo os `{}`), acrescente uma linha em [`src/Lang/Languages.rc`](src/Lang/Languages.rc) e
+abra um pull request. Para a extensão, crie `extension/_locales/<idioma>/messages.json`. Os testes
+conferem se nenhuma frase ficou de fora.
+
+## 🛠️ Para desenvolvedores
+
+### Compilar
+
+Precisa do Visual Studio 2026 com **Desenvolvimento para desktop com C++**. O workload de WinUI
+**não** é necessário: o Windows App SDK vem por NuGet e as telas (`src/App/Ui/*.xaml`) são carregadas
+em tempo de execução.
 
 ```powershell
 & "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" Downloader.sln -restore -p:Configuration=Release -p:Platform=x64 -m
 ```
 
-Tudo sai em `bin\x64\Release\`:
-- `Downloader.exe` é o app.
-- `DownloaderHost.exe` é a ponte com o navegador.
-- `dl.exe` é a linha de comando.
+Sai tudo em `bin\x64\Release\`:
 
-O app é self-contained e não precisa do Windows App Runtime instalado.
+| Arquivo | O que é |
+|---|---|
+| `Downloader.exe` | o app |
+| `DownloaderHost.exe` | ponte com a extensão do navegador |
+| `dl.exe` | linha de comando: `dl <url> -c 8 -o C:\Downloads` |
 
-## Extensão do navegador
-1. Com o app instalado pelo Setup, o host já está registrado. Na build de desenvolvimento,
-   registre manualmente (só HKCU, só Chrome e Edge):
-   ```powershell
-   .\tools\install-host.ps1
-   ```
-2. Em `chrome://extensions` ou `edge://extensions`, ligue o **Modo do desenvolvedor**, clique em
-   **Carregar sem compactação** e escolha a pasta `extension` (na instalação:
-   `%LocalAppData%\DownloaderApp\current\extension`).
-3. Clique no ícone da extensão e confira se aparece "Conectado ao Downloader".
-
-Para desfazer: `.\tools\install-host.ps1 -Uninstall` e remova a extensão.
-
-Limitação: downloads que o site gera via POST ou `blob:` não podem ser repetidos fora do
-navegador. Os `blob:` ficam no navegador. Os POST podem falhar no app.
-
-## Linha de comando e testes
-```powershell
-.\bin\x64\Release\dl.exe https://exemplo.com/arquivo.zip -c 8 -o C:\Downloads
-```
+Para usar a extensão com o build de desenvolvimento, registre o host (só no seu usuário):
 
 ```powershell
-python tests\engine_tests.py
+.\bin\x64\Release\Downloader.exe --register-browser
 ```
 
-O segundo comando sobe um servidor local (`tests/range_server.py`) que limita a velocidade por
-conexão, derruba conexões e recusa conexões extras. Depois confere hash, pausa/retomada, kill no
-meio do download, arquivo alterado no servidor e mais.
+Para desfazer: `--unregister-browser`.
+
+### Testar
+
+```powershell
+pwsh scripts/test.ps1
+```
+
+| Suíte | O que cobre |
+|---|---|
+| Unitários (`src/Tests`) | nomes de arquivo, URLs e redirecionamentos, idiomas, segmentos, estado de retomada, limite de velocidade, configurações, criptografia, marca da web, canal entre processos |
+| Idiomas | todas as traduções com as mesmas frases e campos, nenhuma frase usada faltando |
+| Extensão | decisão de capturar, teclas, sites ignorados, cookies, volta ao navegador |
+| Host do navegador | origem permitida, tamanho e formato das mensagens |
+| Motor de ponta a ponta | velocidade com várias conexões, pausa/retomada, kill no meio, servidor sem Range, conexões caindo, 503, arquivo alterado, redirecionamentos e cookies |
+
+O GitHub Actions roda tudo em cada push e antes de cada versão.
+
+### Publicar uma versão
+
+1. Escreva as novidades em `docs/releases/<versão>.md` (aparecem no aviso de atualização).
+2. `git tag v0.3.0` e `git push origin v0.3.0`.
+3. O Actions compila, roda **todos os testes** e, só se passarem, gera o instalador e os pacotes de
+   atualização com o [Velopack](https://velopack.io) e publica a release.
+
+Localmente: `pwsh scripts/pack.ps1 -Version 0.3.0` (saída em `artifacts\releases`). Para testar a
+atualização sem o GitHub, abra o app instalado com `DOWNLOADER_UPDATE_SOURCE` apontando para essa pasta.
+
+### Estrutura
+
+```
+src/Core        motor de download (WinHTTP), fila, configurações, idiomas — sem interface
+src/App         interface WinUI 3
+src/NativeHost  ponte com a extensão (native messaging + named pipe)
+src/Cli         dl.exe
+src/Lang        traduções
+src/Tests       testes unitários
+extension       extensão para Chrome/Edge
+tests           testes de ponta a ponta
+```
+
+Mais detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md) e [docs/SEGURANCA.md](docs/SEGURANCA.md).

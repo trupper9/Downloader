@@ -3,6 +3,7 @@
 #include "DownloadRow.h"
 
 #include "DownloadManager.h"
+#include "Localization.h"
 #include "ProgressText.h"
 #include "XamlLoader.h"
 #include "resource.h"
@@ -16,7 +17,6 @@ namespace {
 
 namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
 
-constexpr std::wstring_view UNKNOWN_NAME = L"Descobrindo o nome do arquivo…";
 
 struct StatusGlyph {
     dl::DownloadStatus status;
@@ -37,6 +37,7 @@ std::wstring_view glyphFor(dl::DownloadStatus status)
 {
     const auto found = std::find_if(STATUS_GLYPHS.begin(), STATUS_GLYPHS.end(),
                                     [status](const StatusGlyph& entry) { return entry.status == status; });
+
     return found->glyph;
 }
 
@@ -48,6 +49,7 @@ DownloadRow::DownloadRow(uint64_t id, const dl::DownloadRequest& request)
     if (m_category.empty()) {
         m_category = std::wstring(dl::GENERAL_CATEGORY);
     }
+
     m_root = loadXaml(IDR_DOWNLOAD_ROW_XAML);
     m_root.Tag(winrt::box_value(id));
     m_icon = findElement<Controls::FontIcon>(m_root, L"RowIcon");
@@ -55,10 +57,12 @@ DownloadRow::DownloadRow(uint64_t id, const dl::DownloadRequest& request)
     m_status = findElement<Controls::TextBlock>(m_root, L"RowStatus");
     m_bar = findElement<Controls::ProgressBar>(m_root, L"RowProgress");
     m_detail = findElement<Controls::TextBlock>(m_root, L"RowDetail");
-    m_name.Text(UNKNOWN_NAME);
+    m_name.Text(dl::tr("row.unknownName"));
+
     if (!request.fileName.empty()) {
         m_name.Text(request.fileName);
     }
+
     winrt::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(m_name, winrt::box_value(m_url));
 }
 
@@ -76,9 +80,11 @@ void DownloadRow::update(const dl::DownloadProgress& progress)
 {
     m_progress = progress;
     const dl::DownloadStatus status = progress.status;
+
     if (!progress.fileName.empty()) {
         m_name.Text(progress.fileName);
     }
+
     m_icon.Glyph(glyphFor(status));
     m_status.Text(statusText(progress));
     m_detail.Text(detailText(progress));
@@ -127,13 +133,17 @@ bool DownloadRow::isCompleted() const
 std::optional<uint64_t> rowIdOf(const winrt::Windows::Foundation::IInspectable& element)
 {
     const auto framework = element.try_as<winrt::Microsoft::UI::Xaml::FrameworkElement>();
+
     if (!framework) {
         return std::nullopt;
     }
+
     const auto tag = framework.Tag().try_as<winrt::Windows::Foundation::IReference<uint64_t>>();
+
     if (!tag) {
         return std::nullopt;
     }
+
     return tag.Value();
 }
 

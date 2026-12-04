@@ -6,6 +6,11 @@ Serve os arquivos de --root. O primeiro trecho do caminho escolhe o comportament
   /chunked/<arquivo>  sem Content-Length (Transfer-Encoding: chunked) e sem Range
   /flaky/<arquivo>    derruba a conexão no meio de algumas respostas
   /limited/<arquivo>  responde 503 quando já há --max-conns conexões abertas
+  /same-origin/<arq>  302 para /needcookie/ (mesma origem: o Cookie tem que continuar)
+  /other-origin/<arq> 302 para localhost/nocookie/ (outra origem: o Cookie tem que sumir)
+  /to-file/<arq>      302 para file:// (tem que ser recusado)
+  /loop/<arq>         302 para ele mesmo (tem que desistir)
+  /needcookie/<arq>   403 sem Cookie;  /nocookie/<arq>  403 com Cookie
   /stats              JSON com contadores (requisições, pico de conexões simultâneas)
 --per-conn-kbps limita a velocidade de CADA conexão, imitando CDNs que fazem isso.
 """
@@ -22,6 +27,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 CHUNK = 64 * 1024
 FLAKY_DROP_PROBABILITY = 0.35
 SECONDS_PER_TICK = 0.05
+
+# Redirecionamentos para os testes de segurança: modo -> Location (porta, nome do arquivo).
+# "localhost" é outra origem que "127.0.0.1", mesmo sendo a mesma máquina.
+REDIRECTS = {
+    "same-origin": lambda port, name: f"/needcookie/{name}",
+    "other-origin": lambda port, name: f"http://localhost:{port}/nocookie/{name}",
+    "to-file": lambda port, name: "file:///C:/Windows/win.ini",
+    "loop": lambda port, name: f"/loop/{name}",
+}
 
 stats_lock = threading.Lock()
 stats = {"requests": 0, "ranged": 0, "active": 0, "peak": 0, "rejected": 0, "dropped": 0}
@@ -84,6 +98,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def route(self):
         mode, _, name = self.path.lstrip("/").partition("/")
+        if mode in REDIRECTS:
+            self.redirect(REDIRECTS[mode](self.server.server_address[1], name))
+            return
+        if mode == "nocookie" and self.headers.get("Cookie"):
+            self.send_error(403, "cookie vazou para outra origem")
+            return
+        if mode == "needcookie" and not self.headers.get("Cookie"):
+            self.send_error(403, "cookie sumiu na mesma origem")
+            return
         path = os.path.join(self.server.root, os.path.basename(name))
         if not os.path.isfile(path):
             self.send_error(404)
@@ -96,6 +119,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_chunked(path)
             return
         self.send_file(path, mode)
+
+    def redirect(self, location):
+        self.send_response(302)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def send_json(self, payload):
         body = json.dumps(payload).encode()

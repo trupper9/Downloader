@@ -26,8 +26,10 @@ public:
         if (m_idle.empty()) {
             create();
         }
+
         Window* window = m_idle.back();
         m_idle.pop_back();
+
         return *window;
     }
 
@@ -37,6 +39,7 @@ public:
         if (!m_idle.empty()) {
             return;
         }
+
         create();
         m_idle.back()->prewarm();
     }

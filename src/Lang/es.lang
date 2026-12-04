@@ -1,0 +1,247 @@
+# Downloader — Español. Mismas claves que en-US.lang; lo que falte aquí aparece en inglés.
+
+language.tag = es
+language.name = Español
+
+number.decimal = ,
+
+# Ventana principal
+main.add = Agregar
+main.resume = Reanudar
+main.pause = Pausar
+main.remove = Quitar
+main.resumeAll = Reanudar todo
+main.pauseAll = Pausar todo
+main.settings = Opciones
+main.updateAvailable = Actualización disponible
+main.updateNow = Actualizar y reiniciar
+main.openFile = Abrir archivo
+main.showInFolder = Mostrar en la carpeta
+main.copyLink = Copiar enlace
+main.removeFromList = Quitar de la lista
+main.removeWithFile = Quitar y borrar el archivo
+main.emptyTitle = Todavía no hay descargas
+main.emptyHint = Haz clic en Agregar (Ctrl+N) o descarga desde el navegador con la extensión instalada.
+main.confirmDeleteTitle = ¿Borrar archivos?
+main.confirmDelete = Borrar
+main.confirmDeleteText = {} descarga(s) saldrán de la lista y sus archivos se borrarán del disco, incluidas las ya terminadas. No se puede deshacer.
+main.footer = {} descargando  ·  {}  ·  {}  ·  {} en la lista
+main.quotaReached = cuota alcanzada, se libera en {}
+main.trayTooltip = {} — {} descargando a {}
+
+filter.all = Todas las descargas
+filter.incomplete = Sin terminar
+filter.completed = Terminadas
+
+category.general = General
+category.compressed = Comprimidos
+category.documents = Documentos
+category.music = Música
+category.programs = Programas
+category.video = Video
+
+tray.open = Abrir Downloader
+tray.addUrl = Agregar URL…
+tray.settings = Opciones…
+tray.exit = Salir
+
+notify.failed = La descarga falló
+notify.completed = Descarga terminada
+notify.updateTitle = Downloader {} disponible
+notify.updateBody = Abre Downloader para actualizar.
+
+# Actualizaciones
+update.onlyInstalled = Las actualizaciones solo funcionan en la versión instalada con el Setup.
+update.checkFailed = No se pudo buscar: {}
+update.upToDate = Tienes la versión más reciente.
+update.restartNote = Las descargas en curso continúan después de que la app se reinicie.
+update.versionAvailable = Versión {} disponible.
+update.downloading = Descargando la actualización…
+update.downloadingPercent = Descargando la actualización… {}%
+update.failed = La actualización falló: {}
+update.restarting = Reiniciando…
+update.nonePending = No hay ninguna actualización pendiente
+update.noneDownloaded = No hay ninguna actualización descargada
+update.currentVersion = Versión actual: {}
+update.checking = Buscando…
+
+# Ventana de captura
+capture.title = Información del archivo a descargar
+capture.url = URL
+capture.category = Categoría
+capture.saveAs = Guardar como
+capture.browseTip = Elegir dónde guardar
+capture.querying = Consultando el servidor…
+capture.later = Descargar más tarde
+capture.start = Iniciar descarga
+capture.cancel = Cancelar
+capture.sizeUnknown = Tamaño desconocido
+capture.size = Tamaño: {}
+capture.noRanges = el servidor no permite dividir en conexiones ni reanudar
+capture.probeFailed = No se pudo consultar el servidor ({}). Igual puedes intentar descargar.
+capture.invalid = Revisa la URL y la ruta del archivo.
+
+# Descarga terminada
+completed.title = Descarga terminada
+completed.dontShow = No volver a mostrar
+completed.open = Abrir
+completed.openFolder = Abrir carpeta
+completed.close = Cerrar
+
+# Enlace duplicado
+duplicate.title = Enlace de descarga duplicado
+duplicate.text = Este archivo ya está en la lista de descargas. Elige qué hacer, o Cancelar para ignorar esta descarga.
+duplicate.rename = Agregar de nuevo y numerar el archivo (p. ej.: archivo (1).zip)
+duplicate.overwrite = Agregar de nuevo y sobrescribir el archivo existente
+duplicate.show = Mostrar la descarga terminada, o bien reanudarla
+duplicate.remember = Recordar la elección y no volver a preguntar (se puede cambiar en Opciones → Descargas)
+duplicate.ok = Aceptar
+duplicate.cancel = Cancelar
+
+# Lista de descargas
+row.unknownName = Averiguando el nombre del archivo…
+status.queued = En cola
+status.connecting = Conectando
+status.downloading = Descargando
+status.paused = En pausa
+status.completed = Terminada
+status.failed = Error
+progress.of = {} de {}
+progress.remaining = faltan {}
+progress.oneConnection = 1 conexión
+progress.connections = {} conexiones
+progress.noResume = el servidor no permite reanudar: empezará desde cero
+progress.queued = Esperando un lugar en la cola
+progress.connecting = Conectando con el servidor…
+progress.noLimit = sin límite de velocidad
+progress.limit = límite {}/s
+
+# Opciones
+settings.title = Opciones de Downloader
+settings.nav.general = General
+settings.nav.types = Tipos de archivo
+settings.nav.save = Guardado y categorías
+settings.nav.downloads = Descargas
+settings.nav.connection = Conexión
+settings.nav.logins = Sitios y usuarios
+settings.nav.proxy = Proxy
+settings.nav.sounds = Sonidos
+settings.nav.appearance = Apariencia
+settings.cancel = Cancelar
+settings.save = Guardar
+settings.restoreDefaults = Restablecer valores
+settings.browse = Examinar…
+settings.default = Predeterminado
+settings.delete = Borrar
+
+settings.startWithWindows = Iniciar Downloader con Windows (en la bandeja)
+settings.clipboard = Ofrecer la descarga al copiar el enlace de un archivo
+settings.language = Idioma
+settings.languageSystem = El mismo de Windows ({})
+settings.languageHint = El nuevo idioma aparece la próxima vez que se abra Downloader.
+settings.keysTitle = Teclas al hacer clic en un enlace en el navegador
+settings.preventKeys = Dejar que el navegador descargue (sin Downloader)
+settings.forceKeys = Forzar Downloader aunque no sea uno de los tipos de archivo
+settings.keyNone = Ninguna
+settings.updatesTitle = Actualizaciones
+settings.checkUpdates = Buscar versiones nuevas automáticamente
+settings.checkNow = Buscar ahora
+
+settings.captureTypes = Capturar descargas con estas extensiones (separadas por espacios; * vale cualquier cosa)
+settings.ignoredSites = Nunca capturar de estos sitios (separados por espacios; *.sitio.com incluye los subdominios)
+
+settings.generalFolder = Carpeta de la categoría "General" (archivos que no coinciden con ninguna categoría)
+settings.newCategory = Nueva
+settings.newCategoryName = Nueva categoría
+settings.categoryName = Nombre
+settings.categoryTypes = Extensiones de esta categoría
+settings.folder = Carpeta
+settings.tempFolder = Carpeta temporal (vacío = las partes quedan junto al archivo)
+settings.tempHint = Las partes (.dlpart) quedan aquí durante la descarga. En otro disco, escribir las partes y armar el archivo final no compiten por el mismo disco.
+settings.serverTime = Usar la fecha de modificación que informa el servidor
+
+settings.completedWindow = Mostrar la ventana de descarga terminada
+settings.duplicates = Si se agrega un enlace que ya está en la lista
+settings.dup.ask = Mostrar una ventana y preguntar qué hacer
+settings.dup.rename = Agregar de nuevo y numerar el archivo
+settings.dup.show = Mostrar la terminada, o bien reanudarla
+settings.userAgent = User-Agent de las descargas agregadas a mano
+settings.maxConcurrent = Descargas al mismo tiempo
+settings.speedLimit = Límite de velocidad en KB/s (0 = sin límite)
+settings.retryAttempts = Intentos por conexión (0 = infinitos)
+settings.retrySeconds = Segundos entre intentos
+
+settings.connections = Número máximo de conexiones por descarga
+settings.serverExceptions = Excepciones por servidor
+settings.newServer = Nueva
+settings.newServerHost = servidor.ejemplo.com
+settings.serverHost = Servidor (acepta *.ejemplo.com)
+settings.serverCount = Conexiones
+settings.quota = Límites de descarga (cuota)
+settings.quotaMb = Como máximo (MB)
+settings.quotaHours = Cada (horas)
+settings.quotaHint = Para planes con límite de datos: al llegar a la cuota las descargas esperan, y el ancho de banda vuelve poco a poco a lo largo del período.
+
+settings.newLogin = Nuevo
+settings.newSite = sitio.ejemplo.com
+settings.loginSite = Sitio o ruta (p. ej.: archivos.ejemplo.com/privado)
+settings.loginUser = Usuario
+settings.loginPassword = Contraseña
+settings.loginHint = Se usa cuando el servidor pide iniciar sesión (Basic, Digest, NTLM o Negotiate). Windows cifra la contraseña para tu usuario.
+
+settings.proxyMode = Conexión
+settings.proxy.system = Usar el proxy de Windows
+settings.proxy.none = Conexión directa (sin proxy)
+settings.proxy.http = Proxy HTTP
+settings.proxy.socks = Proxy SOCKS
+settings.proxyHost = Servidor
+settings.proxyPort = Puerto
+
+settings.playSounds = Reproducir sonidos
+settings.completedSound = Al terminar (.wav; vacío = sonido de Windows)
+settings.failedSound = Al fallar (.wav; vacío = sonido de Windows)
+settings.listen = Escuchar
+settings.soundFilter = Sonidos (*.wav)
+
+settings.theme = Tema
+settings.theme.system = Del sistema
+settings.theme.light = Claro
+settings.theme.dark = Oscuro
+settings.acrylic = Fondo de vidrio (acrílico)
+settings.opacity = Opacidad del fondo
+settings.opacityHint = 0% = solo el vidrio; 100% = fondo sólido. Los cambios se ven al instante.
+settings.glassInactive = Mantener el vidrio con la ventana sin foco
+
+# Errores del motor
+error.noSession = Sesión de red no configurada
+error.diskSpace = Espacio insuficiente: necesita {}, libre {}
+error.wrongRange = El servidor devolvió un rango de bytes distinto del pedido
+error.fileChanged = El archivo cambió en el servidor desde que empezó la descarga; reiníciala
+error.connectionClosed = La conexión se cerró antes del final del segmento
+error.rename = No se pudo renombrar el archivo: {}
+error.http = El servidor respondió HTTP {}
+error.code = error {}
+error.invalidUrl = URL no válida
+error.cancelled = cancelado
+error.tooManyRedirects = Demasiadas redirecciones
+error.badRedirect = El servidor redirigió a una dirección que no es un enlace web
+error.insecureRedirect = El servidor intentó cambiar HTTPS por una conexión HTTP no segura
+step.connect = conectar
+step.openRequest = abrir la solicitud
+step.send = enviar
+step.receive = recibir la respuesta
+step.status = leer el estado
+step.read = leer los datos
+step.reserve = reservar espacio
+step.write = escribir
+step.flush = volcar al disco
+step.truncate = truncar
+step.openFile = abrir el archivo
+
+# Línea de comandos (dl.exe)
+cli.usage = uso: dl <url> [-o carpeta] [-n nombre] [-c conexiones] [-l KB/s] [-H "Nombre: valor"] [-q]
+cli.saved = guardado en {}
+cli.error = error: {}
+cli.connections = conexiones {}
+cli.segments = segmentos {}
+cli.of = de

@@ -1,5 +1,6 @@
 #include "Http.h"
 
+#include "Localization.h"
 #include "Text.h"
 
 #include <algorithm>
@@ -19,6 +20,19 @@ constexpr int SEND_TIMEOUT_MS = 30000;
 constexpr int RECEIVE_TIMEOUT_MS = 30000;
 constexpr DWORD MAX_CONNECTIONS_PER_SERVER = 64;
 constexpr DWORD ADD_OR_REPLACE_HEADER = WINHTTP_ADDREQ_FLAG_ADD | WINHTTP_ADDREQ_FLAG_REPLACE;
+constexpr int MAX_REDIRECTS = 10;
+constexpr std::array<uint32_t, 5> REDIRECT_STATUSES = {301, 302, 303, 307, 308};
+constexpr std::array<std::wstring_view, 2> ORIGIN_BOUND_HEADERS = {L"cookie:", L"authorization:"};
+constexpr DWORD MODERN_TLS = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2 | WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3;
+constexpr DWORD MINIMUM_TLS = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
+
+bool isOriginBound(const std::wstring& header)
+{
+    const std::wstring lower = toLower(header);
+
+    return std::any_of(ORIGIN_BOUND_HEADERS.begin(), ORIGIN_BOUND_HEADERS.end(),
+                       [&lower](std::wstring_view name) { return lower.starts_with(name); });
+}
 
 struct UrlParts {
     std::wstring host;
@@ -35,18 +49,27 @@ std::optional<UrlParts> crackUrl(const std::wstring& url)
     components.dwUrlPathLength = static_cast<DWORD>(-1);
     components.dwExtraInfoLength = static_cast<DWORD>(-1);
     components.dwSchemeLength = static_cast<DWORD>(-1);
+
     if (!WinHttpCrackUrl(url.c_str(), static_cast<DWORD>(url.size()), 0, &components)) {
         return std::nullopt;
     }
+
+    // Só web: nada de file://, ftp:// e afins, nem vindos de um redirecionamento.
+    if (components.nScheme != INTERNET_SCHEME_HTTP && components.nScheme != INTERNET_SCHEME_HTTPS) {
+        return std::nullopt;
+    }
+
     UrlParts parts;
     parts.host.assign(components.lpszHostName, components.dwHostNameLength);
     parts.pathAndQuery.assign(components.lpszUrlPath, components.dwUrlPathLength);
     parts.pathAndQuery.append(components.lpszExtraInfo, components.dwExtraInfoLength);
     parts.port = components.nPort;
     parts.secure = components.nScheme == INTERNET_SCHEME_HTTPS;
+
     if (parts.pathAndQuery.empty()) {
         parts.pathAndQuery = L"/";
     }
+
     return parts;
 }
 
@@ -55,27 +78,37 @@ std::wstring rangeHeader(const ByteRange& range)
     if (!range.last) {
         return std::format(L"Range: bytes={}-", range.first);
     }
+
     return std::format(L"Range: bytes={}-{}", range.first, *range.last);
 }
 
 std::vector<std::wstring> allHeaders(const RequestSpec& spec)
 {
-    std::vector<std::wstring> headers = spec.headers;
+    std::vector<std::wstring> headers;
+
+    for (const std::wstring& header : spec.headers) {
+        headers.push_back(withoutControlChars(header));
+    }
+
     if (spec.range) {
         headers.push_back(rangeHeader(*spec.range));
     }
+
     if (!spec.ifRange.empty()) {
         headers.push_back(L"If-Range: " + spec.ifRange);
     }
+
     return headers;
 }
 
 DWORD openRequestFlags(bool secure)
 {
     DWORD flags = WINHTTP_FLAG_REFRESH;
+
     if (secure) {
         flags |= WINHTTP_FLAG_SECURE;
     }
+
     return flags;
 }
 
@@ -96,9 +129,11 @@ HINTERNET openSession(const std::wstring& userAgent, const ProxyConfig& proxy)
 {
     const auto type = std::find_if(ACCESS_TYPES.begin(), ACCESS_TYPES.end(),
                                    [&proxy](const AccessType& entry) { return entry.kind == proxy.kind; });
+
     if (type->kind != ProxyConfig::Kind::Named || proxy.server.empty()) {
         return WinHttpOpen(userAgent.c_str(), type->access, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     }
+
     return WinHttpOpen(userAgent.c_str(), WINHTTP_ACCESS_TYPE_NAMED_PROXY, proxy.server.c_str(), L"<local>", 0);
 }
 
@@ -108,34 +143,59 @@ constexpr std::array<DWORD, 4> AUTH_PREFERENCE = {
 
 }  // namespace
 
+void keepOnlyForOrigin(RequestSpec& spec, const std::wstring& originalUrl)
+{
+    if (urlOrigin(spec.url) == urlOrigin(originalUrl)) {
+        return;
+    }
+
+    std::erase_if(spec.headers, isOriginBound);
+    spec.login.reset();
+}
+
 std::wstring describeSystemError(DWORD code)
 {
     DWORD flags = FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS;
     HMODULE module = nullptr;
+
     if (code >= WINHTTP_ERROR_BASE && code <= WINHTTP_ERROR_LAST) {
         module = GetModuleHandleW(L"winhttp.dll");
         flags |= FORMAT_MESSAGE_FROM_HMODULE;
     }
+
     wchar_t* buffer = nullptr;
     const DWORD length = FormatMessageW(flags, module, code, 0, reinterpret_cast<wchar_t*>(&buffer), 0, nullptr);
+
     if (length == 0) {
-        return std::format(L"erro {}", code);
+        return trf("error.code", code);
     }
+
     const std::wstring message = trim(std::wstring_view(buffer, length));
     LocalFree(buffer);
+
     return std::format(L"{} ({})", message, code);
 }
 
 HttpSession::HttpSession(const std::wstring& userAgent, const ProxyConfig& proxy)
 {
     m_session = openSession(userAgent, proxy);
+
     if (m_session == nullptr) {
         throw std::runtime_error("WinHttpOpen falhou");
     }
+
     WinHttpSetTimeouts(m_session, RESOLVE_TIMEOUT_MS, CONNECT_TIMEOUT_MS, SEND_TIMEOUT_MS, RECEIVE_TIMEOUT_MS);
     DWORD maxConnections = MAX_CONNECTIONS_PER_SERVER;
     WinHttpSetOption(m_session, WINHTTP_OPTION_MAX_CONNS_PER_SERVER, &maxConnections, sizeof(maxConnections));
     WinHttpSetOption(m_session, WINHTTP_OPTION_MAX_CONNS_PER_1_0_SERVER, &maxConnections, sizeof(maxConnections));
+
+    // TLS 1.2 ou mais novo; o Windows antigo sem TLS 1.3 fica só com o 1.2.
+    DWORD protocols = MODERN_TLS;
+
+    if (!WinHttpSetOption(m_session, WINHTTP_OPTION_SECURE_PROTOCOLS, &protocols, sizeof(protocols))) {
+        protocols = MINIMUM_TLS;
+        WinHttpSetOption(m_session, WINHTTP_OPTION_SECURE_PROTOCOLS, &protocols, sizeof(protocols));
+    }
 }
 
 HttpSession::~HttpSession()
@@ -149,7 +209,7 @@ HINTERNET HttpSession::handle() const
 }
 
 HttpRequest::HttpRequest(const HttpSession& session, RequestSpec spec)
-    : m_session(session), m_spec(std::move(spec))
+    : m_session(session), m_spec(std::move(spec)), m_url(m_spec.url)
 {
 }
 
@@ -161,55 +221,143 @@ HttpRequest::~HttpRequest()
 
 bool HttpRequest::send()
 {
-    const std::optional<UrlParts> parts = crackUrl(m_spec.url);
-    if (!parts) {
-        m_lastError = L"URL inválida";
-        return false;
-    }
-    {
-        const std::lock_guard lock(m_mutex);
-        if (m_cancelled) {
-            m_lastError = L"cancelado";
+    for (int hop = 0; hop <= MAX_REDIRECTS; ++hop) {
+        if (!sendCurrent()) {
             return false;
         }
-        m_connect = WinHttpConnect(m_session.handle(), parts->host.c_str(), parts->port, 0);
-        if (m_connect == nullptr) {
-            return fail(L"conectar");
+
+        const std::optional<std::wstring> next = redirectTarget();
+
+        if (!next) {
+            return true;
         }
-        m_request = WinHttpOpenRequest(m_connect, L"GET", parts->pathAndQuery.c_str(), nullptr, WINHTTP_NO_REFERER,
-                                       WINHTTP_DEFAULT_ACCEPT_TYPES, openRequestFlags(parts->secure));
-        if (m_request == nullptr) {
-            return fail(L"abrir requisição");
+
+        if (!followRedirect(*next)) {
+            return false;
         }
     }
+
+    m_lastError = tr("error.tooManyRedirects");
+
+    return false;
+}
+
+std::optional<std::wstring> HttpRequest::redirectTarget() const
+{
+    const bool redirected = std::find(REDIRECT_STATUSES.begin(), REDIRECT_STATUSES.end(), m_status) != REDIRECT_STATUSES.end();
+    const std::wstring location = trim(header(L"Location"));
+
+    if (!redirected || location.empty()) {
+        return std::nullopt;
+    }
+
+    return resolveUrl(m_url, location);
+}
+
+bool HttpRequest::followRedirect(const std::wstring& next)
+{
+    const std::optional<UrlParts> from = crackUrl(m_url);
+    const std::optional<UrlParts> to = crackUrl(next);
+
+    if (!to) {
+        m_lastError = tr("error.badRedirect");
+
+        return false;
+    }
+
+    if (from && from->secure && !to->secure) {
+        m_lastError = tr("error.insecureRedirect");
+
+        return false;
+    }
+
+    // Cookies do navegador e senhas valem só para o site que os recebeu.
+    const std::wstring previous = m_url;
+    m_spec.url = next;
+    keepOnlyForOrigin(m_spec, previous);
+
+    {
+        const std::lock_guard lock(m_mutex);
+        closeHandles();
+    }
+
+    m_url = next;
+
+    return true;
+}
+
+bool HttpRequest::sendCurrent()
+{
+    const std::optional<UrlParts> parts = crackUrl(m_url);
+
+    if (!parts) {
+        m_lastError = tr("error.invalidUrl");
+
+        return false;
+    }
+
+    {
+        const std::lock_guard lock(m_mutex);
+
+        if (m_cancelled) {
+            m_lastError = tr("error.cancelled");
+
+            return false;
+        }
+
+        m_connect = WinHttpConnect(m_session.handle(), parts->host.c_str(), parts->port, 0);
+
+        if (m_connect == nullptr) {
+            return fail("step.connect");
+        }
+
+        m_request = WinHttpOpenRequest(m_connect, L"GET", parts->pathAndQuery.c_str(), nullptr, WINHTTP_NO_REFERER,
+                                       WINHTTP_DEFAULT_ACCEPT_TYPES, openRequestFlags(parts->secure));
+
+        if (m_request == nullptr) {
+            return fail("step.openRequest");
+        }
+    }
+
     const HINTERNET request = currentRequest();
+    DWORD noRedirects = WINHTTP_DISABLE_REDIRECTS;
+    WinHttpSetOption(request, WINHTTP_OPTION_DISABLE_FEATURE, &noRedirects, sizeof(noRedirects));
+
     for (const std::wstring& header : allHeaders(m_spec)) {
         WinHttpAddRequestHeaders(request, header.c_str(), static_cast<DWORD>(header.size()), ADD_OR_REPLACE_HEADER);
     }
+
     if (!sendOnce(request)) {
         return false;
     }
+
     if (m_status != HTTP_UNAUTHORIZED || !m_spec.login || !answerAuthentication(request)) {
         return true;
     }
+
     return sendOnce(request);
 }
 
 bool HttpRequest::sendOnce(HINTERNET request)
 {
     if (!WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0)) {
-        return fail(L"enviar");
+        return fail("step.send");
     }
+
     if (!WinHttpReceiveResponse(request, nullptr)) {
-        return fail(L"receber resposta");
+        return fail("step.receive");
     }
+
     DWORD status = 0;
     DWORD size = sizeof(status);
+
     if (!WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
                              WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX)) {
-        return fail(L"ler status");
+        return fail("step.status");
     }
+
     m_status = status;
+
     return true;
 }
 
@@ -219,14 +367,26 @@ bool HttpRequest::answerAuthentication(HINTERNET request)
     DWORD supported = 0;
     DWORD first = 0;
     DWORD target = 0;
+
     if (!WinHttpQueryAuthSchemes(request, &supported, &first, &target)) {
         return false;
     }
+
     const auto scheme = std::find_if(AUTH_PREFERENCE.begin(), AUTH_PREFERENCE.end(),
                                      [supported](DWORD candidate) { return (supported & candidate) != 0; });
+
     if (scheme == AUTH_PREFERENCE.end()) {
         return false;
     }
+
+    // Basic manda a senha legível: só por HTTPS.
+    const std::optional<UrlParts> parts = crackUrl(m_url);
+    const bool secure = parts && parts->secure;
+
+    if (*scheme == WINHTTP_AUTH_SCHEME_BASIC && !secure) {
+        return false;
+    }
+
     return WinHttpSetCredentials(request, target, *scheme, m_spec.login->user.c_str(), m_spec.login->password.c_str(),
                                  nullptr) != FALSE;
 }
@@ -239,58 +399,79 @@ uint32_t HttpRequest::status() const
 std::wstring HttpRequest::header(const std::wstring& name) const
 {
     const HINTERNET request = currentRequest();
+
     if (request == nullptr) {
         return {};
     }
+
     DWORD size = 0;
     WinHttpQueryHeaders(request, WINHTTP_QUERY_CUSTOM, name.c_str(), WINHTTP_NO_OUTPUT_BUFFER, &size,
                         WINHTTP_NO_HEADER_INDEX);
+
     if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
         return {};
     }
+
     std::wstring value(size / sizeof(wchar_t), L'\0');
+
     if (!WinHttpQueryHeaders(request, WINHTTP_QUERY_CUSTOM, name.c_str(), value.data(), &size,
                              WINHTTP_NO_HEADER_INDEX)) {
         return {};
     }
+
     value.resize(size / sizeof(wchar_t));
+
     return value;
 }
 
 std::wstring HttpRequest::finalUrl() const
 {
     const HINTERNET request = currentRequest();
+
     if (request == nullptr) {
         return m_spec.url;
     }
+
     DWORD size = 0;
     WinHttpQueryOption(request, WINHTTP_OPTION_URL, nullptr, &size);
+
     if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
         return m_spec.url;
     }
+
     std::wstring url(size / sizeof(wchar_t), L'\0');
+
     if (!WinHttpQueryOption(request, WINHTTP_OPTION_URL, url.data(), &size)) {
         return m_spec.url;
     }
+
     url.resize(size / sizeof(wchar_t));
+
     while (!url.empty() && url.back() == L'\0') {
         url.pop_back();
     }
+
     return url;
 }
 
 std::optional<uint32_t> HttpRequest::read(uint8_t* buffer, uint32_t capacity)
 {
     const HINTERNET request = currentRequest();
+
     if (request == nullptr) {
-        m_lastError = L"cancelado";
+        m_lastError = tr("error.cancelled");
+
         return std::nullopt;
     }
+
     DWORD received = 0;
+
     if (!WinHttpReadData(request, buffer, capacity, &received)) {
-        fail(L"ler dados");
+        fail("step.read");
+
         return std::nullopt;
     }
+
     return received;
 }
 
@@ -309,12 +490,14 @@ const std::wstring& HttpRequest::lastError() const
 HINTERNET HttpRequest::currentRequest() const
 {
     const std::lock_guard lock(m_mutex);
+
     return m_request;
 }
 
-bool HttpRequest::fail(const wchar_t* step)
+bool HttpRequest::fail(std::string_view stepKey)
 {
-    m_lastError = std::wstring(step) + L": " + describeSystemError(GetLastError());
+    m_lastError = tr(stepKey) + L": " + describeSystemError(GetLastError());
+
     return false;
 }
 
@@ -324,6 +507,7 @@ void HttpRequest::closeHandles()
         WinHttpCloseHandle(m_request);
         m_request = nullptr;
     }
+
     if (m_connect != nullptr) {
         WinHttpCloseHandle(m_connect);
         m_connect = nullptr;

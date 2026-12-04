@@ -3,6 +3,7 @@
 #include "MainWindow.h"
 
 #include "ExternalRequest.h"
+#include "Localization.h"
 #include "PartFile.h"
 #include "ProgressText.h"
 #include "Shell.h"
@@ -47,6 +48,7 @@ std::wstring_view glyphFor(ListFilter::Kind kind)
 {
     const auto found = std::find_if(FILTER_GLYPHS.begin(), FILTER_GLYPHS.end(),
                                     [kind](const FilterLook& look) { return look.kind == kind; });
+
     return found->glyph;
 }
 
@@ -54,14 +56,15 @@ std::wstring filterLabel(const ListFilter& filter)
 {
     switch (filter.kind) {
     case ListFilter::Kind::All:
-        return L"Todos os downloads";
+        return dl::tr("filter.all");
     case ListFilter::Kind::Category:
-        return filter.category;
+        return dl::categoryLabel(filter.category);
     case ListFilter::Kind::Incomplete:
-        return L"Incompletos";
+        return dl::tr("filter.incomplete");
     case ListFilter::Kind::Completed:
-        return L"Completos";
+        return dl::tr("filter.completed");
     }
+
     return {};
 }
 
@@ -88,19 +91,24 @@ Controls::Grid categoryItem(const ListFilter& filter, Controls::TextBlock& count
     row.Children().Append(icon);
     row.Children().Append(name);
     row.Children().Append(count);
+
     return row;
 }
 
 winrt::Windows::Foundation::IAsyncOperation<winrt::hstring> urlFromClipboard()
 {
     const DataTransfer::DataPackageView content = DataTransfer::Clipboard::GetContent();
+
     if (!content.Contains(DataTransfer::StandardDataFormats::Text())) {
         co_return winrt::hstring{};
     }
+
     const winrt::hstring text = co_await content.GetTextAsync();
+
     if (!isWebUrl(std::wstring(text))) {
         co_return winrt::hstring{};
     }
+
     co_return text;
 }
 
@@ -109,8 +117,11 @@ std::wstring quotaText(const std::optional<dl::RateLimiter::Clock::time_point>& 
     if (!blockedUntil) {
         return {};
     }
+
     const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(*blockedUntil - dl::RateLimiter::Clock::now());
-    return L"  ·  cota atingida, libera em " + dl::formatDuration(static_cast<uint64_t>(std::max<int64_t>(seconds.count(), 0)));
+    const uint64_t remaining = static_cast<uint64_t>(std::max<int64_t>(seconds.count(), 0));
+
+    return L"  ·  " + dl::trf("main.quotaReached", dl::formatDuration(remaining));
 }
 
 }  // namespace
@@ -178,13 +189,17 @@ void MainWindow::prewarmWindows()
         [this] { m_completedPool->prewarm(); },
         [this] { createSettingsWindow(); },
     };
+
     const std::weak_ptr<bool> alive = m_alive;
+
     for (const std::function<void()>& step : steps) {
         dispatcher().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [alive, step] {
             const std::shared_ptr<bool> living = alive.lock();
+
             if (!living || !*living) {
                 return;
             }
+
             step();
         });
     }
@@ -195,15 +210,18 @@ void MainWindow::createSettingsWindow()
     if (m_settingsWindow) {
         return;
     }
+
     SettingsWindow::Callbacks callbacks;
     callbacks.save = [this](const dl::Settings& settings) {
         const bool startupChanged = settings.startWithWindows != m_settings.startWithWindows;
         m_manager->applySettings(settings);
         applySettings(m_manager->settings());
+
         if (startupChanged) {
             setStartWithWindows(settings.startWithWindows);
         }
     };
+
     callbacks.preview = [this](const dl::Settings& settings) { applyAppearance(settings); };
     callbacks.checkUpdates = [this] { checkForUpdates(true); };
     m_settingsWindow = std::make_unique<SettingsWindow>(m_icon, m_settings, callbacks);
@@ -214,13 +232,16 @@ void MainWindow::createSettingsWindow()
 void MainWindow::handleExternal(const std::string& message)
 {
     const std::optional<ExternalRequest> request = parseExternalRequest(message);
+
     if (!request) {
         return;
     }
+
     if (request->download) {
         openCaptureWindow(*request->download);
         return;
     }
+
     if (request->showWindow) {
         show();
     }
@@ -260,9 +281,11 @@ void MainWindow::bindCommands()
     m_list.DoubleTapped([this](auto&&, auto&&) { openSelectedFiles(); });
     m_categoryList.SelectionChanged([this](auto&&, auto&&) {
         const int32_t index = m_categoryList.SelectedIndex();
+
         if (index < 0 || static_cast<size_t>(index) >= m_filters.size()) {
             return;
         }
+
         m_filter = m_filters[static_cast<size_t>(index)];
         rebuildList();
     });
@@ -271,13 +294,16 @@ void MainWindow::bindCommands()
 void MainWindow::onClick(std::wstring_view elementName, Click action)
 {
     const winrt::Windows::Foundation::IInspectable element = m_root.FindName(winrt::hstring(elementName));
+
     if (!element) {
         return;
     }
+
     if (const auto button = element.try_as<Controls::Primitives::ButtonBase>()) {
         button.Click([action](auto&&, auto&&) { action(); });
         return;
     }
+
     if (const auto item = element.try_as<Controls::MenuFlyoutItem>()) {
         item.Click([action](auto&&, auto&&) { action(); });
     }
@@ -292,14 +318,18 @@ void MainWindow::startManager()
         dl::defaultDataDirectory(), [this, queue, alive](uint64_t id, const dl::DownloadProgress& progress) {
             queue.TryEnqueue([this, alive, id, progress] {
                 const std::shared_ptr<bool> living = alive.lock();
+
                 if (!living || !*living) {
                     return;
                 }
+
                 applyProgress(id, progress);
             });
         });
+
     m_manager->load();
     m_settings = m_manager->settings();
+
     for (const dl::DownloadEntry& entry : m_manager->entries()) {
         applyProgress(entry.id, entry.progress);
     }
@@ -308,16 +338,17 @@ void MainWindow::startManager()
 void MainWindow::createTrayIcon()
 {
     const std::vector<TrayIcon::MenuItem> menu = {
-        {L"Abrir o Downloader", [this] { show(); }},
-        {L"Adicionar URL…", [this] { addFromClipboard(); }},
-        {L"Opções…", [this] { openSettings(); }},
+        {dl::tr("tray.open"), [this] { show(); }},
+        {dl::tr("tray.addUrl"), [this] { addFromClipboard(); }},
+        {dl::tr("tray.settings"), [this] { openSettings(); }},
         {L"", nullptr},
-        {L"Retomar tudo", [this] { m_manager->resumeAll(); }},
-        {L"Pausar tudo", [this] { m_manager->pauseAll(); }},
+        {dl::tr("main.resumeAll"), [this] { m_manager->resumeAll(); }},
+        {dl::tr("main.pauseAll"), [this] { m_manager->pauseAll(); }},
         {L"", nullptr},
         // Sair destrói o próprio ícone; por isso roda depois que o menu terminar.
-        {L"Sair", [this] { dispatcher().TryEnqueue([this] { exitApp(); }); }},
+        {dl::tr("tray.exit"), [this] { dispatcher().TryEnqueue([this] { exitApp(); }); }},
     };
+
     m_tray = std::make_unique<TrayIcon>(m_icon, std::wstring(WINDOW_TITLE), [this] { show(); }, menu);
     m_trayAnimator = std::make_unique<TrayAnimator>(*m_tray);
 }
@@ -363,7 +394,9 @@ void MainWindow::applyClipboardWatch()
     if (!m_tray) {
         return;
     }
+
     m_tray->watchClipboard(nullptr);
+
     if (m_settings.watchClipboard) {
         m_tray->watchClipboard([this] { onClipboardChanged(); });
     }
@@ -373,13 +406,17 @@ void MainWindow::applyClipboardWatch()
 void MainWindow::onClipboardChanged()
 {
     const std::wstring text = dl::trim(clipboardText());
+
     if (text == m_lastClipboardUrl || !isWebUrl(text)) {
         return;
     }
+
     m_lastClipboardUrl = text;
+
     if (!dl::isCapturedType(m_settings, dl::fileNameFromUrl(text)) || dl::isIgnoredSite(m_settings, text)) {
         return;
     }
+
     dl::NewDownload proposal;
     proposal.url = text;
     openCaptureWindow(proposal);
@@ -392,18 +429,22 @@ void MainWindow::rebuildCategories()
     m_filterCounts.clear();
     m_filters.push_back(ListFilter{ListFilter::Kind::All, L""});
     m_filters.push_back(ListFilter{ListFilter::Kind::Category, std::wstring(dl::GENERAL_CATEGORY)});
+
     for (const dl::Category& category : m_settings.categories) {
         m_filters.push_back(ListFilter{ListFilter::Kind::Category, category.name});
     }
+
     m_filters.push_back(ListFilter{ListFilter::Kind::Incomplete, L""});
     m_filters.push_back(ListFilter{ListFilter::Kind::Completed, L""});
 
     m_categoryList.Items().Clear();
+
     for (const ListFilter& filter : m_filters) {
         Controls::TextBlock count{nullptr};
         m_categoryList.Items().Append(categoryItem(filter, count));
         m_filterCounts.push_back(count);
     }
+
     m_categoryList.SelectedIndex(std::min<int32_t>(previous, static_cast<int32_t>(m_filters.size()) - 1));
     updateCategoryCounts();
 }
@@ -420,17 +461,20 @@ bool MainWindow::matchesFilter(const DownloadRow& row) const
     case ListFilter::Kind::Completed:
         return row.isCompleted();
     }
+
     return true;
 }
 
 void MainWindow::rebuildList()
 {
     m_list.Items().Clear();
+
     for (const auto& [id, row] : m_rows) {
         if (matchesFilter(*row)) {
             m_list.Items().Append(row->element());
         }
     }
+
     updateCommands();
     updateFooter();
 }
@@ -438,12 +482,14 @@ void MainWindow::rebuildList()
 void MainWindow::updateCategoryCounts()
 {
     const ListFilter current = m_filter;
+
     for (size_t i = 0; i < m_filters.size() && i < m_filterCounts.size(); ++i) {
         m_filter = m_filters[i];
         const auto count = std::count_if(m_rows.begin(), m_rows.end(),
                                          [this](const auto& entry) { return matchesFilter(*entry.second); });
         m_filterCounts[i].Text(std::to_wstring(count));
     }
+
     m_filter = current;
 }
 
@@ -460,15 +506,19 @@ void MainWindow::openCaptureWindow(const dl::NewDownload& proposal)
     if (!m_manager) {
         return;
     }
+
     const bool duplicate = m_manager->findByUrl(proposal.url).has_value();
+
     if (duplicate && m_settings.duplicates == dl::DuplicatePolicy::Ask) {
         askAboutDuplicate(proposal);
         return;
     }
+
     if (duplicate) {
         resolveDuplicate(proposal, m_settings.duplicates);
         return;
     }
+
     showCaptureWindow(proposal);
 }
 
@@ -478,24 +528,29 @@ void MainWindow::askAboutDuplicate(const dl::NewDownload& proposal)
         if (!choice || !m_manager) {
             return;
         }
+
         if (remember) {
             dl::Settings settings = m_manager->settings();
             settings.duplicates = *choice;
             m_manager->applySettings(settings);
             m_settings = m_manager->settings();
         }
+
         resolveDuplicate(proposal, *choice);
     };
+
     m_duplicatePool->acquire().open(proposal.url, m_settings, decided, PerfTrace::start(L"duplicado"));
 }
 
 void MainWindow::resolveDuplicate(const dl::NewDownload& proposal, dl::DuplicatePolicy choice)
 {
     const std::optional<uint64_t> existing = m_manager->findByUrl(proposal.url);
+
     if (choice == dl::DuplicatePolicy::ShowExisting && existing) {
         showExisting(*existing);
         return;
     }
+
     dl::NewDownload next = proposal;
     next.overwrite = choice == dl::DuplicatePolicy::Overwrite;
     showCaptureWindow(next);
@@ -505,13 +560,16 @@ void MainWindow::resolveDuplicate(const dl::NewDownload& proposal, dl::Duplicate
 void MainWindow::showExisting(uint64_t id)
 {
     const std::optional<dl::DownloadEntry> entry = m_manager->entry(id);
+
     if (!entry) {
         return;
     }
+
     if (entry->progress.status == dl::DownloadStatus::Completed) {
         openCompletedWindow(entry->progress);
         return;
     }
+
     m_manager->resume(id);
     show();
 }
@@ -523,25 +581,28 @@ void MainWindow::showCaptureWindow(const dl::NewDownload& proposal)
             m_manager->add(download);
         }
     };
+
     m_capturePool->acquire().open(proposal, m_settings, submit, PerfTrace::start(L"captura"));
 }
 
 winrt::fire_and_forget MainWindow::confirmRemoveWithFiles()
 {
     const size_t count = selectedRows().size();
+
     if (count == 0 || m_dialogOpen) {
         co_return;
     }
-    m_confirmDeleteText.Text(std::format(L"{} download(s) saem da lista e os arquivos são apagados do disco, "
-                                         L"inclusive os já concluídos. Não dá para desfazer.",
-                                         count));
+
+    m_confirmDeleteText.Text(dl::trf("main.confirmDeleteText", count));
     m_dialogOpen = true;
     m_confirmDelete.XamlRoot(m_root.XamlRoot());
     const ContentDialogResult result = co_await m_confirmDelete.ShowAsync();
     m_dialogOpen = false;
+
     if (result != ContentDialogResult::Primary) {
         co_return;
     }
+
     removeSelected(true);
 }
 
@@ -567,6 +628,7 @@ void MainWindow::removeSelected(bool deleteFiles)
         m_manager->remove(id, deleteFiles);
         m_rows.erase(id);
     }
+
     rebuildList();
     updateCategoryCounts();
 }
@@ -583,26 +645,33 @@ void MainWindow::openSelectedFiles()
 void MainWindow::showSelectedInFolder()
 {
     const std::vector<DownloadRow*> rows = selectedRows();
+
     if (rows.empty()) {
         return;
     }
+
     const DownloadRow* row = rows.front();
+
     if (row->isCompleted() && dl::fileExists(row->progress().filePath)) {
         showInExplorer(row->progress().filePath);
         return;
     }
+
     openWithShell(row->directory());
 }
 
 void MainWindow::copySelectedLinks()
 {
     std::wstring links;
+
     for (const DownloadRow* row : selectedRows()) {
         links += row->url() + L"\r\n";
     }
+
     if (links.empty()) {
         return;
     }
+
     // Para o monitor da área de transferência não oferecer de novo um link nosso.
     m_lastClipboardUrl = dl::trim(links);
     DataTransfer::DataPackage package;
@@ -615,32 +684,43 @@ void MainWindow::applyProgress(uint64_t id, const dl::DownloadProgress& progress
     if (m_removedIds.contains(id) || !m_manager) {
         return;
     }
+
     auto found = m_rows.find(id);
+
     if (found == m_rows.end()) {
         const std::optional<dl::DownloadEntry> entry = m_manager->entry(id);
+
         if (!entry) {
             return;
         }
+
         found = m_rows.emplace(id, std::make_unique<DownloadRow>(id, entry->request)).first;
         found->second->update(progress);
+
         if (matchesFilter(*found->second)) {
             m_list.Items().Append(found->second->element());
         }
+
         updateCategoryCounts();
         updateFooter();
+
         return;
     }
+
     DownloadRow& row = *found->second;
     const dl::DownloadProgress previous = row.progress();
     const bool matchedBefore = matchesFilter(row);
     row.update(progress);
+
     if (previous.status != progress.status) {
         announceTransition(previous, progress);
         updateCategoryCounts();
     }
+
     if (matchedBefore != matchesFilter(row)) {
         rebuildList();
     }
+
     updateCommands();
     updateFooter();
 }
@@ -650,18 +730,23 @@ void MainWindow::announceTransition(const dl::DownloadProgress& previous, const 
     if (!dl::isActive(previous.status) || !m_trayAnimator) {
         return;
     }
+
     if (current.status == dl::DownloadStatus::Completed) {
         m_trayAnimator->flash(TrayFlash::Completed);
         playSound(m_settings, SoundEvent::Completed);
         showCompletedWindow(current);
+
         return;
     }
+
     if (current.status == dl::DownloadStatus::Failed) {
         m_trayAnimator->flash(TrayFlash::Failed);
         playSound(m_settings, SoundEvent::Failed);
-        m_tray->notify(L"Falha no download", current.fileName + L"\n" + current.error);
+        m_tray->notify(dl::tr("notify.failed"), current.fileName + L"\n" + current.error);
+
         return;
     }
+
     if (current.status == dl::DownloadStatus::Paused) {
         m_trayAnimator->flash(TrayFlash::Paused);
     }
@@ -670,9 +755,10 @@ void MainWindow::announceTransition(const dl::DownloadProgress& previous, const 
 void MainWindow::showCompletedWindow(const dl::DownloadProgress& progress)
 {
     if (!m_settings.showCompletedWindow) {
-        m_tray->notify(L"Download concluído", progress.fileName);
+        m_tray->notify(dl::tr("notify.completed"), progress.fileName);
         return;
     }
+
     openCompletedWindow(progress);
 }
 
@@ -686,19 +772,24 @@ void MainWindow::openCompletedWindow(const dl::DownloadProgress& progress)
             m_settings = m_manager->settings();
         }
     };
+
     m_completedPool->acquire().open(progress, m_settings, closed, PerfTrace::start(L"concluído"));
 }
 
 std::vector<DownloadRow*> MainWindow::selectedRows() const
 {
     std::vector<DownloadRow*> rows;
+
     for (const winrt::Windows::Foundation::IInspectable& selected : m_list.SelectedItems()) {
         const std::optional<uint64_t> id = rowIdOf(selected);
+
         if (!id || !m_rows.contains(*id)) {
             continue;
         }
+
         rows.push_back(m_rows.at(*id).get());
     }
+
     return rows;
 }
 
@@ -714,30 +805,39 @@ void MainWindow::updateFooter()
 {
     int active = 0;
     double speed = 0.0;
+
     for (const auto& [id, row] : m_rows) {
         if (dl::isActive(row->progress().status)) {
             ++active;
             speed += row->progress().bytesPerSecond;
         }
     }
+
     m_emptyState.Visibility(Xaml::Visibility::Collapsed);
+
     if (m_list.Items().Size() == 0) {
         m_emptyState.Visibility(Xaml::Visibility::Visible);
     }
+
     std::wstring quota;
+
     if (m_manager) {
         quota = quotaText(m_manager->quotaBlockedUntil());
     }
+
     const std::wstring speedText = dl::formatBytes(static_cast<uint64_t>(speed)) + L"/s";
-    m_footer.Text(std::format(L"{} baixando  ·  {}  ·  {}  ·  {} na lista{}", active, speedText,
-                              speedLimitText(m_settings.speedLimitBytes), m_rows.size(), quota));
+    m_footer.Text(dl::trf("main.footer", active, speedText, speedLimitText(m_settings.speedLimitBytes), m_rows.size()) +
+                  quota);
+
     if (!m_trayAnimator) {
         return;
     }
+
     m_trayAnimator->setDownloading(active > 0);
     m_tray->setTooltip(std::wstring(WINDOW_TITLE));
+
     if (active > 0) {
-        m_tray->setTooltip(std::format(L"{} — {} baixando a {}", WINDOW_TITLE, active, speedText));
+        m_tray->setTooltip(dl::trf("main.trayTooltip", WINDOW_TITLE, active, speedText));
     }
 }
 

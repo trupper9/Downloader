@@ -18,7 +18,11 @@
 
 namespace dl {
 
+// Nome interno da categoria padrão (gravado na lista); na tela aparece traduzido.
 constexpr std::wstring_view GENERAL_CATEGORY = L"Geral";
+
+// Nome de categoria para mostrar: a padrão sai no idioma do app, as outras como o usuário escreveu.
+std::wstring categoryLabel(const std::wstring& category);
 
 struct NewDownload {
     std::wstring url;

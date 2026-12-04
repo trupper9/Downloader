@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <mutex>
 #include <string>
+#include <string_view>
 
 namespace dl {
 
@@ -30,7 +31,7 @@ public:
 
 private:
     bool open(const std::wstring& path, DWORD disposition);
-    bool fail(const wchar_t* step);
+    bool fail(std::string_view stepKey);  // chave do passo em Localization
 
     HANDLE m_file = INVALID_HANDLE_VALUE;
     mutable std::mutex m_errorMutex;  // várias conexões gravam ao mesmo tempo

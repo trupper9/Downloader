@@ -57,6 +57,8 @@ struct RequestSpec {
 
 // Uma requisição GET síncrona. cancel() pode ser chamado de outra thread para
 // interromper um send()/read() bloqueado.
+// Redirecionamentos são seguidos aqui (não pelo WinHTTP): trocar de origem descarta Cookie,
+// Authorization e o login do site, e HTTPS nunca cai para HTTP.
 class HttpRequest {
 public:
     HttpRequest(const HttpSession& session, RequestSpec spec);
@@ -78,13 +80,17 @@ public:
 
 private:
     HINTERNET currentRequest() const;
-    bool fail(const wchar_t* step);
+    bool fail(std::string_view stepKey);  // chave do passo em Localization
+    bool sendCurrent();
     bool sendOnce(HINTERNET request);
     bool answerAuthentication(HINTERNET request);
+    std::optional<std::wstring> redirectTarget() const;
+    bool followRedirect(const std::wstring& next);
     void closeHandles();
 
     const HttpSession& m_session;
     RequestSpec m_spec;
+    std::wstring m_url;  // muda a cada redirecionamento seguido
     mutable std::mutex m_mutex;
     HINTERNET m_connect = nullptr;
     HINTERNET m_request = nullptr;
@@ -94,6 +100,9 @@ private:
 };
 
 std::wstring describeSystemError(DWORD code);
+
+// Se spec.url não é da mesma origem que `originalUrl`, tira Cookie, Authorization e o login.
+void keepOnlyForOrigin(RequestSpec& spec, const std::wstring& originalUrl);
 
 }  // namespace dl
 
