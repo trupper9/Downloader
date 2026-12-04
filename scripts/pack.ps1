@@ -41,11 +41,33 @@ function Find-Vpk {
     throw 'vpk não encontrado: dotnet tool install -g vpk --version 1.2.161'
 }
 
-function Invoke-Build {
-    $arguments = @((Join-Path $root 'Downloader.sln'), '-restore', '-m', '-nologo', '-v:m',
-        '-p:Configuration=Release', '-p:Platform=x64', "-p:AppVersion=$Version")
+function Get-BuildArguments {
+    $arguments = @((Join-Path $root 'Downloader.sln'), '-nologo', '-p:Configuration=Release', '-p:Platform=x64',
+        "-p:AppVersion=$Version")
     if ($Toolset) { $arguments += "-p:PlatformToolset=$Toolset" }
-    & (Find-MSBuild) @arguments
+    return $arguments
+}
+
+# Restaura os pacotes NuGet numa etapa própria. Algumas imagens do runner do GitHub falham no
+# restore sem dizer o motivo; tenta de novo sem paralelismo e com a avaliação estática, e na
+# última tentativa mostra o log detalhado.
+function Invoke-Restore {
+    $attempts = @(
+        @('-v:m'),
+        @('-v:m', '-p:RestoreDisableParallel=true', '-p:RestoreForce=true'),
+        @('-v:n', '-p:RestoreUseStaticGraphEvaluation=true', '-p:RestoreForce=true')
+    )
+    foreach ($extra in $attempts) {
+        & (Find-MSBuild) @(Get-BuildArguments) '-t:restore' @extra
+        if ($LASTEXITCODE -eq 0) { return }
+        Write-Host "Restore falhou ($LASTEXITCODE); tentando de outro jeito..."
+    }
+    throw 'Restore dos pacotes NuGet falhou'
+}
+
+function Invoke-Build {
+    Invoke-Restore
+    & (Find-MSBuild) @(Get-BuildArguments) '-m' '-v:m'
     if ($LASTEXITCODE -ne 0) { throw "Build falhou ($LASTEXITCODE)" }
 }
 
