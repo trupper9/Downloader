@@ -34,12 +34,6 @@ jobs:
         with:
           node-version: "24"
 
-      # O restore do NuGet dentro do Visual Studio roda num processo .NET; em algumas imagens do
-      # runner ele só funciona com um SDK instalado aqui (sem isso falha sem dizer o motivo).
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: "8.0.x"
-
       - name: Escolher o toolset do C++
         id: toolset
         shell: pwsh
@@ -54,10 +48,12 @@ jobs:
 
       - name: Compilar
         shell: pwsh
+        # Nunca "VERSION": o MSBuild vira variáveis de ambiente em propriedades, e "Version" é a
+        # versão de pacote que o NuGet lê ("v0.2.0" quebra o restore sem mensagem de erro).
         env:
-          VERSION: ${{ inputs.version || '0.0.0-ci' }}
-          TOOLSET: ${{ steps.toolset.outputs.toolset }}
-        run: pwsh scripts/pack.ps1 -Version $env:VERSION.TrimStart('v') -Toolset $env:TOOLSET -BuildOnly
+          RELEASE_TAG: ${{ inputs.version || '0.0.0-ci' }}
+          CPP_TOOLSET: ${{ steps.toolset.outputs.toolset }}
+        run: pwsh scripts/pack.ps1 -Version $env:RELEASE_TAG.TrimStart('v') -Toolset $env:CPP_TOOLSET -BuildOnly
 
       - name: Testar tudo
         shell: pwsh

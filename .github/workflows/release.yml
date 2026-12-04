@@ -45,5 +45,5 @@ jobs:
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ github.ref_name }}
-        run: pwsh scripts/pack.ps1 -Version $env:VERSION.TrimStart('v') -SkipBuild -Upload
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: pwsh scripts/pack.ps1 -Version $env:RELEASE_TAG.TrimStart('v') -SkipBuild -Upload
