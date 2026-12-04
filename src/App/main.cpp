@@ -19,9 +19,10 @@ constexpr std::chrono::milliseconds HANDOFF_TIMEOUT{300};
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 {
-    // DLLs só da pasta do app e do System32: uma DLL plantada na pasta atual (ex.: Downloads)
-    // não é carregada no lugar de uma do sistema.
-    SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    // Tira a pasta atual da busca de DLLs: uma DLL plantada nela (ex.: Downloads) não é carregada.
+    // SetDefaultDllDirectories não serve aqui: o WinUI carrega componentes próprios por caminho
+    // relativo e o app fecha ao abrir (o teste de abertura em tests/app_smoke_test.py confere).
+    SetDllDirectoryW(L"");
 
     // Instalar, atualizar e desinstalar chamam o exe com argumentos próprios: trata e sai aqui.
     Downloader::runInstallerHooks();

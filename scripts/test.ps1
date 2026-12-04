@@ -9,6 +9,7 @@ Roda todos os testes do Downloader (o CI roda este mesmo script antes de cada ve
   4. Host do navegador (DownloaderHost.exe): origem, limites e mensagens quebradas.
   5. Motor de ponta a ponta (dl.exe contra um servidor local): velocidade, retomada, falhas,
      redirecionamentos, marca da web.
+  6. O app abre de verdade em cada idioma e continua aberto, com a janela principal.
 #>
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -30,6 +31,7 @@ Invoke-Suite 'Idiomas' { python -I (Join-Path $root 'tests\lang_tests.py') }
 Invoke-Suite 'Extensão' { node --test (Join-Path $root 'tests\extension_tests.mjs') }
 Invoke-Suite 'Host do navegador' { python -I (Join-Path $root 'tests\host_tests.py') (Join-Path $bin 'DownloaderHost.exe') }
 Invoke-Suite 'Motor' { python -I (Join-Path $root 'tests\engine_tests.py') (Join-Path $bin 'dl.exe') }
+Invoke-Suite 'App abre' { python -I (Join-Path $root 'tests\app_smoke_test.py') (Join-Path $bin 'Downloader.exe') }
 
 if ($failed.Count -gt 0) {
     Write-Host "`nFalharam: $($failed -join ', ')" -ForegroundColor Red

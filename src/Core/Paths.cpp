@@ -16,6 +16,7 @@ namespace {
 constexpr wchar_t DATA_FOLDER[] = L"Downloader";
 constexpr wchar_t SETTINGS_FILE[] = L"settings.txt";
 constexpr wchar_t LIST_FILE[] = L"downloads.txt";
+constexpr wchar_t DATA_DIRECTORY_VARIABLE[] = L"DOWNLOADER_DATA_DIR";
 
 std::wstring knownFolder(const KNOWNFOLDERID& folder)
 {
@@ -42,6 +43,14 @@ std::wstring defaultDownloadsDirectory()
 
 std::wstring defaultDataDirectory()
 {
+    // DOWNLOADER_DATA_DIR troca a pasta de dados: os testes abrem o app sem mexer na lista real.
+    wchar_t custom[MAX_PATH] = {};
+    const DWORD length = GetEnvironmentVariableW(DATA_DIRECTORY_VARIABLE, custom, MAX_PATH);
+
+    if (length > 0 && length < MAX_PATH) {
+        return std::wstring(custom, length);
+    }
+
     return joinPath(knownFolder(FOLDERID_LocalAppData), DATA_FOLDER);
 }
 
