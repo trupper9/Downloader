@@ -32,11 +32,6 @@ def check(name, passed, detail=""):
     print(f"[{label}] {name} {detail}".rstrip())
 
 
-def app_already_running():
-    listing = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Downloader.exe", "/NH"], capture_output=True, text=True)
-    return "Downloader.exe" in listing.stdout
-
-
 def visible_window_of(process_id):
     found = []
 
@@ -79,10 +74,8 @@ def main():
     if len(sys.argv) > 1:
         app = sys.argv[1]
     app = os.path.abspath(app)
-    if app_already_running():
-        print("Downloader já está aberto nesta máquina: feche-o para rodar este teste.")
-        sys.exit(1)
-    # Pasta de dados própria: o teste não mexe na lista nem nas opções de quem roda.
+    # Pasta de dados própria: o teste não mexe na lista nem nas opções de quem roda, e o app de
+    # teste usa um canal próprio (não conversa com um Downloader que já esteja aberto).
     with tempfile.TemporaryDirectory(prefix="dl-smoke-") as data_dir:
         for language in LANGUAGES:
             run_in(app, language, data_dir)

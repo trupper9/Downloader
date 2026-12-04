@@ -116,6 +116,12 @@ int main()
 
     // Os testes escolhem o idioma que precisam; nada de fora interfere.
     SetEnvironmentVariableW(L"DOWNLOADER_LANGUAGE", nullptr);
+
+    // Pasta de dados e canal próprios: os testes nunca falam com um Downloader aberto de verdade.
+    wchar_t temp[MAX_PATH] = {};
+    GetTempPathW(MAX_PATH, temp);
+    const std::wstring dataDirectory = std::format(L"{}downloader-unit-{}", temp, GetCurrentProcessId());
+    SetEnvironmentVariableW(L"DOWNLOADER_DATA_DIR", dataDirectory.c_str());
     dl::useLanguage(L"en-US");
 
     int failedCases = 0;

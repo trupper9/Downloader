@@ -20,6 +20,7 @@ C++20 + WinUI 3 · em português, inglês e espanhol
 | | |
 |---|---|
 | 🚀 **Downloads acelerados** | Divide cada arquivo em até 32 conexões. Quando uma termina, ela corta ao meio o maior pedaço que falta, então todas trabalham até o fim. |
+| 📊 **Acompanhe cada download** | Janela de progresso com velocidade, tempo restante, onde cada conexão está no arquivo, limite de velocidade só daquele download e o que fazer ao concluir (abrir o arquivo ou a pasta). |
 | ⏯️ **Retoma de onde parou** | Pausou, fechou o app, o PC travou ou a internet caiu: continua do ponto em que estava. Se o arquivo mudou no servidor, recomeça do zero em vez de corromper. |
 | 🌐 **Integrado ao navegador** | Extensão para Chrome e Edge manda os downloads para o app, com cookies e referer (funciona em sites com login). Alt deixa o navegador baixar; Alt+Shift força o app. |
 | 🗂️ **Organizado** | Categorias por tipo de arquivo, cada uma com sua pasta. Fila com N downloads ao mesmo tempo. |

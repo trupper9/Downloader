@@ -6,6 +6,7 @@
 #include "DownloadManager.h"
 #include "DownloadRow.h"
 #include "DuplicateWindow.h"
+#include "ProgressWindow.h"
 #include "WindowPool.h"
 #include "WindowShell.h"
 #include "SettingsWindow.h"
@@ -79,6 +80,9 @@ private:
     void resumeSelected();
     void removeSelected(bool deleteFiles);
     void openSelectedFiles();
+    void openSelectedDetails();  // duplo clique: concluído abre o arquivo, o resto mostra o progresso
+    void openProgressWindow(uint64_t id);
+    ProgressWindow* progressWindowFor(uint64_t id);
     void showSelectedInFolder();
     void copySelectedLinks();
 
@@ -118,6 +122,8 @@ private:
     std::unique_ptr<WindowPool<CaptureWindow>> m_capturePool;
     std::unique_ptr<WindowPool<DuplicateWindow>> m_duplicatePool;
     std::unique_ptr<WindowPool<CompletedWindow>> m_completedPool;
+    std::unique_ptr<WindowPool<ProgressWindow>> m_progressPool;
+    std::map<uint64_t, ProgressWindow*> m_progressWindows;  // janela aberta de cada download
     std::unique_ptr<SettingsWindow> m_settingsWindow;
     std::map<uint64_t, std::unique_ptr<DownloadRow>> m_rows;
     std::set<uint64_t> m_removedIds;

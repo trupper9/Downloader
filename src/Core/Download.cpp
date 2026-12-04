@@ -131,6 +131,17 @@ Download::Download(RateLimiter& limiter, DownloadRequest request, Listener liste
 {
     m_request.maxConnections = std::clamp(m_request.maxConnections, 1, MAX_CONNECTIONS);
     m_request.minSegmentBytes = std::max<uint64_t>(m_request.minSegmentBytes, CHUNK_BYTES);
+    m_ownLimiter.setLimit(m_request.speedLimit);
+}
+
+void Download::setSpeedLimit(uint64_t bytesPerSecond)
+{
+    {
+        const std::lock_guard lock(m_mutex);
+        m_request.speedLimit = bytesPerSecond;
+    }
+
+    m_ownLimiter.setLimit(bytesPerSecond);
 }
 
 void Download::setTuning(const DownloadTuning& tuning)
@@ -656,7 +667,7 @@ Download::FetchOutcome Download::streamBody(HttpRequest& http, size_t index)
             return finishStream(index);
         }
 
-        if (!m_limiter.consume(*received, m_stopFlag)) {
+        if (!m_limiter.consume(*received, m_stopFlag) || !m_ownLimiter.consume(*received, m_stopFlag)) {
             return FetchOutcome::Stopped;
         }
 

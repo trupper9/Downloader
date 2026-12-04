@@ -75,6 +75,7 @@ const std::map<std::wstring, ItemField>& itemFields()
         {L"category", [](SavedItem& item, const std::wstring& value) { item.request.category = value; }},
         {L"parts", [](SavedItem& item, const std::wstring& value) { item.request.partDirectory = value; }},
         {L"overwrite", [](SavedItem& item, const std::wstring& value) { item.request.overwrite = value == L"1"; }},
+        {L"speed-limit", [](SavedItem& item, const std::wstring& value) { item.request.speedLimit = parseUnsigned(value).value_or(0); }},
         {L"connections", [](SavedItem& item, const std::wstring& value) {
              item.request.maxConnections = toInt(value, DEFAULT_CONNECTIONS);
          }},
@@ -139,6 +140,7 @@ void appendItem(KeyValueLines& lines, uint64_t id, const DownloadRequest& reques
     lines.emplace_back(L"category", request.category);
     lines.emplace_back(L"parts", request.partDirectory);
     lines.emplace_back(L"overwrite", flagText(request.overwrite));
+    lines.emplace_back(L"speed-limit", std::to_wstring(request.speedLimit));
     lines.emplace_back(L"connections", std::to_wstring(request.maxConnections));
     lines.emplace_back(L"status", statusKey(progress.status));
     lines.emplace_back(L"path", progress.filePath);
@@ -310,6 +312,18 @@ void DownloadManager::pause(uint64_t id)
     }
 
     download->pause();
+}
+
+void DownloadManager::setSpeedLimit(uint64_t id, uint64_t bytesPerSecond)
+{
+    const std::shared_ptr<Download> download = find(id);
+
+    if (!download) {
+        return;
+    }
+
+    download->setSpeedLimit(bytesPerSecond);
+    saveList();
 }
 
 void DownloadManager::resume(uint64_t id)

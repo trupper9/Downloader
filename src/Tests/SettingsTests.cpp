@@ -146,6 +146,41 @@ TEST_CASE(loginOnlyForItsSiteAndPath)
     CHECK(!dl::loginFor(settings, L"https://outro.com/privado/f.zip").has_value());
 }
 
+TEST_CASE(perDownloadSpeedLimitIsSaved)
+{
+    const TempFolder folder;
+    uint64_t id = 0;
+    {
+        dl::DownloadManager manager(folder.path(), [](uint64_t, const dl::DownloadProgress&) {});
+        manager.load();
+        dl::NewDownload download;
+        download.url = L"http://127.0.0.1:9/limitado.zip";
+        download.directory = folder.path();
+        download.fileName = L"limitado.zip";
+        download.startNow = false;
+        id = manager.add(download);
+        manager.setSpeedLimit(id, 256 * 1024);
+    }
+
+    dl::DownloadManager reopened(folder.path(), [](uint64_t, const dl::DownloadProgress&) {});
+    reopened.load();
+    const std::optional<dl::DownloadEntry> entry = reopened.entry(id);
+
+    CHECK(entry.has_value());
+    CHECK_EQ(entry->request.speedLimit, uint64_t{256 * 1024});
+}
+
+TEST_CASE(progressWindowSettingRoundTrip)
+{
+    const TempFolder folder;
+    dl::Settings settings = dl::defaultSettings();
+
+    CHECK(settings.showProgressWindow);
+    settings.showProgressWindow = false;
+    dl::saveSettings(folder.file(L"settings.txt"), settings);
+    CHECK(!dl::loadSettings(folder.file(L"settings.txt")).showProgressWindow);
+}
+
 TEST_CASE(wordListsRoundTrip)
 {
     CHECK_EQ(dl::joinWords(dl::splitWords(L"  zip   rar\t7z ")), L"zip rar 7z");

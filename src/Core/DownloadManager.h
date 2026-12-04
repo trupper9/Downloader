@@ -56,6 +56,7 @@ public:
     uint64_t add(const NewDownload& download);
     void pause(uint64_t id);
     void resume(uint64_t id);
+    void setSpeedLimit(uint64_t id, uint64_t bytesPerSecond);  // 0 = sem limite próprio
     void remove(uint64_t id, bool deleteFiles);
     void pauseAll();
     void resumeAll();

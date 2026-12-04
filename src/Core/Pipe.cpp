@@ -5,6 +5,7 @@
 #include <sddl.h>
 
 #include <format>
+#include <functional>
 #include <vector>
 
 #pragma comment(lib, "advapi32.lib")
@@ -169,8 +170,18 @@ std::wstring appPipeName()
 {
     DWORD session = 0;
     ProcessIdToSessionId(GetCurrentProcessId(), &session);
+    const std::wstring name = std::format(L"\\\\.\\pipe\\Downloader.{}.{}", currentUserName(), session);
 
-    return std::format(L"\\\\.\\pipe\\Downloader.{}.{}", currentUserName(), session);
+    // Com uma pasta de dados própria (testes), o canal também é próprio: um app de teste nunca
+    // entrega pedidos ao Downloader que o usuário está usando, nem recebe os dele.
+    wchar_t dataDirectory[MAX_PATH] = {};
+    const DWORD length = GetEnvironmentVariableW(L"DOWNLOADER_DATA_DIR", dataDirectory, MAX_PATH);
+
+    if (length == 0 || length >= MAX_PATH) {
+        return name;
+    }
+
+    return std::format(L"{}.{:x}", name, std::hash<std::wstring>{}(std::wstring(dataDirectory, length)));
 }
 
 bool sendToApp(const std::string& message, std::chrono::milliseconds timeout)

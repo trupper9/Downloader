@@ -156,6 +156,8 @@ MainWindow::~MainWindow()
     m_capturePool.reset();
     m_duplicatePool.reset();
     m_completedPool.reset();
+    m_progressWindows.clear();
+    m_progressPool.reset();
     m_settingsWindow.reset();
     m_manager.reset();
 }
@@ -179,6 +181,14 @@ void MainWindow::createWindowPools()
         [this] { return std::make_unique<DuplicateWindow>(m_icon, m_settings); });
     m_completedPool = std::make_unique<WindowPool<CompletedWindow>>(
         [this] { return std::make_unique<CompletedWindow>(m_icon, m_settings); });
+    m_progressPool = std::make_unique<WindowPool<ProgressWindow>>([this] {
+        ProgressWindow::Actions actions;
+        actions.pause = [this](uint64_t id) { m_manager->pause(id); };
+        actions.resume = [this](uint64_t id) { m_manager->resume(id); };
+        actions.setSpeedLimit = [this](uint64_t id, uint64_t bytesPerSecond) { m_manager->setSpeedLimit(id, bytesPerSecond); };
+
+        return std::make_unique<ProgressWindow>(m_icon, m_settings, actions);
+    });
 }
 
 void MainWindow::prewarmWindows()
@@ -187,6 +197,7 @@ void MainWindow::prewarmWindows()
         [this] { m_capturePool->prewarm(); },
         [this] { m_duplicatePool->prewarm(); },
         [this] { m_completedPool->prewarm(); },
+        [this] { m_progressPool->prewarm(); },
         [this] { createSettingsWindow(); },
     };
 
@@ -270,6 +281,7 @@ void MainWindow::bindCommands()
     onClick(L"ResumeAllButton", [this] { m_manager->resumeAll(); });
     onClick(L"SettingsButton", [this] { openSettings(); });
     onClick(L"OpenFileItem", [this] { openSelectedFiles(); });
+    onClick(L"DetailsItem", [this] { openSelectedDetails(); });
     onClick(L"OpenFolderItem", [this] { showSelectedInFolder(); });
     onClick(L"CopyLinkItem", [this] { copySelectedLinks(); });
     onClick(L"ResumeItem", [this] { resumeSelected(); });
@@ -278,7 +290,7 @@ void MainWindow::bindCommands()
     onClick(L"RemoveWithFileItem", [this] { confirmRemoveWithFiles(); });
 
     m_list.SelectionChanged([this](auto&&, auto&&) { updateCommands(); });
-    m_list.DoubleTapped([this](auto&&, auto&&) { openSelectedFiles(); });
+    m_list.DoubleTapped([this](auto&&, auto&&) { openSelectedDetails(); });
     m_categoryList.SelectionChanged([this](auto&&, auto&&) {
         const int32_t index = m_categoryList.SelectedIndex();
 
@@ -359,6 +371,8 @@ void MainWindow::exitApp()
     m_capturePool.reset();
     m_duplicatePool.reset();
     m_completedPool.reset();
+    m_progressWindows.clear();
+    m_progressPool.reset();
     m_settingsWindow.reset();
     m_trayAnimator.reset();
     m_tray.reset();
@@ -577,8 +591,14 @@ void MainWindow::showExisting(uint64_t id)
 void MainWindow::showCaptureWindow(const dl::NewDownload& proposal)
 {
     auto submit = [this](const dl::NewDownload& download) {
-        if (m_manager) {
-            m_manager->add(download);
+        if (!m_manager) {
+            return;
+        }
+
+        const uint64_t id = m_manager->add(download);
+
+        if (m_settings.showProgressWindow && download.startNow) {
+            openProgressWindow(id);
         }
     };
 
@@ -640,6 +660,60 @@ void MainWindow::openSelectedFiles()
             openWithShell(row->progress().filePath);
         }
     }
+}
+
+void MainWindow::openSelectedDetails()
+{
+    for (const DownloadRow* row : selectedRows()) {
+        if (row->isCompleted()) {
+            openWithShell(row->progress().filePath);
+            continue;
+        }
+
+        openProgressWindow(row->id());
+    }
+}
+
+void MainWindow::openProgressWindow(uint64_t id)
+{
+    if (!m_manager || !m_progressPool) {
+        return;
+    }
+
+    ProgressWindow* open = progressWindowFor(id);
+
+    if (open) {
+        open->focus();
+        return;
+    }
+
+    const std::optional<dl::DownloadEntry> entry = m_manager->entry(id);
+
+    if (!entry) {
+        return;
+    }
+
+    ProgressWindow& window = m_progressPool->acquire();
+    window.open(*entry, m_settings);
+    m_progressWindows[id] = &window;
+}
+
+// A janela volta para o estoque ao fechar e pode estar mostrando outro download depois.
+ProgressWindow* MainWindow::progressWindowFor(uint64_t id)
+{
+    const auto found = m_progressWindows.find(id);
+
+    if (found == m_progressWindows.end()) {
+        return nullptr;
+    }
+
+    if (!found->second->isOpen() || found->second->downloadId() != id) {
+        m_progressWindows.erase(found);
+
+        return nullptr;
+    }
+
+    return found->second;
 }
 
 void MainWindow::showSelectedInFolder()
@@ -709,6 +783,12 @@ void MainWindow::applyProgress(uint64_t id, const dl::DownloadProgress& progress
 
     DownloadRow& row = *found->second;
     const dl::DownloadProgress previous = row.progress();
+    ProgressWindow* progressWindow = progressWindowFor(id);
+
+    if (progressWindow) {
+        progressWindow->update(progress);
+    }
+
     const bool matchedBefore = matchesFilter(row);
     row.update(progress);
 

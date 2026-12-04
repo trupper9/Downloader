@@ -70,6 +70,7 @@ struct Settings {
 
     // Downloads
     bool showCompletedWindow = true;
+    bool showProgressWindow = true;  // abrir a janela de progresso ao iniciar um download
     DuplicatePolicy duplicates = DuplicatePolicy::Ask;
     std::wstring manualUserAgent;
     int retryAttempts = DEFAULT_RETRY_ATTEMPTS;

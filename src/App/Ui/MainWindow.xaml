@@ -71,6 +71,11 @@
     <ListView x:Name="DownloadList" Grid.Row="3" Grid.Column="1" Margin="8,4,8,0" SelectionMode="Extended">
         <ListView.ContextFlyout>
             <MenuFlyout>
+                <MenuFlyoutItem x:Name="DetailsItem" Text="[[main.details]]">
+                    <MenuFlyoutItem.Icon>
+                        <FontIcon Glyph="&#xE9D9;" />
+                    </MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
                 <MenuFlyoutItem x:Name="OpenFileItem" Text="[[main.openFile]]">
                     <MenuFlyoutItem.Icon>
                         <FontIcon Glyph="&#xE8E5;" />

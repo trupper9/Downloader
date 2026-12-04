@@ -43,6 +43,7 @@ struct DownloadRequest {
     bool overwrite = false;      // ao concluir, substitui um arquivo de mesmo nome em vez de numerar
     int maxConnections = DEFAULT_CONNECTIONS;
     uint64_t minSegmentBytes = DEFAULT_MIN_SEGMENT_BYTES;
+    uint64_t speedLimit = 0;  // bytes/s só deste download, além do limite geral; 0 = sem limite
 };
 
 constexpr int DEFAULT_RETRY_LIMIT = 10;
@@ -90,7 +91,8 @@ public:
     void restoreIdleStatus(DownloadStatus status, const std::wstring& error);  // Paused ou Failed salvos
     void markCompleted(const std::wstring& filePath, uint64_t size);  // restaura o histórico
     void discardPartialFiles();                                       // só com o download parado
-    void restoreSavedProgress();  // lê o .dlstate para mostrar o progresso antes de retomar
+    void restoreSavedProgress();
+    void setSpeedLimit(uint64_t bytesPerSecond);  // vale na hora, até no meio do download  // lê o .dlstate para mostrar o progresso antes de retomar
 
     bool isRunning() const;
     DownloadProgress progress() const;
@@ -159,6 +161,7 @@ private:
     std::wstring partDirectory() const;
 
     RateLimiter& m_limiter;
+    RateLimiter m_ownLimiter;  // limite só deste download
     const Listener m_listener;
 
     mutable std::mutex m_mutex;  // protege os campos até m_speed

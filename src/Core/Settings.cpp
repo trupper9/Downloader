@@ -157,6 +157,7 @@ const std::vector<Field>& scalarFields()
         textField(L"temp-directory", &Settings::tempDirectory),
         boolField(L"server-time", &Settings::useServerTime),
         boolField(L"completed-window", &Settings::showCompletedWindow),
+        boolField(L"progress-window", &Settings::showProgressWindow),
         {L"duplicates", [](Settings& s, const std::wstring& v) { s.duplicates = enumFrom(v, DUPLICATE_NAMES); },
          [](const Settings& s) { return enumText(s.duplicates, DUPLICATE_NAMES); }},
         textField(L"user-agent", &Settings::manualUserAgent),

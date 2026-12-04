@@ -354,6 +354,7 @@ void SettingsWindow::load(const dl::Settings& settings)
     element<Controls::TextBox>(L"TempFolderBox").Text(settings.tempDirectory);
     element<Controls::CheckBox>(L"ServerTimeCheck").IsChecked(settings.useServerTime);
     element<Controls::ToggleSwitch>(L"CompletedWindowSwitch").IsOn(settings.showCompletedWindow);
+    element<Controls::ToggleSwitch>(L"ProgressWindowSwitch").IsOn(settings.showProgressWindow);
     m_duplicates.set(settings.duplicates);
     element<Controls::TextBox>(L"UserAgentBox").Text(settings.manualUserAgent);
     element<Controls::NumberBox>(L"MaxConcurrentBox").Value(settings.maxConcurrent);
@@ -396,6 +397,7 @@ dl::Settings SettingsWindow::read() const
     settings.tempDirectory = textOf(element<Controls::TextBox>(L"TempFolderBox"));
     settings.useServerTime = element<Controls::CheckBox>(L"ServerTimeCheck").IsChecked().Value();
     settings.showCompletedWindow = element<Controls::ToggleSwitch>(L"CompletedWindowSwitch").IsOn();
+    settings.showProgressWindow = element<Controls::ToggleSwitch>(L"ProgressWindowSwitch").IsOn();
     settings.duplicates = m_duplicates.get();
     settings.manualUserAgent = textOf(element<Controls::TextBox>(L"UserAgentBox"));
     settings.maxConcurrent = numberOf(element<Controls::NumberBox>(L"MaxConcurrentBox"), settings.maxConcurrent);

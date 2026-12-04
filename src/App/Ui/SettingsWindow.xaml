@@ -188,6 +188,7 @@
                     <TextBlock Text="[[settings.nav.downloads]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="8">
+                            <ToggleSwitch x:Name="ProgressWindowSwitch" Header="[[settings.progressWindow]]" />
                             <ToggleSwitch x:Name="CompletedWindowSwitch" Header="[[settings.completedWindow]]" />
                             <ComboBox x:Name="DuplicateBox" Header="[[settings.duplicates]]" MinWidth="320" />
                             <TextBox x:Name="UserAgentBox" Header="[[settings.userAgent]]" />
