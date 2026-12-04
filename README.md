@@ -11,7 +11,39 @@ C++20 + WinUI 3 · em português, inglês e espanhol
 
 [**Baixar o instalador**](https://github.com/trupper9/Downloader/releases/latest/download/DownloaderApp-win-Setup.exe)
 
+<br>
+
+<img src="docs/media/principal.gif" alt="Janela principal com downloads concluídos, pausados e em andamento" width="860">
+
 </div>
+
+---
+
+## 📸 Por dentro
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Capturou no navegador, confirma com Enter**
+
+<img src="docs/media/captura.png" alt="Janela de captura de download">
+
+O link chega da extensão com cookies e referer. A categoria escolhe a pasta, e o tamanho aparece
+antes de começar.
+
+</td>
+<td width="50%" valign="top">
+
+**Cada download na sua janela**
+
+<img src="docs/media/progresso.gif" alt="Janela de progresso com oito conexões baixando">
+
+Velocidade, tempo restante e onde cada uma das conexões está no arquivo, em tempo real.
+
+</td>
+</tr>
+</table>
 
 ---
 

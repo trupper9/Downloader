@@ -34,6 +34,8 @@ private:
     void setPath(const std::wstring& path);
     void submit(bool startNow);
     void browse();
+    void focusStart();
+    void close();
 
     WindowShell m_shell;
     dl::NewDownload m_proposal;
@@ -43,6 +45,7 @@ private:
     bool m_pathEdited = false;
     bool m_categoryPicked = false;
     bool m_updating = false;
+    bool m_focusStart = false;  // ao ativar, o foco volta para "Iniciar download"
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
 
     winrt::Microsoft::UI::Xaml::Controls::TextBox m_url{nullptr};
@@ -50,6 +53,7 @@ private:
     winrt::Microsoft::UI::Xaml::Controls::TextBox m_path{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_info{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::ProgressRing m_busy{nullptr};
+    winrt::Microsoft::UI::Xaml::Controls::Button m_start{nullptr};
 };
 
 }  // namespace Downloader

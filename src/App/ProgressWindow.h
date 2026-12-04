@@ -38,6 +38,7 @@ private:
 
     void bindControls();
     void showTab(std::wstring_view tag);
+    void selectFirstTab();
     void setDetailsVisible(bool visible);
     void applySpeedLimit();
     void showTitle(const dl::DownloadProgress& progress);
@@ -51,6 +52,7 @@ private:
     uint64_t m_id = 0;
     bool m_detailsVisible = true;
     bool m_loading = false;
+    bool m_firstTabPending = false;  // ao ativar, volta para a aba Progresso
     dl::DownloadProgress m_progress;
     std::function<void()> m_onClosed;
 };

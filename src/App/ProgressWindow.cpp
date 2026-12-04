@@ -230,6 +230,15 @@ void ProgressWindow::bindControls()
         m_shell.dismiss();
     });
 
+    m_shell.window().Activated([this](auto&&, const Xaml::WindowActivatedEventArgs& args) {
+        if (!m_firstTabPending || args.WindowActivationState() == Xaml::WindowActivationState::Deactivated) {
+            return;
+        }
+
+        m_firstTabPending = false;
+        selectFirstTab();
+    });
+
     element<Controls::ToggleSwitch>(L"ProgressLimitSwitch").Toggled([this](auto&&, auto&&) { applySpeedLimit(); });
     element<Controls::NumberBox>(L"ProgressLimitBox").ValueChanged([this](auto&&, auto&&) { applySpeedLimit(); });
 }
@@ -241,8 +250,7 @@ void ProgressWindow::open(const dl::DownloadEntry& entry, const dl::Settings& se
     m_loading = true;
     m_shell.applyAppearance(settings);
     element<Controls::TextBlock>(L"ProgressUrl").Text(entry.request.url);
-    element<Controls::SelectorBar>(L"ProgressTabs").SelectedItem(element<Controls::SelectorBar>(L"ProgressTabs").Items().GetAt(0));
-    showTab(L"Progress");
+    selectFirstTab();
 
     const uint64_t limit = entry.request.speedLimit;
     element<Controls::ToggleSwitch>(L"ProgressLimitSwitch").IsOn(limit > 0);
@@ -258,7 +266,19 @@ void ProgressWindow::open(const dl::DownloadEntry& entry, const dl::Settings& se
 
     setDetailsVisible(true);
     update(entry.progress);
+    m_firstTabPending = true;
     m_shell.present();
+}
+
+// A seleção das abas segue o foco. Ao reaparecer, o WinUI devolve o foco ao último elemento
+// focado, e isso podia abrir a janela na aba de velocidade.
+void ProgressWindow::selectFirstTab()
+{
+    const Controls::SelectorBar tabs = element<Controls::SelectorBar>(L"ProgressTabs");
+    const Controls::SelectorBarItem first = tabs.Items().GetAt(0);
+    tabs.SelectedItem(first);
+    first.Focus(Xaml::FocusState::Programmatic);
+    showTab(L"Progress");
 }
 
 void ProgressWindow::update(const dl::DownloadProgress& progress)

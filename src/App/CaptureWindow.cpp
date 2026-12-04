@@ -122,6 +122,7 @@ void CaptureWindow::open(const dl::NewDownload& proposal, const dl::Settings& se
     m_busy.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
     m_info.Text(dl::tr("capture.querying"));
     perfMark(trace, L"dados preenchidos");
+    m_focusStart = true;
     m_shell.present(trace);
     probeServer(m_generation);
 }
@@ -143,10 +144,22 @@ void CaptureWindow::bindElements()
     m_path = m_shell.element<Controls::TextBox>(L"CapturePath");
     m_info = m_shell.element<Controls::TextBlock>(L"CaptureInfo");
     m_busy = m_shell.element<Controls::ProgressRing>(L"CaptureBusy");
+    m_start = m_shell.element<Controls::Button>(L"CaptureStart");
 
-    m_shell.element<Controls::Button>(L"CaptureStart").Click([this](auto&&, auto&&) { submit(true); });
+    m_start.Click([this](auto&&, auto&&) { submit(true); });
     m_shell.element<Controls::Button>(L"CaptureLater").Click([this](auto&&, auto&&) { submit(false); });
-    m_shell.element<Controls::Button>(L"CaptureCancel").Click([this](auto&&, auto&&) { m_shell.dismiss(); });
+    m_shell.element<Controls::Button>(L"CaptureCancel").Click([this](auto&&, auto&&) { close(); });
+    // A janela é reaproveitada e, ao reaparecer, o WinUI devolve o foco ao último botão usado: sem
+    // isto, depois de um "Baixar mais tarde" o Enter da captura seguinte adiaria em vez de iniciar.
+    m_shell.window().Activated([this](auto&&, const winrt::Microsoft::UI::Xaml::WindowActivatedEventArgs& args) {
+        if (!m_focusStart || args.WindowActivationState() == winrt::Microsoft::UI::Xaml::WindowActivationState::Deactivated) {
+            return;
+        }
+
+        m_focusStart = false;
+        focusStart();
+    });
+
     m_shell.element<Controls::Button>(L"CaptureBrowse").Click([this](auto&&, auto&&) { browse(); });
     // Trocar a categoria leva o arquivo para a pasta dela.
     m_category.SelectionChanged([this](auto&&, auto&&) {
@@ -279,6 +292,18 @@ void CaptureWindow::submit(bool startNow)
     download.fileName = path.filename().wstring();
     download.startNow = startNow;
     m_submit(download);
+    close();
+}
+
+void CaptureWindow::focusStart()
+{
+    m_start.Focus(winrt::Microsoft::UI::Xaml::FocusState::Programmatic);
+}
+
+// Devolve o foco ao "Iniciar download" antes de esconder: é ele que o WinUI restaura na próxima vez.
+void CaptureWindow::close()
+{
+    focusStart();
     m_shell.dismiss();
 }
 
