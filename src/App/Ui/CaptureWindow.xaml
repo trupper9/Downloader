@@ -25,15 +25,15 @@
 
     <TextBlock Grid.Row="1" Text="[[capture.url]]" VerticalAlignment="Center" />
     <!-- Só leitura: o link vem do navegador ou da área de transferência e não é editado aqui. -->
-    <TextBox x:Name="CaptureUrl" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" IsReadOnly="True" />
+    <TextBox x:Name="CaptureUrl" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" IsReadOnly="True" TabIndex="6" />
 
     <TextBlock Grid.Row="2" Text="[[capture.category]]" VerticalAlignment="Center" />
-    <ComboBox x:Name="CaptureCategory" Grid.Row="2" Grid.Column="1" MinWidth="220" />
+    <ComboBox x:Name="CaptureCategory" Grid.Row="2" Grid.Column="1" MinWidth="220" TabIndex="4" />
 
     <TextBlock Grid.Row="3" Text="[[capture.saveAs]]" VerticalAlignment="Center" />
     <!-- Só leitura: o destino muda pela categoria ou pelo botão "…" (janela Salvar como do Windows). -->
-    <TextBox x:Name="CapturePath" Grid.Row="3" Grid.Column="1" IsReadOnly="True" />
-    <Button x:Name="CaptureBrowse" Grid.Row="3" Grid.Column="2" Content="…" MinWidth="44"
+    <TextBox x:Name="CapturePath" Grid.Row="3" Grid.Column="1" IsReadOnly="True" TabIndex="7" />
+    <Button x:Name="CaptureBrowse" Grid.Row="3" Grid.Column="2" Content="…" MinWidth="44" TabIndex="5"
             ToolTipService.ToolTip="[[capture.browseTip]]" />
 
     <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="10">
@@ -41,10 +41,12 @@
         <TextBlock x:Name="CaptureInfo" Text="[[capture.querying]]" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
     </StackPanel>
 
+    <!-- "Iniciar download" vem primeiro na ordem de tabulação: a janela abre com o foco nele
+         e Enter já confirma. -->
     <StackPanel Grid.Row="6" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-        <Button x:Name="CaptureLater" Content="[[capture.later]]" />
-        <Button x:Name="CaptureStart" Content="[[capture.start]]" Style="{StaticResource AccentButtonStyle}" />
-        <Button x:Name="CaptureCancel" Content="[[capture.cancel]]" />
+        <Button x:Name="CaptureStart" Content="[[capture.start]]" Style="{StaticResource AccentButtonStyle}" TabIndex="1" />
+        <Button x:Name="CaptureLater" Content="[[capture.later]]" TabIndex="2" />
+        <Button x:Name="CaptureCancel" Content="[[capture.cancel]]" TabIndex="3" />
     </StackPanel>
 
 </Grid>

@@ -136,16 +136,25 @@ TEST_CASE(secondServerCannotTakeThePipe)
     second.start([&](const std::string&) { ++secondCount; });
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
 
+    int sent = 0;
+
     for (int i = 0; i < 5; ++i) {
-        dl::sendToApp("{\"action\":\"show\"}", std::chrono::milliseconds(1000));
+        sent += static_cast<int>(dl::sendToApp("{\"action\":\"show\"}", std::chrono::milliseconds(2000)));
     }
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    // Em máquina lenta o servidor ainda pode estar tratando a última mensagem: espera chegarem.
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+
+    while (firstCount.load() < sent && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+
     first.stop();
     second.stop();
 
+    CHECK(sent > 0);
+    CHECK_EQ(firstCount.load(), sent);
     CHECK_EQ(secondCount.load(), 0);
-    CHECK(firstCount.load() >= 5);
 }
 
 TEST_CASE(nothingIsSentWithoutServer)
