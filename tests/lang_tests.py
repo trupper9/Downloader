@@ -1,11 +1,11 @@
-"""Confere os idiomas do app e da extensão.
+"""Checks the app and extension languages.
 
-- Cada src/Lang/*.lang tem exatamente as chaves do en-US.lang, com os mesmos campos {}.
-- Todo idioma está listado em src/Lang/Languages.rc e diz o próprio language.tag.
-- Toda chave usada no C++ (tr/trf e tabelas) e no XAML ([[chave]]) existe no en-US.
-- A extensão: mesmas mensagens em todos os _locales e todas as usadas existem.
+- Each src/Lang/*.lang has exactly the keys of en-US.lang, with the same {} fields.
+- Every language is listed in src/Lang/Languages.rc and states its own language.tag.
+- Every key used in C++ (tr/trf and tables) and in XAML ([[key]]) exists in en-US.
+- The extension: the same messages in every _locales folder, and all used ones exist.
 
-uso: python tests/lang_tests.py
+usage: python tests/lang_tests.py
 """
 
 import json
@@ -29,7 +29,7 @@ def check(name, passed, detail=""):
     results.append(passed)
     label = "    ok"
     if not passed:
-        label = "FALHOU"
+        label = "FAILED"
     print(f"[{label}] {name} {detail}".rstrip())
 
 
@@ -68,31 +68,31 @@ def test_app_languages():
     base = catalogs[BASE_LANGUAGE]
     with open(os.path.join(LANG_DIR, "Languages.rc"), encoding="utf-8") as source:
         resource_list = source.read()
-    check("pelo menos en-US, pt-BR e es", {"en-US", "pt-BR", "es"} <= set(catalogs), str(sorted(catalogs)))
+    check("at least en-US, pt-BR and es", {"en-US", "pt-BR", "es"} <= set(catalogs), str(sorted(catalogs)))
     for tag, catalog in catalogs.items():
         missing = sorted(set(base) - set(catalog))
         extra = sorted(set(catalog) - set(base))
-        check(f"{tag}: mesmas chaves do en-US", not missing and not extra, f"faltam {missing} sobram {extra}")
+        check(f"{tag}: same keys as en-US", not missing and not extra, f"missing {missing} extra {extra}")
         wrong = [key for key in base if key in catalog and len(PLACEHOLDER.findall(base[key])) != len(PLACEHOLDER.findall(catalog[key]))]
         check(f"{tag}: mesmos campos {{}}", not wrong, str(wrong))
         empty = [key for key, value in catalog.items() if not value]
         check(f"{tag}: nenhum texto vazio", not empty, str(empty))
         check(f"{tag}: language.tag certo", catalog.get("language.tag") == tag, catalog.get("language.tag", ""))
-        check(f"{tag}: listado em Languages.rc", f"{tag}.lang" in resource_list)
+        check(f"{tag}: listed in Languages.rc", f"{tag}.lang" in resource_list)
     return base
 
 
 def test_keys_used_by_app(base):
-    # Os testes de Localization usam chaves inexistentes de propósito.
+    # The Localization tests use keys that do not exist on purpose.
     tests_dir = os.path.join(ROOT, "src", "Tests")
     cpp = [path for path in files_with({".cpp", ".h"}, "src") if not path.startswith(tests_dir)]
     used = keys_in(cpp, CODE_KEY)
     used.update(keys_in(cpp, TABLE_KEY))
     used.update(keys_in(files_with({".xaml"}, "src"), XAML_KEY))
     missing = {key: where for key, where in used.items() if key not in base}
-    check(f"as {len(used)} chaves usadas no código e no XAML existem", not missing, str(missing))
+    check(f"the {len(used)} keys used in code and XAML exist", not missing, str(missing))
     unused = sorted(set(base) - set(used) - {"language.tag", "language.name", "number.decimal"})
-    check("nenhuma chave sobrando no en-US", not unused, str(unused))
+    check("no unused key in en-US", not unused, str(unused))
 
 
 def test_extension_languages():
@@ -104,13 +104,13 @@ def test_extension_languages():
     with open(os.path.join(ROOT, "extension", "manifest.json"), encoding="utf-8") as source:
         manifest = json.load(source)
     default = manifest.get("default_locale", "")
-    check("extensão: default_locale existe", default in locales, default)
+    check("extension: default_locale exists", default in locales, default)
     base = locales.get(default, {})
     for name, messages in locales.items():
-        check(f"extensão {name}: mesmas mensagens", set(messages) == set(base), str(set(messages) ^ set(base)))
+        check(f"extension {name}: same messages", set(messages) == set(base), str(set(messages) ^ set(base)))
     used = keys_in(files_with({".js", ".html", ".json"}, "extension"), EXTENSION_KEY)
     missing = sorted(key for key in used if key not in base)
-    check("extensão: mensagens usadas existem", not missing, str(missing))
+    check("extension: used messages exist", not missing, str(missing))
 
 
 def main():
@@ -118,7 +118,7 @@ def main():
     test_keys_used_by_app(base)
     test_extension_languages()
     passed = sum(results)
-    print(f"\n{passed}/{len(results)} verificações ok")
+    print(f"\n{passed}/{len(results)} checks ok")
     sys.exit(passed != len(results))
 
 

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Configurações de compilação comuns a todos os projetos C++ (importado depois do Microsoft.Cpp.props). -->
+<!-- Build settings shared by every C++ project (imported after Microsoft.Cpp.props). -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
-    <!-- A versão vem do pacote (scripts/pack.ps1 passa /p:AppVersion=1.2.3); fora dele é "dev". -->
+    <!-- The version comes from the package (scripts/pack.ps1 passes /p:AppVersion=1.2.3); outside it, it is "dev". -->
     <AppVersion Condition="'$(AppVersion)' == ''">0.0.0-dev</AppVersion>
     <OutDir>$(MSBuildThisFileDirectory)..\bin\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(MSBuildThisFileDirectory)..\obj\$(Platform)\$(Configuration)\$(MSBuildProjectName)\</IntDir>
@@ -30,8 +30,8 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <!-- Proteções do compilador e do Windows contra exploração de falhas de memória:
-         verificações extras do SDL, Control Flow Guard, pilha de sombra (CET), ASLR e DEP. -->
+    <!-- Compiler and Windows protections against exploits of memory bugs:
+         extra SDL checks, Control Flow Guard, shadow stack (CET), ASLR and DEP. -->
     <ClCompile>
       <SDLCheck>true</SDLCheck>
       <ControlFlowGuard>Guard</ControlFlowGuard>

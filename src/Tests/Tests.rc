@@ -1,2 +1,2 @@
-// Os testes usam os mesmos idiomas do app.
+// Tests use the same languages as the app.
 #include "..\\Lang\\Languages.rc"

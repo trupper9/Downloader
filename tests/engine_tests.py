@@ -1,6 +1,6 @@
-"""Testes ponta a ponta do motor (dl.exe) contra o range_server.py local.
+"""End-to-end tests of the engine (dl.exe) against the local range_server.py.
 
-uso: python tests/engine_tests.py [caminho do dl.exe]
+usage: python tests/engine_tests.py [path to dl.exe]
 """
 
 import hashlib
@@ -75,7 +75,7 @@ class Runner:
 
     def check(self, name, condition, detail=""):
         self.results.append((name, bool(condition), detail))
-        mark = "FALHOU"
+        mark = "FAILED"
         if condition:
             mark = "ok"
         print(f"[{mark:>6}] {name} {detail}", flush=True)
@@ -92,10 +92,10 @@ def test_speedup(runner, files, out):
     url = f"http://127.0.0.1:{THROTTLED_PORT}/plain/big.bin"
     code1, single, _ = runner.run(url, fresh_dir(out, "single"), "-c", "1")
     code8, multi, _ = runner.run(url, fresh_dir(out, "multi"), "-c", "8")
-    runner.check("1 conexão completa", code1 == EXIT_COMPLETED, f"{single:.1f}s")
-    runner.check("8 conexões completa", code8 == EXIT_COMPLETED, f"{multi:.1f}s")
-    runner.check("8 conexões é bem mais rápido", multi * 3 < single, f"{single / max(multi, 0.01):.1f}x")
-    runner.check("hash com 8 conexões", digest(os.path.join(out, "multi", "big.bin")) == files["big.bin"])
+    runner.check("1 connection finishes", code1 == EXIT_COMPLETED, f"{single:.1f}s")
+    runner.check("8 connections finish", code8 == EXIT_COMPLETED, f"{multi:.1f}s")
+    runner.check("8 connections are much faster", multi * 3 < single, f"{single / max(multi, 0.01):.1f}x")
+    runner.check("hash with 8 connections", digest(os.path.join(out, "multi", "big.bin")) == files["big.bin"])
 
 
 def test_graceful_resume(runner, files, out):
@@ -106,13 +106,13 @@ def test_graceful_resume(runner, files, out):
     os.kill(process.pid, signal.CTRL_BREAK_EVENT)
     process.wait(timeout=30)
     state = os.path.join(target, "big.bin.dlstate")
-    runner.check("Ctrl+C pausa (código 2)", process.returncode == EXIT_PAUSED, f"código {process.returncode}")
-    runner.check("estado gravado ao pausar", os.path.exists(state) and os.path.exists(state[:-8] + ".dlpart"))
+    runner.check("Ctrl+C pauses (code 2)", process.returncode == EXIT_PAUSED, f"code {process.returncode}")
+    runner.check("state saved on pause", os.path.exists(state) and os.path.exists(state[:-8] + ".dlpart"))
     server_stats(THROTTLED_PORT, reset=True)
     code, seconds, output = runner.run(url, target, "-c", "4")
-    runner.check("retoma após pausa", code == EXIT_COMPLETED, f"{seconds:.1f}s {output.strip()[-80:]}")
-    runner.check("hash após retomar", digest(os.path.join(target, "big.bin")) == files["big.bin"])
-    runner.check("estado apagado ao concluir", not os.path.exists(state))
+    runner.check("resumes after pause", code == EXIT_COMPLETED, f"{seconds:.1f}s {output.strip()[-80:]}")
+    runner.check("hash after resume", digest(os.path.join(target, "big.bin")) == files["big.bin"])
+    runner.check("state deleted when done", not os.path.exists(state))
 
 
 def test_crash_resume(runner, files, out):
@@ -123,23 +123,23 @@ def test_crash_resume(runner, files, out):
     process.kill()
     process.wait()
     state = os.path.join(target, "big.bin.dlstate")
-    runner.check("estado existe após kill", os.path.exists(state))
+    runner.check("state exists after kill", os.path.exists(state))
     saved_segments = sum(1 for line in open(state, encoding="utf-8") if line.startswith("segment="))
     runner.check("estado tem segmentos pendentes", saved_segments > 0, f"{saved_segments} segmentos")
     started = time.monotonic()
     code, _, output = runner.run(url, target, "-c", "8")
     elapsed = time.monotonic() - started
-    runner.check("retoma após kill", code == EXIT_COMPLETED, f"{elapsed:.1f}s {output.strip()[-80:]}")
-    runner.check("hash após kill", digest(os.path.join(target, "big.bin")) == files["big.bin"])
+    runner.check("resumes after kill", code == EXIT_COMPLETED, f"{elapsed:.1f}s {output.strip()[-80:]}")
+    runner.check("hash after kill", digest(os.path.join(target, "big.bin")) == files["big.bin"])
 
 
 def test_simple_modes(runner, files, out):
     cases = [
-        ("sem Range (1 conexão)", FAST_PORT, "norange", "medium.bin", "peak", lambda value: value == 1),
+        ("no Range (1 connection)", FAST_PORT, "norange", "medium.bin", "peak", lambda value: value == 1),
         ("tamanho desconhecido (chunked)", FAST_PORT, "chunked", "medium.bin", "peak", lambda value: value == 1),
-        ("conexões caindo (flaky)", FAST_PORT, "flaky", "big.bin", "dropped", lambda value: value >= 1),
-        # No servidor lento as 8 conexões com certeza se sobrepõem e ele precisa recusar as extras.
-        ("servidor limita conexões (503)", THROTTLED_PORT, "limited", "medium.bin", "rejected", lambda value: value >= 1),
+        ("dropping connections (flaky)", FAST_PORT, "flaky", "big.bin", "dropped", lambda value: value >= 1),
+        # On the slow server the 8 connections surely overlap and it must refuse the extra ones.
+        ("server limits connections (503)", THROTTLED_PORT, "limited", "medium.bin", "rejected", lambda value: value >= 1),
     ]
     for name, port, mode, file_name, counter, expected in cases:
         target = fresh_dir(out, mode)
@@ -149,7 +149,7 @@ def test_simple_modes(runner, files, out):
         saved = os.path.join(target, file_name)
         runner.check(f"hash: {name}", os.path.exists(saved) and digest(saved) == files[file_name])
         observed = server_stats(port)[counter]
-        runner.check(f"contador do servidor: {name}", expected(observed), f"{counter}={observed}")
+        runner.check(f"server counter: {name}", expected(observed), f"{counter}={observed}")
 
 
 def test_changed_file(runner, files, out, root):
@@ -162,36 +162,36 @@ def test_changed_file(runner, files, out, root):
     make_file(os.path.join(root, "changing.bin"), 16, seed=99)
     expected = digest(os.path.join(root, "changing.bin"))
     code, _, output = runner.run(url, target, "-c", "4")
-    runner.check("arquivo mudou: pausou antes de terminar", process.returncode == EXIT_PAUSED)
-    runner.check("arquivo mudou: recomeça do zero", code == EXIT_COMPLETED, output.strip()[-80:])
-    runner.check("arquivo mudou: hash da versão nova", digest(os.path.join(target, "changing.bin")) == expected)
+    runner.check("file changed: paused before the end", process.returncode == EXIT_PAUSED)
+    runner.check("file changed: starts over from zero", code == EXIT_COMPLETED, output.strip()[-80:])
+    runner.check("file changed: hash of the new version", digest(os.path.join(target, "changing.bin")) == expected)
 
 
 def test_errors_and_names(runner, files, out):
     target = fresh_dir(out, "names")
     code, seconds, _ = runner.run(f"http://127.0.0.1:{FAST_PORT}/plain/nao-existe.bin", target)
-    runner.check("404 falha rápido", code == EXIT_FAILED and seconds < 10, f"{seconds:.1f}s")
+    runner.check("404 fails fast", code == EXIT_FAILED and seconds < 10, f"{seconds:.1f}s")
     url = f"http://127.0.0.1:{FAST_PORT}/plain/medium.bin"
     runner.run(url, target)
     runner.run(url, target)
-    runner.check("nome repetido vira 'medium (1).bin'", os.path.exists(os.path.join(target, "medium (1).bin")))
+    runner.check("a repeated name becomes 'medium (1).bin'", os.path.exists(os.path.join(target, "medium (1).bin")))
 
 
 def test_redirect_security(runner, files, out):
     base = f"http://127.0.0.1:{FAST_PORT}"
     cookie = ["-H", "Cookie: sessao=segredo"]
     cases = [
-        ("redirecionamento na mesma origem mantém o cookie", "same-origin", EXIT_COMPLETED),
-        ("redirecionamento para outra origem descarta o cookie", "other-origin", EXIT_COMPLETED),
-        ("redirecionamento para file:// é recusado", "to-file", EXIT_FAILED),
-        ("redirecionamento em loop desiste", "loop", EXIT_FAILED),
+        ("redirect on the same origin keeps the cookie", "same-origin", EXIT_COMPLETED),
+        ("redirect to another origin drops the cookie", "other-origin", EXIT_COMPLETED),
+        ("redirect to file:// is refused", "to-file", EXIT_FAILED),
+        ("redirect loop gives up", "loop", EXIT_FAILED),
     ]
     for name, mode, expected in cases:
         target = fresh_dir(out, "redirect-" + mode)
         code, seconds, output = runner.run(f"{base}/{mode}/medium.bin", target, "-c", "4", *cookie)
         runner.check(name, code == expected, f"{seconds:.1f}s {output.strip()[-100:]}")
     saved = os.path.join(out, "redirect-other-origin", "medium.bin")
-    runner.check("hash depois de redirecionar", os.path.exists(saved) and digest(saved) == files["medium.bin"])
+    runner.check("hash after the redirect", os.path.exists(saved) and digest(saved) == files["medium.bin"])
 
 
 def test_mark_of_the_web(runner, files, out):
@@ -204,8 +204,8 @@ def test_mark_of_the_web(runner, files, out):
             zone = stream.read()
     except OSError:
         zone = ""
-    runner.check("arquivo baixado recebe a marca da web (ZoneId=3)", "ZoneId=3" in zone, zone.replace("\r\n", " | "))
-    runner.check("marca guarda a origem do arquivo", f"HostUrl={url}" in zone)
+    runner.check("the downloaded file gets the mark of the web (ZoneId=3)", "ZoneId=3" in zone, zone.replace("\r\n", " | "))
+    runner.check("the mark keeps the file origin", f"HostUrl={url}" in zone)
 
 
 def test_header_injection(runner, files, out):
@@ -214,7 +214,7 @@ def test_header_injection(runner, files, out):
     server_stats(FAST_PORT, reset=True)
     code, _, _ = runner.run(url, target, "-H", "Referer: x\r\nCookie: injetado=1")
     cookie = server_stats(FAST_PORT).get("last_cookie", "")
-    runner.check("quebra de linha não cria cabeçalho novo", code == EXIT_COMPLETED and cookie == "", f"Cookie={cookie!r}")
+    runner.check("a line break does not create a new header", code == EXIT_COMPLETED and cookie == "", f"Cookie={cookie!r}")
 
 
 def main():
@@ -250,7 +250,7 @@ def main():
         for server in servers:
             server.kill()
     failed = [name for name, passed, _ in runner.results if not passed]
-    print(f"\n{len(runner.results) - len(failed)}/{len(runner.results)} verificações ok")
+    print(f"\n{len(runner.results) - len(failed)}/{len(runner.results)} checks ok")
     shutil.rmtree(base, ignore_errors=True)
     sys.exit(len(failed) > 0)
 

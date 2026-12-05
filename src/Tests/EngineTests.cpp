@@ -9,7 +9,7 @@
 #include <atomic>
 #include <chrono>
 
-// Divisão dinâmica de segmentos, estado de retomada e limite de velocidade.
+// Dynamic segment split, resume state and speed limit.
 
 TEST_CASE(firstWorkerTakesWholeFile)
 {
@@ -151,7 +151,7 @@ TEST_CASE(rateLimiterHoldsTheSpeed)
 
     const auto elapsed = std::chrono::steady_clock::now() - started;
 
-    // 2 MB a 1 MB/s: pelo menos ~1 s (o primeiro segundo pode sair de uma vez).
+    // 2 MB at 1 MB/s: at least ~1 s (the first second may go out at once).
     CHECK(elapsed >= std::chrono::milliseconds(900));
     CHECK(elapsed < std::chrono::seconds(4));
 }

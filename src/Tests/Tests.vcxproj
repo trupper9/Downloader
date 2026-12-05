@@ -35,7 +35,7 @@
   </ItemDefinitionGroup>
   <PropertyGroup>
     <TargetName>UnitTests</TargetName>
-    <!-- Fora da pasta publicada: o pacote copia bin\x64\Release sem a subpasta tests. -->
+    <!-- Outside the published folder: the package copies bin\x64\Release without the tests subfolder. -->
     <OutDir>$(MSBuildThisFileDirectory)..\..\bin\$(Platform)\$(Configuration)\tests\</OutDir>
   </PropertyGroup>
   <ItemGroup>

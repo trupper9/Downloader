@@ -1,15 +1,15 @@
 <#
-Verificação de memória do Core (o CI roda este script em todo push e antes de cada versão).
+Core memory check (CI runs this script on every push and before each version).
 
   pwsh scripts/memory-check.ps1 [-Toolset v145]
 
-  1. Unitários em Debug: cada teste roda duas vezes e a segunda não pode deixar memória do heap
-     nem handles para trás (heap de depuração do CRT).
-  2. Unitários com AddressSanitizer: uso depois de liberar, escrita fora do limite, liberar duas vezes.
-  3. Motor de ponta a ponta (dl.exe com AddressSanitizer contra o servidor local): HTTP, threads,
-     retomada, conexões caindo e redirecionamentos rodando com cada acesso à memória vigiado.
+  1. Unit tests in Debug: each test runs twice and the second run must not leave heap memory
+     or handles behind (CRT debug heap).
+  2. Unit tests with AddressSanitizer: use after free, out-of-bounds writes, double free.
+  3. End-to-end engine (dl.exe with AddressSanitizer against the local server): HTTP, threads,
+     resume, dropped connections and redirects running with every memory access watched.
 
-Os builds ficam em bin\x64\Debug e bin\x64\Asan; não mexem no build Release.
+The builds go to bin\x64\Debug and bin\x64\Asan; they do not touch the Release build.
 #>
 param(
     [string]$Toolset = 'v145'
@@ -30,7 +30,7 @@ function Find-VisualStudio {
 $visualStudio = Find-VisualStudio
 $msbuild = Join-Path $visualStudio 'MSBuild\Current\Bin\MSBuild.exe'
 
-# A DLL do AddressSanitizer vem com o compilador: os executáveis precisam dela no PATH.
+# The AddressSanitizer DLL comes with the compiler: the executables need it on PATH.
 $compiler = Get-ChildItem (Join-Path $visualStudio 'VC\Tools\MSVC') | Sort-Object Name | Select-Object -Last 1
 $env:PATH = "$(Join-Path $compiler.FullName 'bin\Hostx64\x64');$env:PATH"
 
@@ -40,11 +40,11 @@ function Invoke-Build([string]$Project, [string[]]$Extra) {
     & $msbuild @arguments
 
     if ($LASTEXITCODE -ne 0) {
-        throw "falhou ao compilar $Project"
+        throw "failed to build $Project"
     }
 }
 
-# Cada projeto compila em uma pasta intermediária própria: Tests e Cli têm, os dois, um main.obj.
+# Each project builds into its own intermediate folder: Tests and Cli both have a main.obj.
 function Invoke-AsanBuild([string]$Project, [string]$Name) {
     Invoke-Build $Project @('-p:EnableASAN=true', "-p:OutDir=$asanBin\", "-p:IntDir=$(Join-Path $root "obj\asan\$Name")\")
 }
@@ -62,13 +62,13 @@ Invoke-Build 'src\Tests\Tests.vcxproj' @()
 Invoke-AsanBuild 'src\Tests\Tests.vcxproj' 'tests'
 Invoke-AsanBuild 'src\Cli\Cli.vcxproj' 'cli'
 
-Invoke-Suite 'Unitários sem vazamentos (Debug)' { & (Join-Path $root 'bin\x64\Debug\tests\UnitTests.exe') }
-Invoke-Suite 'Unitários com AddressSanitizer' { & (Join-Path $asanBin 'UnitTests.exe') }
-Invoke-Suite 'Motor com AddressSanitizer' { python -I (Join-Path $root 'tests\engine_tests.py') (Join-Path $asanBin 'dl.exe') }
+Invoke-Suite 'Unit tests without leaks (Debug)' { & (Join-Path $root 'bin\x64\Debug\tests\UnitTests.exe') }
+Invoke-Suite 'Unit tests with AddressSanitizer' { & (Join-Path $asanBin 'UnitTests.exe') }
+Invoke-Suite 'Engine with AddressSanitizer' { python -I (Join-Path $root 'tests\engine_tests.py') (Join-Path $asanBin 'dl.exe') }
 
 if ($failed.Count -gt 0) {
-    Write-Host "`nFalharam: $($failed -join ', ')" -ForegroundColor Red
+    Write-Host "`nFailed: $($failed -join ', ')" -ForegroundColor Red
     exit 1
 }
 
-Write-Host "`nMemória ok." -ForegroundColor Green
+Write-Host "`nMemory ok." -ForegroundColor Green

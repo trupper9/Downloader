@@ -3,7 +3,7 @@
 #include "Localization.h"
 #include "Text.h"
 
-// Nomes de arquivo vindos do servidor ou da URL: nunca saem da pasta escolhida nem enganam o usuário.
+// File names from the server or the URL: they never leave the chosen folder or trick the user.
 
 TEST_CASE(sanitizeKeepsNormalNames)
 {
@@ -37,7 +37,7 @@ TEST_CASE(sanitizeHandlesReservedAndEmptyNames)
 
 TEST_CASE(sanitizeRemovesDirectionTricks)
 {
-    // "foto<RLO>gpj.exe" apareceria como "fotoexe.jpg" no Explorer.
+    // "foto<RLO>gpj.exe" would show as "fotoexe.jpg" in Explorer.
     CHECK_EQ(dl::sanitizeFileName(L"foto\x202Egpj.exe"), L"fotogpj.exe");
     CHECK_EQ(dl::sanitizeFileName(L"\x2066nota\x2069.pdf"), L"nota.pdf");
 }

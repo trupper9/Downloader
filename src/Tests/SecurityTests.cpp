@@ -14,7 +14,7 @@
 #include <mutex>
 #include <thread>
 
-// Segredos em disco, cookies na lista de downloads, marca da web e o canal local entre processos.
+// Secrets on disk, cookies in the download list, mark of the web and the local channel between processes.
 
 TEST_CASE(secretsRoundTripAndAreNotPlainText)
 {
@@ -78,8 +78,8 @@ TEST_CASE(markOfTheWebIsWritten)
 
 namespace {
 
-// O canal só funciona com um app escutando; se o Downloader de verdade estiver aberto, o nome
-// já tem dono e o teste de canal não se aplica.
+// The channel only works with an app listening; if the real Downloader is open, the name
+// already has an owner and the channel test does not apply.
 bool appIsRunning()
 {
     return WaitNamedPipeW(dl::appPipeName().c_str(), 1) != FALSE || GetLastError() == ERROR_SEM_TIMEOUT;
@@ -103,7 +103,7 @@ TEST_CASE(pipeDeliversMessagesToTheServer)
         arrived.notify_all();
     });
 
-    // O servidor cria o canal na thread dele; enquanto o nome não existe, sendToApp falha na hora.
+    // The server creates the channel on its thread; while the name does not exist, sendToApp fails at once.
     bool sent = false;
 
     for (int attempt = 0; attempt < 40 && !sent; ++attempt) {
@@ -131,7 +131,7 @@ TEST_CASE(secondServerCannotTakeThePipe)
     first.start([&](const std::string&) { ++firstCount; });
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
 
-    // Quem chega depois não consegue criar a primeira instância: nunca recebe mensagens.
+    // Whoever comes later cannot create the first instance: it never receives messages.
     dl::PipeServer second;
     second.start([&](const std::string&) { ++secondCount; });
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
@@ -142,7 +142,7 @@ TEST_CASE(secondServerCannotTakeThePipe)
         sent += static_cast<int>(dl::sendToApp("{\"action\":\"show\"}", std::chrono::milliseconds(2000)));
     }
 
-    // Em máquina lenta o servidor ainda pode estar tratando a última mensagem: espera chegarem.
+    // On a slow machine the server may still be handling the last message: wait for them to arrive.
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
 
     while (firstCount.load() < sent && std::chrono::steady_clock::now() < deadline) {

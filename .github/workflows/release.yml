@@ -1,8 +1,8 @@
 name: Release
 
-# Uma tag v1.2.3 gera a release 1.2.3: compila e roda TODOS os testes (workflow ci.yml); só se
-# passarem, empacota com o Velopack (Setup.exe + pacotes completo e delta) exatamente o build
-# testado e publica no GitHub Releases. O app instalado procura as versões novas lá.
+# A v1.2.3 tag makes the 1.2.3 release: builds and runs ALL tests (ci.yml workflow); only if
+# they pass, it packs with Velopack (Setup.exe + full and delta packages) exactly the tested
+# build and publishes it on GitHub Releases. The installed app looks for new versions there.
 on:
   push:
     tags:
@@ -20,7 +20,7 @@ jobs:
   publish:
     needs: tests
     runs-on: windows-latest
-    # Só este job escreve no repositório (criar a release).
+    # Only this job writes to the repository (to create the release).
     permissions:
       contents: write
     steps:
@@ -32,16 +32,16 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Instalar o Velopack (mesma versão da biblioteca em third_party/velopack)
+      - name: Install Velopack (same version as the library in third_party/velopack)
         run: dotnet tool install -g vpk --version 1.2.161
 
-      - name: Baixar o build testado
+      - name: Download the tested build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
           path: bin/x64/Release
 
-      - name: Empacotar e publicar
+      - name: Pack and publish
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

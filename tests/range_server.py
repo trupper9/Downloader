@@ -1,18 +1,18 @@
-"""Servidor HTTP local para testar o motor de download.
+"""Local HTTP server to test the download engine.
 
-Serve os arquivos de --root. O primeiro trecho do caminho escolhe o comportamento:
-  /plain/<arquivo>    Range normal (206), ETag, keep-alive
-  /norange/<arquivo>  ignora Range e sempre devolve 200 com o arquivo inteiro
-  /chunked/<arquivo>  sem Content-Length (Transfer-Encoding: chunked) e sem Range
-  /flaky/<arquivo>    derruba a conexão no meio de algumas respostas
-  /limited/<arquivo>  responde 503 quando já há --max-conns conexões abertas
-  /same-origin/<arq>  302 para /needcookie/ (mesma origem: o Cookie tem que continuar)
-  /other-origin/<arq> 302 para localhost/nocookie/ (outra origem: o Cookie tem que sumir)
-  /to-file/<arq>      302 para file:// (tem que ser recusado)
-  /loop/<arq>         302 para ele mesmo (tem que desistir)
-  /needcookie/<arq>   403 sem Cookie;  /nocookie/<arq>  403 com Cookie
-  /stats              JSON com contadores (requisições, pico de conexões simultâneas)
---per-conn-kbps limita a velocidade de CADA conexão, imitando CDNs que fazem isso.
+Serves the files in --root. The first part of the path picks the behavior:
+  /plain/<file>      normal Range (206), ETag, keep-alive
+  /norange/<file>    ignores Range and always returns 200 with the whole file
+  /chunked/<file>    no Content-Length (Transfer-Encoding: chunked) and no Range
+  /flaky/<file>      drops the connection in the middle of some answers
+  /limited/<file>    answers 503 when --max-conns connections are already open
+  /same-origin/<f>   302 to /needcookie/ (same origin: the Cookie must stay)
+  /other-origin/<f>  302 to localhost/nocookie/ (another origin: the Cookie must go)
+  /to-file/<f>       302 to file:// (must be refused)
+  /loop/<f>          302 to itself (must give up)
+  /needcookie/<f>    403 without Cookie;  /nocookie/<f>  403 with Cookie
+  /stats             JSON with counters (requests, peak of simultaneous connections)
+--per-conn-kbps limits the speed of EACH connection, like CDNs that do this.
 """
 
 import argparse
@@ -25,13 +25,13 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CHUNK = 64 * 1024
-# Uma em cada FLAKY_DROP_EVERY respostas do modo flaky cai no meio, começando pela primeira: sorteio
-# deixava o teste instável (às vezes nenhuma caía).
+# One in every FLAKY_DROP_EVERY answers in flaky mode drops in the middle, starting with the first: a random
+# draw made the test unstable (sometimes none dropped).
 FLAKY_DROP_EVERY = 3
 SECONDS_PER_TICK = 0.05
 
-# Redirecionamentos para os testes de segurança: modo -> Location (porta, nome do arquivo).
-# "localhost" é outra origem que "127.0.0.1", mesmo sendo a mesma máquina.
+# Redirects for the security tests: mode -> Location (port, file name).
+# "localhost" is another origin than "127.0.0.1", even though it is the same machine.
 REDIRECTS = {
     "same-origin": lambda port, name: f"/needcookie/{name}",
     "other-origin": lambda port, name: f"http://localhost:{port}/nocookie/{name}",
@@ -55,7 +55,7 @@ def etag_of(path):
 
 
 def parse_range(header, size):
-    """'bytes=a-b' -> (a, b) inclusivo; None quando não dá para atender."""
+    """'bytes=a-b' -> (a, b) inclusive; None when it cannot be served."""
     if not header or not header.startswith("bytes=") or "," in header:
         return None
     first, _, last = header[len("bytes="):].partition("-")
@@ -104,10 +104,10 @@ class Handler(BaseHTTPRequestHandler):
             self.redirect(REDIRECTS[mode](self.server.server_address[1], name))
             return
         if mode == "nocookie" and self.headers.get("Cookie"):
-            self.send_error(403, "cookie vazou para outra origem")
+            self.send_error(403, "cookie leaked to another origin")
             return
         if mode == "needcookie" and not self.headers.get("Cookie"):
-            self.send_error(403, "cookie sumiu na mesma origem")
+            self.send_error(403, "cookie disappeared on the same origin")
             return
         path = os.path.join(self.server.root, os.path.basename(name))
         if not os.path.isfile(path):
@@ -221,7 +221,7 @@ def main():
     server.root = args.root
     server.per_conn_bytes = args.per_conn_kbps * 1024
     server.max_conns = args.max_conns
-    print(f"servindo {args.root} em http://127.0.0.1:{args.port}", flush=True)
+    print(f"serving {args.root} at http://127.0.0.1:{args.port}", flush=True)
     server.serve_forever()
 
 

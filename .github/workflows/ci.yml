@@ -1,7 +1,7 @@
-name: Testes
+name: Tests
 
-# Compila e roda todos os testes (scripts/test.ps1) em todo push e pull request. O workflow de
-# release chama este mesmo workflow e só publica se tudo passar.
+# Builds and runs every test (scripts/test.ps1) on every push and pull request. The release
+# workflow calls this same workflow and only publishes if everything passes.
 on:
   push:
     branches: ["main"]
@@ -9,11 +9,11 @@ on:
   workflow_call:
     inputs:
       version:
-        description: "Versão a compilar (ex.: 0.2.0)"
+        description: "Version to build (e.g. 0.2.0)"
         type: string
         default: "0.0.0-ci"
 
-# Só leitura: este workflow não publica nada.
+# Read-only: this workflow publishes nothing.
 permissions:
   contents: read
 
@@ -21,7 +21,7 @@ jobs:
   test:
     runs-on: windows-latest
     steps:
-      # Actions fixadas por commit (não por tag), para uma tag movida não trocar o código que roda.
+      # Actions pinned by commit (not by tag), so a moved tag cannot change the code that runs.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -34,20 +34,20 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Conferir as regras de estilo do C++
+      - name: Check the C++ style rules
         shell: pwsh
-        # Sem else/ternário e com o espaçamento das regras (scripts/style); falha antes de compilar.
+        # No else/ternary and the rules spacing (scripts/style); fails before building.
         run: |
           python -I scripts/style/no_else.py src
           if ($LASTEXITCODE -ne 0) { exit 1 }
           python -I scripts/style/spacing.py --check src
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: Escolher o toolset do C++
+      - name: Pick the C++ toolset
         id: toolset
         shell: pwsh
         run: |
-          # O projeto usa o v145 (VS 2026); se o runner só tiver o VS 2022, compila com o v143.
+          # The project uses v145 (VS 2026); if the runner only has VS 2022, it builds with v143.
           $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
           $major = (& $vswhere -latest -property installationVersion).Split('.')[0]
           $toolset = 'v145'
@@ -55,26 +55,26 @@ jobs:
           Write-Host "Visual Studio $major -> $toolset"
           "toolset=$toolset" >> $env:GITHUB_OUTPUT
 
-      - name: Compilar
+      - name: Build
         shell: pwsh
-        # Nunca "VERSION": o MSBuild vira variáveis de ambiente em propriedades, e "Version" é a
-        # versão de pacote que o NuGet lê ("v0.2.0" quebra o restore sem mensagem de erro).
+        # Never "VERSION": MSBuild turns environment variables into properties, and "Version" is the
+        # package version NuGet reads ("v0.2.0" breaks the restore without an error message).
         env:
           RELEASE_TAG: ${{ inputs.version || '0.0.0-ci' }}
           CPP_TOOLSET: ${{ steps.toolset.outputs.toolset }}
         run: pwsh scripts/pack.ps1 -Version $env:RELEASE_TAG.TrimStart('v') -Toolset $env:CPP_TOOLSET -BuildOnly
 
-      - name: Testar tudo
+      - name: Run all tests
         shell: pwsh
         run: pwsh scripts/test.ps1
 
-      - name: Verificar memória (Debug + AddressSanitizer)
+      - name: Check memory (Debug + AddressSanitizer)
         shell: pwsh
         env:
           CPP_TOOLSET: ${{ steps.toolset.outputs.toolset }}
         run: pwsh scripts/memory-check.ps1 -Toolset $env:CPP_TOOLSET
 
-      - name: Guardar o build testado
+      - name: Keep the tested build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build

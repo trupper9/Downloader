@@ -1,6 +1,6 @@
-// Registra quais teclas estavam seguradas no clique, para o background decidir se captura
-// (ex.: Alt = deixar o navegador baixar; Alt+Shift = forçar o Downloader) e se o menu do botão
-// direito foi aberto, porque o "Salvar como" de lá fica com o navegador.
+// Records which keys were held on the click, so the background script decides whether to capture
+// (e.g. Alt = let the browser download; Alt+Shift = force Downloader) and whether the right-click
+// menu was opened, because "Save as" from there stays with the browser.
 const KEY_ALT = 1;
 const KEY_CTRL = 2;
 const KEY_SHIFT = 4;

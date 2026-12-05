@@ -64,7 +64,7 @@
     <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="1.8.260921001" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Biblioteca do Velopack (instalador e atualizações): a DLL vai junto do exe. -->
+    <!-- Velopack library (installer and updates): the DLL ships next to the exe. -->
     <CopyFileToFolders Include="..\..\third_party\velopack\lib\velopack_libc.dll">
       <DestinationFolders>$(OutDir)</DestinationFolders>
     </CopyFileToFolders>
