@@ -138,7 +138,8 @@ bool Updater::download(const std::function<void(int)>& progress, std::wstring& e
 
     try {
         const auto manager = createManager();
-        manager->DownloadUpdates(*m_state->pending, reportProgress, const_cast<std::function<void(int)>*>(&progress));
+        std::function<void(int)> callback = progress;
+        manager->DownloadUpdates(*m_state->pending, reportProgress, &callback);
 
         return true;
     } catch (const std::exception& exception) {

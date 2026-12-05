@@ -21,6 +21,8 @@ constexpr int RECEIVE_TIMEOUT_MS = 30000;
 constexpr DWORD MAX_CONNECTIONS_PER_SERVER = 64;
 constexpr DWORD ADD_OR_REPLACE_HEADER = WINHTTP_ADDREQ_FLAG_ADD | WINHTTP_ADDREQ_FLAG_REPLACE;
 constexpr int MAX_REDIRECTS = 10;
+// System error messages are one or two short sentences.
+constexpr size_t SYSTEM_MESSAGE_CAPACITY = 1024;
 constexpr std::array<uint32_t, 5> REDIRECT_STATUSES = {301, 302, 303, 307, 308};
 constexpr std::array<std::wstring_view, 2> ORIGIN_BOUND_HEADERS = {L"cookie:", L"authorization:"};
 constexpr DWORD MODERN_TLS = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2 | WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3;
@@ -155,7 +157,7 @@ void keepOnlyForOrigin(RequestSpec& spec, const std::wstring& originalUrl)
 
 std::wstring describeSystemError(DWORD code)
 {
-    DWORD flags = FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS;
+    DWORD flags = FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS;
     HMODULE module = nullptr;
 
     if (code >= WINHTTP_ERROR_BASE && code <= WINHTTP_ERROR_LAST) {
@@ -163,15 +165,15 @@ std::wstring describeSystemError(DWORD code)
         flags |= FORMAT_MESSAGE_FROM_HMODULE;
     }
 
-    wchar_t* buffer = nullptr;
-    const DWORD length = FormatMessageW(flags, module, code, 0, reinterpret_cast<wchar_t*>(&buffer), 0, nullptr);
+    std::array<wchar_t, SYSTEM_MESSAGE_CAPACITY> buffer{};
+    const DWORD length =
+        FormatMessageW(flags, module, code, 0, buffer.data(), static_cast<DWORD>(buffer.size()), nullptr);
 
     if (length == 0) {
         return trf("error.code", code);
     }
 
-    const std::wstring message = trim(std::wstring_view(buffer, length));
-    LocalFree(buffer);
+    const std::wstring message = trim(std::wstring_view(buffer.data(), length));
 
     return std::format(L"{} ({})", message, code);
 }
