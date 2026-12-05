@@ -8,6 +8,13 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdint>
+
+namespace {
+
+constexpr uint64_t KILOBYTE = 1024;
+
+}  // namespace
 
 // Dynamic segment split, resume state and speed limit.
 
@@ -103,18 +110,24 @@ TEST_CASE(resumeStateRoundTrip)
     state.totalSize = 1000;
     state.etag = L"\"abc\"";
     state.lastModified = L"Tue, 01 Dec 2026 10:00:00 GMT";
-    state.segments = {dl::Segment{0, 200, 500, dl::NO_OWNER}, dl::Segment{500, 600, 1000, dl::NO_OWNER}};
+    state.segments = {dl::Segment{.start = 0, .position = 200, .end = 500, .owner = dl::NO_OWNER},
+                      dl::Segment{.start = 500, .position = 600, .end = 1000, .owner = dl::NO_OWNER}};
 
     CHECK(dl::saveResumeState(path, state));
     const std::optional<dl::ResumeState> loaded = dl::loadResumeState(path);
 
     CHECK(loaded.has_value());
+
+    if (!loaded) {
+        return;
+    }
+
     CHECK_EQ(loaded->url, state.url);
     CHECK_EQ(loaded->totalSize, state.totalSize);
     CHECK_EQ(loaded->etag, state.etag);
     CHECK_EQ(loaded->lastModified, state.lastModified);
     CHECK_EQ(static_cast<int>(loaded->segments.size()), 2);
-    CHECK_EQ(loaded->segments[1].position, uint64_t{600});
+    CHECK_EQ(loaded->segments.at(1).position, uint64_t{600});
 }
 
 TEST_CASE(corruptResumeStateIsRejected)
@@ -141,12 +154,12 @@ TEST_CASE(statusKeysRoundTrip)
 TEST_CASE(rateLimiterHoldsTheSpeed)
 {
     dl::RateLimiter limiter;
-    limiter.setLimit(1024 * 1024);
+    limiter.setLimit(KILOBYTE * 1024);
     const std::atomic<bool> cancelled{false};
     const auto started = std::chrono::steady_clock::now();
 
     for (int i = 0; i < 4; ++i) {
-        limiter.consume(512 * 1024, cancelled);
+        limiter.consume(512 * KILOBYTE, cancelled);
     }
 
     const auto elapsed = std::chrono::steady_clock::now() - started;
@@ -161,7 +174,7 @@ TEST_CASE(rateLimiterWithoutLimitDoesNotWait)
     dl::RateLimiter limiter;
     const std::atomic<bool> cancelled{false};
     const auto started = std::chrono::steady_clock::now();
-    limiter.consume(100 * 1024 * 1024, cancelled);
+    limiter.consume(100 * KILOBYTE * 1024, cancelled);
 
     CHECK(std::chrono::steady_clock::now() - started < std::chrono::milliseconds(100));
 }
@@ -172,7 +185,7 @@ TEST_CASE(cancelInterruptsRateLimiter)
     limiter.setLimit(1024);
     const std::atomic<bool> cancelled{true};
     const auto started = std::chrono::steady_clock::now();
-    limiter.consume(10 * 1024 * 1024, cancelled);
+    limiter.consume(10 * KILOBYTE * 1024, cancelled);
 
     CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(2));
 }
