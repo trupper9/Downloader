@@ -47,7 +47,7 @@ std::wstring suggestFileName(const std::wstring& contentDisposition, const std::
 
 RequestSpec probeRequest(const std::wstring& url, const std::vector<std::wstring>& headers)
 {
-    return RequestSpec{url, headers, ByteRange{0, 0}, L""};
+    return RequestSpec{.url = url, .headers = headers, .range = ByteRange{.first = 0, .last = 0}, .ifRange = L""};
 }
 
 ProbeResult describeProbeResponse(const HttpRequest& http, const std::wstring& originalUrl)
@@ -55,7 +55,7 @@ ProbeResult describeProbeResponse(const HttpRequest& http, const std::wstring& o
     const uint32_t status = http.status();
 
     if (status != HTTP_OK && status != HTTP_PARTIAL) {
-        return ProbeResult{std::nullopt, httpError(status), isPermanentHttpError(status)};
+        return ProbeResult{.file = std::nullopt, .error = httpError(status), .permanent = isPermanentHttpError(status)};
     }
 
     RemoteFile remote;
@@ -70,7 +70,7 @@ ProbeResult describeProbeResponse(const HttpRequest& http, const std::wstring& o
         remote.rangeable = remote.totalSize.has_value();
     }
 
-    return ProbeResult{remote, L"", false};
+    return ProbeResult{.file = remote, .error = L"", .permanent = false};
 }
 
 ProbeResult probeRemote(const HttpSession& session, const std::wstring& url, const std::vector<std::wstring>& headers)
@@ -78,7 +78,7 @@ ProbeResult probeRemote(const HttpSession& session, const std::wstring& url, con
     HttpRequest http(session, probeRequest(url, headers));
 
     if (!http.send()) {
-        return ProbeResult{std::nullopt, http.lastError(), false};
+        return ProbeResult{.file = std::nullopt, .error = http.lastError(), .permanent = false};
     }
 
     return describeProbeResponse(http, url);

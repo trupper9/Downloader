@@ -5,12 +5,34 @@
 
 #include <winioctl.h>
 
+#include <bit>
+
 namespace dl {
 
 namespace {
 
 constexpr uint64_t LOW_DWORD_MASK = 0xFFFFFFFFULL;
 constexpr int DWORD_BITS = 32;
+
+// Same layout as OVERLAPPED, whose file offset sits inside a union. Filling this plain struct and
+// copying it with std::bit_cast sets the offset without touching the union.
+struct OverlappedFields {
+    ULONG_PTR internal = 0;
+    ULONG_PTR internalHigh = 0;
+    DWORD offset = 0;
+    DWORD offsetHigh = 0;
+    HANDLE event = nullptr;
+};
+
+static_assert(sizeof(OverlappedFields) == sizeof(OVERLAPPED));
+
+OVERLAPPED overlappedAt(uint64_t offset)
+{
+    const OverlappedFields fields{.offset = static_cast<DWORD>(offset & LOW_DWORD_MASK),
+                                  .offsetHigh = static_cast<DWORD>(offset >> DWORD_BITS)};
+
+    return std::bit_cast<OVERLAPPED>(fields);
+}
 
 }  // namespace
 
@@ -32,7 +54,7 @@ bool PartFile::create(const std::wstring& path, uint64_t size)
     LARGE_INTEGER end{};
     end.QuadPart = static_cast<LONGLONG>(size);
 
-    if (!SetFilePointerEx(m_file, end, nullptr, FILE_BEGIN) || !SetEndOfFile(m_file)) {
+    if ((SetFilePointerEx(m_file, end, nullptr, FILE_BEGIN) == 0) || (SetEndOfFile(m_file) == 0)) {
         return fail("step.reserve");
     }
 
@@ -44,19 +66,17 @@ bool PartFile::openExisting(const std::wstring& path)
     return open(path, OPEN_EXISTING);
 }
 
-bool PartFile::writeAt(uint64_t offset, const uint8_t* data, uint64_t length)
+bool PartFile::writeAt(uint64_t offset, std::span<const uint8_t> data)
 {
     uint64_t written = 0;
 
-    while (written < length) {
-        OVERLAPPED position{};
-        const uint64_t target = offset + written;
-        position.Offset = static_cast<DWORD>(target & LOW_DWORD_MASK);
-        position.OffsetHigh = static_cast<DWORD>(target >> DWORD_BITS);
-        const DWORD chunk = static_cast<DWORD>(length - written);
+    while (written < data.size()) {
+        OVERLAPPED position = overlappedAt(offset + written);
+        const std::span<const uint8_t> rest = data.subspan(written);
+        const auto chunk = static_cast<DWORD>(rest.size());
         DWORD done = 0;
 
-        if (!WriteFile(m_file, data + written, chunk, &done, &position)) {
+        if (WriteFile(m_file, rest.data(), chunk, &done, &position) == 0) {
             return fail("step.write");
         }
 
@@ -68,7 +88,7 @@ bool PartFile::writeAt(uint64_t offset, const uint8_t* data, uint64_t length)
 
 bool PartFile::flush()
 {
-    if (!FlushFileBuffers(m_file)) {
+    if (FlushFileBuffers(m_file) == 0) {
         return fail("step.flush");
     }
 
@@ -77,9 +97,9 @@ bool PartFile::flush()
 
 bool PartFile::truncate()
 {
-    LARGE_INTEGER start{};
+    LARGE_INTEGER const start{};
 
-    if (!SetFilePointerEx(m_file, start, nullptr, FILE_BEGIN) || !SetEndOfFile(m_file)) {
+    if ((SetFilePointerEx(m_file, start, nullptr, FILE_BEGIN) == 0) || (SetEndOfFile(m_file) == 0)) {
         return fail("step.truncate");
     }
 
@@ -103,7 +123,7 @@ bool PartFile::isOpen() const
 
 std::wstring PartFile::lastError() const
 {
-    const std::lock_guard lock(m_errorMutex);
+    const std::scoped_lock lock(m_errorMutex);
     return m_lastError;
 }
 
@@ -123,7 +143,7 @@ bool PartFile::open(const std::wstring& path, DWORD disposition)
 bool PartFile::fail(std::string_view stepKey)
 {
     const DWORD code = GetLastError();
-    const std::lock_guard lock(m_errorMutex);
+    const std::scoped_lock lock(m_errorMutex);
     m_lastError = tr(stepKey) + L": " + describeSystemError(code);
 
     return false;
@@ -133,7 +153,7 @@ uint64_t freeDiskSpace(const std::wstring& directory)
 {
     ULARGE_INTEGER available{};
 
-    if (!GetDiskFreeSpaceExW(directory.c_str(), &available, nullptr, nullptr)) {
+    if (GetDiskFreeSpaceExW(directory.c_str(), &available, nullptr, nullptr) == 0) {
         return 0;
     }
 

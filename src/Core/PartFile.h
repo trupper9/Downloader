@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <mutex>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -22,7 +23,7 @@ public:
 
     bool create(const std::wstring& path, uint64_t size);  // erases the previous content
     bool openExisting(const std::wstring& path);
-    bool writeAt(uint64_t offset, const uint8_t* data, uint64_t length);
+    bool writeAt(uint64_t offset, std::span<const uint8_t> data);
     bool flush();
     bool truncate();
     void close();

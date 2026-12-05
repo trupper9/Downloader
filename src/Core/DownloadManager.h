@@ -87,6 +87,8 @@ private:
     void applyLimits();
     void onProgress(uint64_t id, const DownloadProgress& progress);
     void schedule();
+    std::vector<std::shared_ptr<Download>> queuedToStart() const;
+    void shutDown();
     void scheduleOnce();
     void saveList() const;
     void loadList();

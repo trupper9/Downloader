@@ -35,14 +35,14 @@ constexpr std::wstring_view QUERY_START = L"?#";
 constexpr std::wstring_view HTTP_DEFAULT_PORT = L"80";
 constexpr std::wstring_view HTTPS_DEFAULT_PORT = L"443";
 
-// Invisible characters that flip or hide the text order: "foto‮gpj.exe" shows as
+// Invisible characters that flip or hide the text order: "foto<RLO>gpj.exe" shows as
 // "fotoexe.jpg". In a downloaded file name they only serve to trick.
 constexpr std::array<wchar_t, 11> DIRECTION_CHARS = {0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D,
                                                      0x202E, 0x2066, 0x2067, 0x2068, 0x2069};
 
 bool isDirectionChar(wchar_t c)
 {
-    return std::find(DIRECTION_CHARS.begin(), DIRECTION_CHARS.end(), c) != DIRECTION_CHARS.end();
+    return std::ranges::find(DIRECTION_CHARS, c) != DIRECTION_CHARS.end();
 }
 
 bool isControlChar(wchar_t c)
@@ -94,18 +94,18 @@ int hexValue(char c)
 // Byte value of a "%XX" starting at `index`, or INVALID_HEX if it is not an escape.
 int percentEscapeAt(const std::string& bytes, size_t index)
 {
-    if (bytes[index] != '%' || index + HEX_DIGITS_AFTER_PERCENT >= bytes.size()) {
+    if (bytes.at(index) != '%' || index + HEX_DIGITS_AFTER_PERCENT >= bytes.size()) {
         return INVALID_HEX;
     }
 
-    const int high = hexValue(bytes[index + 1]);
-    const int low = hexValue(bytes[index + 2]);
+    const int high = hexValue(bytes.at(index + 1));
+    const int low = hexValue(bytes.at(index + 2));
 
     if (high == INVALID_HEX || low == INVALID_HEX) {
         return INVALID_HEX;
     }
 
-    return high * HEX_BASE + low;
+    return (high * HEX_BASE) + low;
 }
 
 bool isInvalidFileChar(wchar_t c)
@@ -116,7 +116,7 @@ bool isInvalidFileChar(wchar_t c)
 bool isReservedName(std::wstring_view name)
 {
     const std::wstring stem = toLower(name.substr(0, name.find(L'.')));
-    return std::find(RESERVED_NAMES.begin(), RESERVED_NAMES.end(), stem) != RESERVED_NAMES.end();
+    return std::ranges::find(RESERVED_NAMES, stem) != RESERVED_NAMES.end();
 }
 
 std::wstring_view valueUntilSemicolon(std::wstring_view text)
@@ -126,7 +126,7 @@ std::wstring_view valueUntilSemicolon(std::wstring_view text)
 
 std::wstring unquote(std::wstring_view value)
 {
-    const std::wstring trimmed = trim(value);
+    std::wstring trimmed = trim(value);
 
     if (trimmed.size() < 2 || trimmed.front() != L'"') {
         return trimmed;
@@ -135,7 +135,7 @@ std::wstring unquote(std::wstring_view value)
     std::wstring result;
 
     for (size_t i = 1; i < trimmed.size(); ++i) {
-        const wchar_t c = trimmed[i];
+        const wchar_t c = trimmed.at(i);
 
         if (c == L'"') {
             return result;
@@ -145,7 +145,7 @@ std::wstring unquote(std::wstring_view value)
             ++i;
         }
 
-        result.push_back(trimmed[i]);
+        result.push_back(trimmed.at(i));
     }
 
     return result;
@@ -217,15 +217,14 @@ std::wstring trim(std::wstring_view text)
 std::wstring toLower(std::wstring_view text)
 {
     std::wstring result(text);
-    std::transform(result.begin(), result.end(), result.begin(),
-                   [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+    std::ranges::transform(result, result.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
 
     return result;
 }
 
 bool startsWith(std::wstring_view text, std::wstring_view prefix)
 {
-    return text.substr(0, prefix.size()) == prefix;
+    return text.starts_with(prefix);
 }
 
 std::optional<uint64_t> parseUnsigned(std::wstring_view text)
@@ -243,14 +242,14 @@ std::optional<uint64_t> parseUnsigned(std::wstring_view text)
             return std::nullopt;
         }
 
-        const uint64_t digit = static_cast<uint64_t>(c - L'0');
+        const auto digit = static_cast<uint64_t>(c - L'0');
 
         // A huge Content-Length must not wrap around into a small size.
         if (value > (UINT64_MAX - digit) / DECIMAL_BASE) {
             return std::nullopt;
         }
 
-        value = value * DECIMAL_BASE + digit;
+        value = (value * DECIMAL_BASE) + digit;
     }
 
     return value;
@@ -266,7 +265,7 @@ std::wstring percentDecode(std::wstring_view text)
         const int value = percentEscapeAt(bytes, i);
 
         if (value == INVALID_HEX) {
-            decoded.push_back(bytes[i]);
+            decoded.push_back(bytes.at(i));
             continue;
         }
 
@@ -282,7 +281,7 @@ std::wstring sanitizeFileName(std::wstring_view name)
     std::wstring result(name);
     std::erase_if(result, isDirectionChar);
     result.resize(std::min(result.size(), MAX_FILE_NAME_LENGTH));
-    std::replace_if(result.begin(), result.end(), isInvalidFileChar, L'_');
+    std::ranges::replace_if(result, isInvalidFileChar, L'_');
 
     while (!result.empty() && (result.back() == L'.' || result.back() == L' ')) {
         result.pop_back();
@@ -420,7 +419,7 @@ std::wstring urlOrigin(std::wstring_view url)
     std::wstring_view hostAndPort = origin.substr(start);
     hostAndPort = hostAndPort.substr(hostAndPort.rfind(L'@') + 1);
 
-    std::wstring host = toLower(hostAndPort);
+    std::wstring const host = toLower(hostAndPort);
     const size_t closingBracket = host.rfind(L']');
     const size_t colon = host.rfind(L':');
     const bool hasPort = colon != std::wstring::npos && (closingBracket == std::wstring::npos || colon > closingBracket);
@@ -440,7 +439,7 @@ std::wstring urlOrigin(std::wstring_view url)
 
 std::wstring formatBytes(uint64_t bytes)
 {
-    double value = static_cast<double>(bytes);
+    auto value = static_cast<double>(bytes);
     size_t unit = 0;
 
     while (value >= BYTES_PER_UNIT && unit + 1 < BYTE_UNITS.size()) {
@@ -449,13 +448,13 @@ std::wstring formatBytes(uint64_t bytes)
     }
 
     if (unit == 0) {
-        return std::format(L"{} {}", bytes, BYTE_UNITS[unit]);
+        return std::format(L"{} {}", bytes, BYTE_UNITS.at(unit));
     }
 
     std::wstring number = std::format(L"{:.1f}", value);
-    std::replace(number.begin(), number.end(), L'.', tr("number.decimal").front());
+    std::ranges::replace(number, L'.', tr("number.decimal").front());
 
-    return number + L" " + std::wstring(BYTE_UNITS[unit]);
+    return number + L" " + std::wstring(BYTE_UNITS.at(unit));
 }
 
 std::wstring formatDuration(uint64_t seconds)

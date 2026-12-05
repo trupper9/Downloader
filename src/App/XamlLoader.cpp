@@ -20,7 +20,7 @@ std::string_view resourceBytes(int resourceId)
     const HRSRC info = FindResourceW(module, MAKEINTRESOURCEW(resourceId), RT_RCDATA);
 
     if (info == nullptr) {
-        throw std::runtime_error("XAML embutido não encontrado");
+        throw std::runtime_error("Built-in XAML not found");
     }
 
     const HGLOBAL data = LoadResource(module, info);

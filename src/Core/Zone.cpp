@@ -65,7 +65,7 @@ bool markFromInternet(const std::wstring& path, const std::wstring& url, const s
 
     const std::string content = zoneIdentifierFor(url, referrer);
     DWORD written = 0;
-    const bool ok = WriteFile(file, content.data(), static_cast<DWORD>(content.size()), &written, nullptr) &&
+    const bool ok = (WriteFile(file, content.data(), static_cast<DWORD>(content.size()), &written, nullptr) != 0) &&
                     written == content.size();
     CloseHandle(file);
 

@@ -45,6 +45,7 @@
     <ClCompile Include="Localization.cpp" />
     <ClCompile Include="Zone.cpp" />
     <ClCompile Include="ReleaseNotes.cpp" />
+    <ClCompile Include="Environment.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Text.h" />
@@ -65,6 +66,7 @@
     <ClInclude Include="Localization.h" />
     <ClInclude Include="Zone.h" />
     <ClInclude Include="ReleaseNotes.h" />
+    <ClInclude Include="Environment.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

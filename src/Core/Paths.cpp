@@ -1,5 +1,6 @@
 #include "Paths.h"
 
+#include "Environment.h"
 #include "PartFile.h"
 
 #include <windows.h>
@@ -13,11 +14,11 @@ namespace dl {
 
 namespace {
 
-constexpr wchar_t DATA_FOLDER[] = L"Downloader";
-constexpr wchar_t SETTINGS_FILE[] = L"settings.txt";
-constexpr wchar_t LIST_FILE[] = L"downloads.txt";
-constexpr wchar_t DATA_DIRECTORY_VARIABLE[] = L"DOWNLOADER_DATA_DIR";
-constexpr wchar_t TEST_DOWNLOADS_FOLDER[] = L"Downloads";
+constexpr std::wstring_view DATA_FOLDER = L"Downloader";
+constexpr std::wstring_view SETTINGS_FILE = L"settings.txt";
+constexpr std::wstring_view LIST_FILE = L"downloads.txt";
+constexpr std::wstring_view DATA_DIRECTORY_VARIABLE = L"DOWNLOADER_DATA_DIR";
+constexpr std::wstring_view TEST_DOWNLOADS_FOLDER = L"Downloads";
 
 std::wstring knownFolder(const KNOWNFOLDERID& folder)
 {
@@ -38,14 +39,7 @@ std::wstring knownFolder(const KNOWNFOLDERID& folder)
 // in that folder, without touching the data or the Downloads folder of whoever runs it.
 std::wstring testDataDirectory()
 {
-    wchar_t custom[MAX_PATH] = {};
-    const DWORD length = GetEnvironmentVariableW(DATA_DIRECTORY_VARIABLE, custom, MAX_PATH);
-
-    if (length == 0 || length >= MAX_PATH) {
-        return {};
-    }
-
-    return std::wstring(custom, length);
+    return environmentValue(std::wstring(DATA_DIRECTORY_VARIABLE));
 }
 
 }  // namespace
@@ -55,7 +49,7 @@ std::wstring defaultDownloadsDirectory()
     const std::wstring test = testDataDirectory();
 
     if (!test.empty()) {
-        return joinPath(test, TEST_DOWNLOADS_FOLDER);
+        return joinPath(test, std::wstring(TEST_DOWNLOADS_FOLDER));
     }
 
     return knownFolder(FOLDERID_Downloads);
@@ -63,23 +57,23 @@ std::wstring defaultDownloadsDirectory()
 
 std::wstring defaultDataDirectory()
 {
-    const std::wstring test = testDataDirectory();
+    std::wstring test = testDataDirectory();
 
     if (!test.empty()) {
         return test;
     }
 
-    return joinPath(knownFolder(FOLDERID_LocalAppData), DATA_FOLDER);
+    return joinPath(knownFolder(FOLDERID_LocalAppData), std::wstring(DATA_FOLDER));
 }
 
 std::wstring settingsFilePath()
 {
-    return joinPath(defaultDataDirectory(), SETTINGS_FILE);
+    return joinPath(defaultDataDirectory(), std::wstring(SETTINGS_FILE));
 }
 
 std::wstring downloadListPath()
 {
-    return joinPath(defaultDataDirectory(), LIST_FILE);
+    return joinPath(defaultDataDirectory(), std::wstring(LIST_FILE));
 }
 
 }  // namespace dl
