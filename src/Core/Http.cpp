@@ -56,7 +56,7 @@ std::optional<UrlParts> crackUrl(const std::wstring& url)
         return std::nullopt;
     }
 
-    // Só web: nada de file://, ftp:// e afins, nem vindos de um redirecionamento.
+    // Web only: no file://, ftp:// and the like, not even from a redirect.
     if (components.nScheme != INTERNET_SCHEME_HTTP && components.nScheme != INTERNET_SCHEME_HTTPS) {
         return std::nullopt;
     }
@@ -139,7 +139,7 @@ HINTERNET openSession(const std::wstring& userAgent, const ProxyConfig& proxy)
     return WinHttpOpen(userAgent.c_str(), WINHTTP_ACCESS_TYPE_NAMED_PROXY, proxy.server.c_str(), L"<local>", 0);
 }
 
-// Do esquema mais forte para o mais fraco: o primeiro que o servidor aceitar é usado.
+// From the strongest scheme to the weakest: the first one the server accepts is used.
 constexpr std::array<DWORD, 4> AUTH_PREFERENCE = {
     WINHTTP_AUTH_SCHEME_NEGOTIATE, WINHTTP_AUTH_SCHEME_NTLM, WINHTTP_AUTH_SCHEME_DIGEST, WINHTTP_AUTH_SCHEME_BASIC};
 
@@ -191,7 +191,7 @@ HttpSession::HttpSession(const std::wstring& userAgent, const ProxyConfig& proxy
     WinHttpSetOption(m_session, WINHTTP_OPTION_MAX_CONNS_PER_SERVER, &maxConnections, sizeof(maxConnections));
     WinHttpSetOption(m_session, WINHTTP_OPTION_MAX_CONNS_PER_1_0_SERVER, &maxConnections, sizeof(maxConnections));
 
-    // TLS 1.2 ou mais novo; o Windows antigo sem TLS 1.3 fica só com o 1.2.
+    // TLS 1.2 or newer; old Windows without TLS 1.3 stays on 1.2.
     DWORD protocols = MODERN_TLS;
 
     if (!WinHttpSetOption(m_session, WINHTTP_OPTION_SECURE_PROTOCOLS, &protocols, sizeof(protocols))) {
@@ -271,7 +271,7 @@ bool HttpRequest::followRedirect(const std::wstring& next)
         return false;
     }
 
-    // Cookies do navegador e senhas valem só para o site que os recebeu.
+    // Browser cookies and passwords are only for the site that received them.
     const std::wstring previous = m_url;
     m_spec.url = next;
     keepOnlyForOrigin(m_spec, previous);
@@ -359,7 +359,7 @@ bool HttpRequest::sendOnce(HINTERNET request)
     return true;
 }
 
-// O servidor pediu login (401): escolhe o esquema mais forte que ele aceita e entrega usuário/senha.
+// The server asked for a login (401): pick the strongest scheme it accepts and send user/password.
 bool HttpRequest::answerAuthentication(HINTERNET request)
 {
     DWORD supported = 0;
@@ -377,7 +377,7 @@ bool HttpRequest::answerAuthentication(HINTERNET request)
         return false;
     }
 
-    // Basic manda a senha legível: só por HTTPS.
+    // Basic sends the password in clear text: HTTPS only.
     const std::optional<UrlParts> parts = crackUrl(m_url);
     const bool secure = parts && parts->secure;
 

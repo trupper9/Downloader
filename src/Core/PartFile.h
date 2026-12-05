@@ -10,9 +10,9 @@
 
 namespace dl {
 
-// Arquivo parcial (.dlpart) com escrita posicional segura entre threads.
-// Fica esparso para que escrever no meio de um arquivo grande não obrigue o NTFS
-// a preencher com zeros tudo o que vem antes (isso trava o disco em arquivos de GBs).
+// Partial file (.dlpart) with positional writes that are safe across threads.
+// It is sparse so writing in the middle of a big file does not make NTFS
+// fill everything before it with zeros (that stalls the disk on files of many GB).
 class PartFile {
 public:
     PartFile() = default;
@@ -20,7 +20,7 @@ public:
     PartFile(const PartFile&) = delete;
     PartFile& operator=(const PartFile&) = delete;
 
-    bool create(const std::wstring& path, uint64_t size);  // apaga o conteúdo anterior
+    bool create(const std::wstring& path, uint64_t size);  // erases the previous content
     bool openExisting(const std::wstring& path);
     bool writeAt(uint64_t offset, const uint8_t* data, uint64_t length);
     bool flush();
@@ -31,19 +31,19 @@ public:
 
 private:
     bool open(const std::wstring& path, DWORD disposition);
-    bool fail(std::string_view stepKey);  // chave do passo em Localization
+    bool fail(std::string_view stepKey);  // key of the step in Localization
 
     HANDLE m_file = INVALID_HANDLE_VALUE;
-    mutable std::mutex m_errorMutex;  // várias conexões gravam ao mesmo tempo
+    mutable std::mutex m_errorMutex;  // several connections write at the same time
     std::wstring m_lastError;
 };
 
-// Espaço livre no volume de `directory`, ou 0 se não der para consultar.
+// Free space on the volume of `directory`, or 0 if it cannot be read.
 uint64_t freeDiskSpace(const std::wstring& directory);
 bool fileExists(const std::wstring& path);
 std::wstring joinPath(const std::wstring& directory, const std::wstring& fileName);
 
-// "nome.ext" -> "nome (1).ext", "nome (2).ext"... até achar um nome que `isTaken` recuse.
+// "name.ext" -> "name (1).ext", "name (2).ext"... until a name that `isTaken` rejects.
 template <typename Predicate>
 std::wstring uniqueFileName(const std::wstring& fileName, Predicate isTaken);
 

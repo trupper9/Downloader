@@ -12,7 +12,7 @@ namespace dl {
 constexpr uint64_t UNKNOWN_END = std::numeric_limits<uint64_t>::max();
 constexpr int NO_OWNER = -1;
 
-// Faixa [start, end) do arquivo; `position` é o próximo byte a gravar.
+// Range [start, end) of the file; `position` is the next byte to write.
 struct Segment {
     uint64_t start = 0;
     uint64_t position = 0;
@@ -20,38 +20,38 @@ struct Segment {
     int owner = NO_OWNER;
 };
 
-// Pedaço que o dono de um segmento pode gravar agora.
+// The piece the owner of a segment may write now.
 struct Slice {
     uint64_t offset = 0;
     uint64_t length = 0;
 };
 
-// Divisão dinâmica de segmentos. Uma conexão livre pega primeiro um segmento sem dono;
-// se não houver, corta ao meio o segmento com mais bytes faltando e assume a metade de cima.
-// Só o dono avança `position`; quem divide só encolhe o `end` do segmento alheio.
+// Dynamic segment split. A free connection first takes a segment with no owner;
+// if there is none, it cuts the segment with the most bytes left in half and takes the upper half.
+// Only the owner moves `position`; whoever splits only shrinks the `end` of the other segment.
 class SegmentMap {
 public:
-    void reset(uint64_t totalSize);  // UNKNOWN_END quando o servidor não informa o tamanho
+    void reset(uint64_t totalSize);  // UNKNOWN_END when the server does not give the size
     void restore(const std::vector<Segment>& pending);
 
     std::optional<size_t> acquire(int worker, uint64_t minSegment, bool allowSplit);
     void release(size_t index);
-    void rewind(size_t index);  // volta ao início (servidor sem Range)
+    void rewind(size_t index);  // back to the start (server without Range)
 
     Slice nextSlice(size_t index, uint64_t available) const;
-    bool advance(size_t index, uint64_t bytes);  // true quando o segmento terminou
-    void closeAt(size_t index, uint64_t end);    // fim descoberto ao chegar no EOF
+    bool advance(size_t index, uint64_t bytes);  // true when the segment is done
+    void closeAt(size_t index, uint64_t end);    // end found when reaching EOF
     uint64_t position(size_t index) const;
     uint64_t end(size_t index) const;
 
     uint64_t remaining() const;
     bool complete() const;
-    std::vector<Segment> pending() const;  // segmentos ainda não terminados
+    std::vector<Segment> pending() const;  // segments not finished yet
 
 private:
     std::optional<size_t> findIdle() const;
     std::optional<size_t> findLargestOwned() const;
-    // Segmento não terminado com mais bytes faltando entre os aceitos por `accepts`.
+    // Unfinished segment with the most bytes left among the ones `accepts` takes.
     template <typename Predicate>
     std::optional<size_t> findLargest(Predicate accepts) const;
 

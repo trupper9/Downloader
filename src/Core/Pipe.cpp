@@ -20,7 +20,7 @@ constexpr DWORD MAX_MESSAGE_BYTES = 1024 * 1024;
 constexpr DWORD MAX_USER_NAME = 256;
 constexpr DWORD PIPE_MODE = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
 
-// O servidor não pode se passar pelo cliente (impersonation): só descobre quem ele é.
+// The server cannot act as the client (impersonation): it can only find out who it is.
 constexpr DWORD CLIENT_FLAGS = SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION;
 
 std::wstring currentUserName()
@@ -35,7 +35,7 @@ std::wstring currentUserName()
     return name;
 }
 
-// SID ("S-1-5-21-...") do dono do token, ou vazio se não der para ler.
+// SID ("S-1-5-21-...") of the token owner, or empty if it cannot be read.
 std::wstring tokenUserSid(HANDLE token)
 {
     DWORD size = 0;
@@ -84,8 +84,8 @@ std::wstring currentUserSid()
     return processUserSid(GetCurrentProcess());
 }
 
-// Quem atende o pipe precisa ser do mesmo usuário: outro usuário da máquina poderia criar um
-// pipe com o nome do nosso antes do app abrir e receber os pedidos (com os cookies do navegador).
+// The pipe server must be the same user: another user of the machine could create a
+// pipe with our name before the app opens and receive the requests (with the browser cookies).
 bool serverIsCurrentUser(HANDLE pipe)
 {
     ULONG serverProcessId = 0;
@@ -106,7 +106,7 @@ bool serverIsCurrentUser(HANDLE pipe)
     return !serverSid.empty() && serverSid == currentUserSid();
 }
 
-// DACL só com o usuário atual e o SYSTEM: outros usuários nem conseguem abrir o pipe.
+// DACL with only the current user and SYSTEM: other users cannot even open the pipe.
 class OwnerOnlySecurity {
 public:
     OwnerOnlySecurity()
@@ -181,8 +181,8 @@ std::wstring appPipeName()
     ProcessIdToSessionId(GetCurrentProcessId(), &session);
     const std::wstring name = std::format(L"\\\\.\\pipe\\Downloader.{}.{}", currentUserName(), session);
 
-    // Com uma pasta de dados própria (testes), o canal também é próprio: um app de teste nunca
-    // entrega pedidos ao Downloader que o usuário está usando, nem recebe os dele.
+    // With its own data folder (tests), the channel is its own too: a test app never
+    // hands requests to the Downloader the user is using, nor receives its requests.
     wchar_t dataDirectory[MAX_PATH] = {};
     const DWORD length = GetEnvironmentVariableW(L"DOWNLOADER_DATA_DIR", dataDirectory, MAX_PATH);
 
@@ -240,7 +240,7 @@ void PipeServer::stop()
 
     m_stopping = true;
 
-    // Acorda o ConnectNamedPipe bloqueado com uma conexão vazia.
+    // Wakes the blocked ConnectNamedPipe with an empty connection.
     sendToApp({}, std::chrono::milliseconds(1000));
     m_thread.join();
 }
@@ -250,8 +250,8 @@ void PipeServer::serve()
     const std::wstring name = appPipeName();
     OwnerOnlySecurity security;
 
-    // A primeira instância falha se outro processo já tem esse nome: melhor não servir do que
-    // dividir o canal com quem chegou antes.
+    // The first instance fails if another process already has this name: better not to serve than
+    // to share the channel with whoever came first.
     HANDLE pipe = createInstance(name, security, FILE_FLAG_FIRST_PIPE_INSTANCE);
 
     while (!m_stopping && pipe != INVALID_HANDLE_VALUE) {
@@ -262,7 +262,7 @@ void PipeServer::serve()
             message = readAll(pipe);
         }
 
-        // A próxima instância nasce antes de esta fechar: o nome nunca fica livre para outro processo.
+        // The next instance is created before this one closes: the name is never free for another process.
         const HANDLE next = createInstance(name, security, 0);
         DisconnectNamedPipe(pipe);
         CloseHandle(pipe);

@@ -16,7 +16,7 @@ constexpr std::wstring_view SCHEME_SEPARATOR = L"://";
 constexpr std::wstring_view AUTHORITY_END = L"/?#";
 constexpr std::string_view INTERNET_ZONE = "[ZoneTransfer]\r\nZoneId=3\r\n";
 
-// "https://user:senha@host/x" -> "https://host/x": a marca não pode guardar senhas.
+// "https://user:password@host/x" -> "https://host/x": the mark must not keep passwords.
 std::wstring withoutCredentials(const std::wstring& url)
 {
     const size_t start = url.find(SCHEME_SEPARATOR);

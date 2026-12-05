@@ -22,7 +22,7 @@ constexpr wchar_t WILDCARD = L'*';
 constexpr std::wstring_view TRUE_TEXT = L"1";
 constexpr std::wstring_view SCHEME_SEPARATOR = L"://";
 
-// Padrões de fábrica.
+// Factory defaults.
 constexpr std::wstring_view DEFAULT_CAPTURE_TYPES =
     L"3GP 7Z AAC ACE AIF APK ARJ ASF AVI BIN BZ2 EXE GZ GZIP IMG ISO LZH M4A M4V MKV MOV MP3 MP4 MPA MPE MPEG "
     L"MPG MSI MSU OGG OGV PDF PLJ PPS PPT QT R0* R1* RA RAR RM RMVB SEA SIT SITX TAR TIF TIFF WAV WMA WMV Z ZIP";
@@ -30,7 +30,7 @@ constexpr std::wstring_view DEFAULT_IGNORED_SITES =
     L"*.update.microsoft.com download.windowsupdate.com *.download.windowsupdate.com siteseal.thawte.com "
     L"ecom.cimetz.com *.voice2page.com play-utx.playmycnvs.com";
 
-// Nome e pasta saem no idioma do app na primeira vez que as configurações são criadas.
+// Name and folder come in the app language the first time the settings are created.
 struct DefaultCategory {
     std::string_view nameKey;
     std::wstring_view extensions;
@@ -215,7 +215,7 @@ std::wstring joinFields(const std::vector<std::wstring>& parts)
     return text;
 }
 
-// Listas repetidas: categoria, servidor e login são uma linha cada, com campos separados por '|'.
+// Repeated lists: category, server and login are one line each, with fields split by '|'.
 void readCategory(Settings& settings, const std::wstring& value)
 {
     const std::vector<std::wstring> parts = splitFields(value);
@@ -364,7 +364,7 @@ Settings loadSettings(const std::wstring& path)
             continue;
         }
 
-        // A primeira linha de uma lista substitui os padrões.
+        // The first line of a list replaces the defaults.
         if (std::find(clearedLists.begin(), clearedLists.end(), list->key) == clearedLists.end()) {
             list->clear(settings);
             clearedLists.push_back(list->key);

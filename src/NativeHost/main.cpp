@@ -1,7 +1,7 @@
-// DownloaderHost.exe — host de "native messaging" da extensão do navegador.
-// O navegador abre este programa, manda UMA mensagem JSON (4 bytes de tamanho + JSON em UTF-8)
-// pelo stdin e espera a resposta no mesmo formato pelo stdout. A mensagem é repassada ao app
-// pelo named pipe; se o app estiver fechado, ele é aberto antes.
+// DownloaderHost.exe - the "native messaging" host of the browser extension.
+// The browser opens this program, sends ONE JSON message (4 bytes of length + JSON in UTF-8)
+// on stdin and waits for the answer in the same format on stdout. The message is passed to the app
+// through the named pipe; if the app is closed, it is opened first.
 
 #include "Paths.h"
 #include "Pipe.h"
@@ -30,9 +30,9 @@ constexpr std::chrono::seconds APP_START_TIMEOUT{15};
 constexpr std::string_view PING_ACTION = "ping";
 constexpr std::string_view CONFIG_ACTION = "config";
 constexpr std::wstring_view APP_EXECUTABLE = L"Downloader.exe";
-// Aberto pelo navegador, o app começa escondido na bandeja.
+// Opened by the browser, the app starts hidden in the tray.
 constexpr wchar_t APP_ARGUMENTS[] = L"--tray";
-// ShellExecute devolve um valor maior que 32 quando consegue abrir o programa.
+// ShellExecute returns a value above 32 when it opens the program.
 constexpr INT_PTR SHELL_EXECUTE_OK_ABOVE = 32;
 
 bool readExact(HANDLE input, void* buffer, uint32_t size)
@@ -120,8 +120,8 @@ bool deliver(const std::string& message)
     return false;
 }
 
-// Valor de um campo string de primeiro nível ("chave": "valor"), aceitando espaços.
-// Basta para o "action"; o JSON completo é interpretado pelo app.
+// Value of a top-level string field ("key": "value"), allowing spaces.
+// Enough for "action"; the app reads the full JSON.
 std::string stringField(const std::string& json, std::string_view key)
 {
     const std::string quotedKey = "\"" + std::string(key) + "\"";
@@ -157,9 +157,9 @@ std::string jsonString(const std::wstring& text)
     return "\"" + dl::jsonEscaped(text) + "\"";
 }
 
-// O navegador passa a origem de quem chamou como argumento. allowed_origins já barra as outras
-// extensões; conferir aqui de novo protege contra um registro adulterado ou outro programa
-// abrindo o host direto.
+// The browser passes the caller origin as an argument. allowed_origins already blocks other
+// extensions; checking it again here protects against a tampered registration or another program
+// opening the host directly.
 bool calledByOurExtension()
 {
     int count = 0;
@@ -199,7 +199,7 @@ std::string jsonList(const std::vector<std::wstring>& items)
     return json + "]";
 }
 
-// O que a extensão precisa das Opções para decidir sozinha o que capturar.
+// What the extension needs from the Options to decide by itself what to capture.
 std::string configReply()
 {
     const dl::Settings settings = dl::loadSettings(dl::settingsFilePath());

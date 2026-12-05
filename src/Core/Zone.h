@@ -6,16 +6,16 @@
 
 namespace dl {
 
-// Texto do Zone.Identifier ("marca da web", zona Internet) de um arquivo baixado de `url`.
-// Sem usuário/senha das URLs e sem caracteres de controle.
+// Zone.Identifier text ("mark of the web", Internet zone) of a file downloaded from `url`.
+// Without the user/password of the URLs and without control characters.
 std::string zoneIdentifierFor(const std::wstring& url, const std::wstring& referrer);
 
-// Grava a marca no arquivo (fluxo NTFS :Zone.Identifier), como os navegadores fazem: ao abrir um
-// executável baixado, o Windows e o SmartScreen avisam que ele veio da internet.
-// Em disco sem NTFS (FAT, rede) não há onde gravar e retorna false.
+// Writes the mark on the file (NTFS stream :Zone.Identifier), as browsers do: when a
+// downloaded program is opened, Windows and SmartScreen warn that it came from the internet.
+// On a drive without NTFS (FAT, network) there is nowhere to write it and it returns false.
 bool markFromInternet(const std::wstring& path, const std::wstring& url, const std::wstring& referrer);
 
-// Valor do cabeçalho Referer guardado em "Nome: valor", ou vazio.
+// Value of the Referer header kept as "Name: value", or empty.
 std::wstring referrerOf(const std::vector<std::wstring>& headers);
 
 }  // namespace dl

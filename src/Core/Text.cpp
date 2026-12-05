@@ -35,8 +35,8 @@ constexpr std::wstring_view QUERY_START = L"?#";
 constexpr std::wstring_view HTTP_DEFAULT_PORT = L"80";
 constexpr std::wstring_view HTTPS_DEFAULT_PORT = L"443";
 
-// Caracteres invisíveis que invertem ou escondem a ordem do texto: "foto‮gpj.exe" aparece como
-// "fotoexe.jpg". Num nome de arquivo baixado eles só servem para enganar.
+// Invisible characters that flip or hide the text order: "foto‮gpj.exe" shows as
+// "fotoexe.jpg". In a downloaded file name they only serve to trick.
 constexpr std::array<wchar_t, 11> DIRECTION_CHARS = {0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D,
                                                      0x202E, 0x2066, 0x2067, 0x2068, 0x2069};
 
@@ -50,7 +50,7 @@ bool isControlChar(wchar_t c)
     return c < FIRST_PRINTABLE || c == DELETE_CHAR;
 }
 
-// Posição logo depois de "esquema://", ou npos se a URL não tem esquema.
+// Position right after "scheme://", or npos if the URL has no scheme.
 size_t authorityStart(std::wstring_view url)
 {
     const size_t separator = url.find(SCHEME_SEPARATOR);
@@ -91,7 +91,7 @@ int hexValue(char c)
     return INVALID_HEX;
 }
 
-// Valor do byte de um "%XX" que começa em `index`, ou INVALID_HEX se não for um escape.
+// Byte value of a "%XX" starting at `index`, or INVALID_HEX if it is not an escape.
 int percentEscapeAt(const std::string& bytes, size_t index)
 {
     if (bytes[index] != '%' || index + HEX_DIGITS_AFTER_PERCENT >= bytes.size()) {
@@ -153,7 +153,7 @@ std::wstring unquote(std::wstring_view value)
 
 std::wstring decodeExtendedValue(std::wstring_view value)
 {
-    // Formato RFC 5987: charset'idioma'valor-codificado
+    // RFC 5987 format: charset'language'encoded-value
     const std::wstring trimmed = trim(value);
     const size_t firstQuote = trimmed.find(L'\'');
 
@@ -245,7 +245,7 @@ std::optional<uint64_t> parseUnsigned(std::wstring_view text)
 
         const uint64_t digit = static_cast<uint64_t>(c - L'0');
 
-        // Um Content-Length gigante não pode dar a volta e virar um tamanho pequeno.
+        // A huge Content-Length must not wrap around into a small size.
         if (value > (UINT64_MAX - digit) / DECIMAL_BASE) {
             return std::nullopt;
         }
@@ -382,7 +382,7 @@ std::wstring resolveUrl(std::wstring_view base, std::wstring_view reference)
         return std::wstring(reference);
     }
 
-    // "//host/x" herda só o esquema.
+    // "//host/x" takes only the scheme.
     if (reference.starts_with(L"//")) {
         return std::wstring(base.substr(0, base.find(L':') + 1)) + std::wstring(reference);
     }
@@ -397,7 +397,7 @@ std::wstring resolveUrl(std::wstring_view base, std::wstring_view reference)
         return std::wstring(withoutQuery) + std::wstring(reference);
     }
 
-    // Relativo ao "diretório" da URL atual.
+    // Relative to the "folder" of the current URL.
     const size_t lastSlash = withoutQuery.rfind(L'/');
 
     if (lastSlash == std::wstring_view::npos || lastSlash < origin.size()) {

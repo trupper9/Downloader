@@ -18,20 +18,20 @@
 
 namespace dl {
 
-// Nome interno da categoria padrão (gravado na lista); na tela aparece traduzido.
+// Internal name of the default category (saved in the list); the screen shows it translated.
 constexpr std::wstring_view GENERAL_CATEGORY = L"Geral";
 
-// Nome de categoria para mostrar: a padrão sai no idioma do app, as outras como o usuário escreveu.
+// Category name to show: the default one in the app language, the others as the user wrote them.
 std::wstring categoryLabel(const std::wstring& category);
 
 struct NewDownload {
     std::wstring url;
-    std::wstring directory;  // vazio = pasta da categoria
-    std::wstring fileName;   // vazio = nome sugerido pelo servidor
-    std::wstring category;   // vazio = descobrir pela extensão
+    std::wstring directory;  // empty = the category folder
+    std::wstring fileName;   // empty = the name the server suggests
+    std::wstring category;   // empty = find out from the extension
     std::vector<std::wstring> headers;
-    bool fromBrowser = false;  // pedidos do navegador já trazem o User-Agent dele
-    bool overwrite = false;    // substituir o arquivo existente ao concluir
+    bool fromBrowser = false;  // browser requests already bring its User-Agent
+    bool overwrite = false;    // replace the existing file when done
     bool startNow = true;
 };
 
@@ -41,8 +41,8 @@ struct DownloadEntry {
     DownloadProgress progress;
 };
 
-// Fila de downloads: no máximo `maxConcurrent` rodando, o resto espera na ordem em que entrou.
-// A lista e as configurações ficam gravadas em `dataDirectory` e voltam ao abrir o app.
+// Download queue: at most `maxConcurrent` running, the rest waits in the order it came in.
+// The list and the settings are saved in `dataDirectory` and come back when the app opens.
 class DownloadManager {
 public:
     using Listener = std::function<void(uint64_t id, const DownloadProgress& progress)>;
@@ -56,7 +56,7 @@ public:
     uint64_t add(const NewDownload& download);
     void pause(uint64_t id);
     void resume(uint64_t id);
-    void setSpeedLimit(uint64_t id, uint64_t bytesPerSecond);  // 0 = sem limite próprio
+    void setSpeedLimit(uint64_t id, uint64_t bytesPerSecond);  // 0 = no limit of its own
     void remove(uint64_t id, bool deleteFiles);
     void pauseAll();
     void resumeAll();
@@ -69,7 +69,7 @@ public:
     void applySettings(const Settings& settings);
     std::optional<RateLimiter::Clock::time_point> quotaBlockedUntil() const;
 
-    // Categoria que um arquivo novo receberia ("Geral" se nenhuma casar com a extensão).
+    // Category a new file would get ("General" if none matches the extension).
     std::wstring categoryOf(const std::wstring& fileName) const;
 
 private:
@@ -97,7 +97,7 @@ private:
     const Listener m_listener;
     RateLimiter m_limiter;
 
-    mutable std::mutex m_mutex;  // protege m_items, m_settings, m_session e m_nextId
+    mutable std::mutex m_mutex;  // guards m_items, m_settings, m_session and m_nextId
     std::vector<Item> m_items;
     Settings m_settings;
     std::shared_ptr<const HttpSession> m_session;

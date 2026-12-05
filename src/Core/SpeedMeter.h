@@ -7,7 +7,7 @@
 
 namespace dl {
 
-// Velocidade média numa janela deslizante curta: reage rápido sem ficar pulando a cada amostra.
+// Average speed over a short sliding window: reacts fast without jumping on every sample.
 class SpeedMeter {
 public:
     using Clock = std::chrono::steady_clock;

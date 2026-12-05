@@ -9,11 +9,11 @@
 
 namespace dl {
 
-// Canal local por usuário e sessão do Windows. É assim que uma segunda instância do app
-// e o host da extensão do navegador entregam pedidos ao app que já está aberto.
+// Local channel per user and Windows session. This is how a second instance of the app
+// and the browser extension host hand requests to the app that is already open.
 std::wstring appPipeName();
 
-// Envia uma mensagem (UTF-8) ao app aberto. Retorna false se não há app escutando.
+// Sends a message (UTF-8) to the open app. Returns false if no app is listening.
 bool sendToApp(const std::string& message, std::chrono::milliseconds timeout);
 
 class PipeServer {

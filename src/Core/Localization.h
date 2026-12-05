@@ -8,32 +8,32 @@
 
 namespace dl {
 
-// Idioma usado quando o do Windows não tem tradução, e base de toda tradução: uma chave que
-// falta num idioma aparece em inglês.
+// Language used when the Windows one has no translation, and the base of every translation: a key
+// missing in a language shows in English.
 constexpr std::wstring_view DEFAULT_LANGUAGE = L"en-US";
 
 struct LanguageInfo {
     std::wstring tag;   // "pt-BR"
-    std::wstring name;  // "Português (Brasil)", no próprio idioma
+    std::wstring name;  // "Português (Brasil)", in the language itself
 };
 
-// Idiomas embutidos no executável: recursos do tipo LANG listados em src/Lang/Languages.rc.
+// Languages built into the executable: LANG resources listed in src/Lang/Languages.rc.
 std::vector<LanguageInfo> availableLanguages();
 
-// O primeiro idioma de interface do Windows que tem tradução (pt-PT usa o pt-BR, es-MX usa o es).
-// Sem nenhum, inglês.
+// The first Windows display language that has a translation (pt-PT uses pt-BR, es-MX uses es).
+// With none, English.
 std::wstring systemLanguage();
 
-// Troca o idioma dos textos; vazio (ou um idioma que não existe) segue o do Windows.
-// Chame antes de abrir janelas: as telas já montadas não mudam.
+// Changes the text language; empty (or a language that does not exist) follows Windows.
+// Call it before opening windows: screens already built do not change.
 void useLanguage(const std::wstring& tag);
 std::wstring currentLanguage();
 
-// Texto da chave no idioma atual (a própria chave se nenhum idioma a tiver).
+// Text of the key in the current language (the key itself if no language has it).
 std::wstring tr(std::string_view key);
 
-// Texto com campos {} preenchidos por std::format. Uma tradução com campos errados mostra o
-// texto cru em vez de derrubar o app.
+// Text with {} fields filled by std::format. A translation with wrong fields shows the
+// raw text instead of crashing the app.
 template <typename... Args>
 std::wstring trf(std::string_view key, const Args&... args)
 {

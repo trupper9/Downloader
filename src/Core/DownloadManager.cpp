@@ -25,7 +25,7 @@ constexpr std::wstring_view ITEM_KEY = L"item";
 constexpr std::wstring_view USER_AGENT_HEADER = L"user-agent:";
 constexpr std::wstring_view SECRET_HEADER_KEY = L"header-secret";
 
-// Cookie e Authorization abrem a conta do usuário no site: em disco, só criptografados (DPAPI).
+// Cookie and Authorization open the user's account on the site: on disk, only encrypted (DPAPI).
 constexpr std::array<std::wstring_view, 2> SECRET_HEADERS = {L"cookie:", L"authorization:"};
 
 bool isSecretHeader(const std::wstring& header)
@@ -47,7 +47,7 @@ void addSecretHeader(DownloadRequest& request, const std::wstring& stored)
 
 constexpr int MIN_RETRY_SECONDS = 1;
 
-// Item como está gravado em downloads.txt.
+// An item as saved in downloads.txt.
 struct SavedItem {
     uint64_t id = 0;
     DownloadRequest request;
@@ -157,7 +157,7 @@ void restoreItem(Download& download, const SavedItem& saved)
 
     download.restoreSavedProgress();
 
-    // Quem estava na fila ou baixando volta para a fila (status inicial); o resto fica como estava.
+    // Queued or downloading items go back to the queue (first status); the rest stays as it was.
     if (saved.status == DownloadStatus::Paused || saved.status == DownloadStatus::Failed) {
         download.restoreIdleStatus(saved.status, saved.error);
     }
@@ -222,8 +222,8 @@ DownloadManager::DownloadManager(std::wstring dataDirectory, Listener listener)
 
 DownloadManager::~DownloadManager()
 {
-    // A lista é gravada antes de parar, para que os downloads ativos voltem para a fila
-    // na próxima abertura em vez de ficarem como "pausados".
+    // The list is saved before stopping, so active downloads go back to the queue
+    // the next time the app opens instead of showing as "paused".
     saveList();
     m_shuttingDown = true;
 
@@ -471,7 +471,7 @@ std::shared_ptr<Download> DownloadManager::createDownload(uint64_t id, const Dow
                                       [this, id](const DownloadProgress& progress) { onProgress(id, progress); });
 }
 
-// Lido a cada início: mudanças nas configurações valem para downloads retomados também.
+// Read on every start: settings changes apply to resumed downloads too.
 DownloadTuning DownloadManager::tuningFor(const DownloadRequest& request) const
 {
     const std::lock_guard lock(m_mutex);
@@ -490,7 +490,7 @@ DownloadTuning DownloadManager::tuningFor(const DownloadRequest& request) const
     return tuning;
 }
 
-// Downloads em andamento continuam com a sessão antiga (shared_ptr); os próximos usam a nova.
+// Running downloads keep the old session (shared_ptr); the next ones use the new one.
 void DownloadManager::rebuildSession()
 {
     const Settings current = settings();
@@ -571,9 +571,9 @@ void DownloadManager::onProgress(uint64_t id, const DownloadProgress& progress)
     }
 }
 
-// Quem chega enquanto outra thread agenda só deixa o pedido marcado; a dona do mutex
-// repete a rodada. Assim ninguém espera por ninguém (start() pode precisar dar join numa
-// thread que está justamente avisando que terminou).
+// A thread that arrives while another one schedules only marks the request; the mutex owner
+// runs the round again. This way nobody waits for anybody (start() may need to join a
+// thread that is just reporting that it ended).
 void DownloadManager::schedule()
 {
     m_scheduleRequested = true;

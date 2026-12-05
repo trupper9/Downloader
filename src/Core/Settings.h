@@ -12,66 +12,66 @@ constexpr int DEFAULT_MAX_CONCURRENT = 3;
 constexpr int MIN_CONCURRENT = 1;
 constexpr int MAX_CONCURRENT = 16;
 constexpr int SETTINGS_DEFAULT_CONNECTIONS = 8;
-constexpr int DEFAULT_RETRY_ATTEMPTS = 10;  // 0 = tentar para sempre
+constexpr int DEFAULT_RETRY_ATTEMPTS = 10;  // 0 = try forever
 constexpr int DEFAULT_RETRY_SECONDS = 5;
 constexpr uint64_t DEFAULT_QUOTA_MEGABYTES = 200;
 constexpr int DEFAULT_QUOTA_HOURS = 5;
 constexpr int DEFAULT_PROXY_PORT = 8080;
 
-// Teclas que, seguradas ao clicar num link, mudam a captura do navegador (bits combináveis).
+// Keys that, held while clicking a link, change the browser capture (bits that combine).
 constexpr int KEY_NONE = 0;
 constexpr int KEY_ALT = 1;
 constexpr int KEY_CTRL = 2;
 constexpr int KEY_SHIFT = 4;
 
-constexpr int DEFAULT_BACKGROUND_OPACITY = 30;  // % do fundo sólido por cima do vidro
+constexpr int DEFAULT_BACKGROUND_OPACITY = 30;  // % of the solid background over the glass
 
-// Link que já está na lista: perguntar, numerar o novo arquivo,
-// sobrepor o arquivo existente, ou mostrar o existente (concluído) / retomá-lo.
+// A link already in the list: ask, number the new file,
+// overwrite the existing file, or show the existing one (finished) / resume it.
 enum class DuplicatePolicy { Ask, Rename, Overwrite, ShowExisting };
 enum class AppTheme { System, Light, Dark };
 enum class ProxyMode { System, None, Http, Socks };
 
 struct Category {
     std::wstring name;
-    std::vector<std::wstring> extensions;  // sem ponto, minúsculas: "zip", "rar"
+    std::vector<std::wstring> extensions;  // no dot, lower case: "zip", "rar"
     std::wstring directory;
 };
 
 struct ServerConnections {
-    std::wstring host;  // aceita curinga: *.exemplo.com
+    std::wstring host;  // accepts a wildcard: *.example.com
     int connections = 1;
 };
 
 struct SiteLogin {
-    std::wstring site;  // host ou host/caminho; aceita curinga
+    std::wstring site;  // host or host/path; accepts a wildcard
     std::wstring user;
-    std::wstring password;  // em memória em texto; no disco protegida pelo Windows (DPAPI)
+    std::wstring password;  // plain text in memory; protected by Windows (DPAPI) on disk
 };
 
 struct Settings {
-    // Geral
+    // General
     bool startWithWindows = false;
-    std::wstring language;     // "pt-BR", "es"...; vazio = o idioma do Windows
-    bool checkUpdates = true;  // procurar versões novas ao abrir e a cada poucas horas
+    std::wstring language;     // "pt-BR", "es"...; empty = the Windows language
+    bool checkUpdates = true;  // look for new versions at start and every few hours
     bool watchClipboard = false;
     int preventCaptureKeys = KEY_ALT;
     int forceCaptureKeys = KEY_ALT | KEY_SHIFT;
-    bool captureContextMenu = false;  // "Salvar como" do menu do botão direito do navegador
+    bool captureContextMenu = false;  // "Save as" from the browser right-click menu
 
-    // Tipos de arquivo
+    // File types
     std::vector<std::wstring> captureExtensions;
     std::vector<std::wstring> ignoredSites;
 
-    // Salvar
-    std::wstring defaultDirectory;  // categoria "Geral"
+    // Saving
+    std::wstring defaultDirectory;  // "General" category
     std::vector<Category> categories;
-    std::wstring tempDirectory;  // vazio = partes ficam ao lado do arquivo final
+    std::wstring tempDirectory;  // empty = parts stay next to the final file
     bool useServerTime = false;
 
     // Downloads
     bool showCompletedWindow = true;
-    bool showProgressWindow = true;  // abrir a janela de progresso ao iniciar um download
+    bool showProgressWindow = true;  // open the progress window when a download starts
     DuplicatePolicy duplicates = DuplicatePolicy::Ask;
     std::wstring manualUserAgent;
     int retryAttempts = DEFAULT_RETRY_ATTEMPTS;
@@ -79,25 +79,25 @@ struct Settings {
     int maxConcurrent = DEFAULT_MAX_CONCURRENT;
     uint64_t speedLimitBytes = 0;
 
-    // Conexão
+    // Connection
     int connectionsPerDownload = SETTINGS_DEFAULT_CONNECTIONS;
     std::vector<ServerConnections> serverConnections;
     bool quotaEnabled = false;
     uint64_t quotaMegabytes = DEFAULT_QUOTA_MEGABYTES;
     int quotaHours = DEFAULT_QUOTA_HOURS;
 
-    // Sons
+    // Sounds
     bool playSounds = true;
-    std::wstring completedSound;  // vazio = som padrão do Windows
+    std::wstring completedSound;  // empty = the default Windows sound
     std::wstring failedSound;
 
-    // Aparência (como no Windows Terminal: vidro acrílico + fundo com opacidade ajustável)
+    // Appearance (like Windows Terminal: acrylic glass + a background with adjustable opacity)
     AppTheme theme = AppTheme::System;
     bool acrylicEnabled = true;
     int backgroundOpacity = DEFAULT_BACKGROUND_OPACITY;
-    bool glassWhenInactive = true;  // manter o vidro com a janela fora de foco
+    bool glassWhenInactive = true;  // keep the glass when the window is not focused
 
-    // Rede e contas
+    // Network and accounts
     std::vector<SiteLogin> logins;
     ProxyMode proxyMode = ProxyMode::System;
     std::wstring proxyHost;
@@ -108,7 +108,7 @@ Settings defaultSettings();
 Settings loadSettings(const std::wstring& path);
 bool saveSettings(const std::wstring& path, const Settings& settings);
 
-// Regras derivadas das configurações.
+// Rules derived from the settings.
 std::wstring extensionOf(const std::wstring& fileName);  // "Video.MP4" -> "mp4"
 std::optional<Category> categoryFor(const Settings& settings, const std::wstring& fileName);
 std::optional<Category> categoryNamed(const Settings& settings, const std::wstring& name);
@@ -117,10 +117,10 @@ int connectionsFor(const Settings& settings, const std::wstring& url);
 std::optional<SiteLogin> loginFor(const Settings& settings, const std::wstring& url);
 bool isIgnoredSite(const Settings& settings, const std::wstring& url);
 bool isCapturedType(const Settings& settings, const std::wstring& fileName);
-bool hostMatches(const std::wstring& host, const std::wstring& pattern);  // "*.a.com" casa "x.a.com"
+bool hostMatches(const std::wstring& host, const std::wstring& pattern);  // "*.a.com" matches "x.a.com"
 std::wstring hostOf(const std::wstring& url);
 
-// Listas separadas por espaço: "ZIP RAR 7Z".
+// Lists split by spaces: "ZIP RAR 7Z".
 std::vector<std::wstring> splitWords(const std::wstring& text);
 std::wstring joinWords(const std::vector<std::wstring>& words);
 

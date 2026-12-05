@@ -7,7 +7,7 @@ namespace dl {
 
 namespace {
 
-// Folga que permite rajadas curtas sem dormir a cada bloco.
+// Slack that allows short bursts without sleeping on every block.
 constexpr std::chrono::milliseconds SPEED_BURST{250};
 constexpr std::chrono::milliseconds SLEEP_SLICE{50};
 
@@ -29,7 +29,7 @@ void RateLimiter::setQuota(uint64_t bytes, std::chrono::hours window)
         return;
     }
 
-    // A cota inteira pode ser usada de uma vez; depois ela volta aos poucos ao longo da janela.
+    // The whole quota can be used at once; then it comes back bit by bit over the window.
     m_quota = Bucket{static_cast<double>(bytes) / seconds, window, Clock::now() - window};
 }
 
@@ -74,9 +74,9 @@ std::optional<RateLimiter::Clock::time_point> RateLimiter::quotaBlockedUntil() c
     return m_quota.nextFree;
 }
 
-// Cada balde anda num relógio próprio: `nextFree` é quando a banda já reservada termina.
-// Ele pode ficar até `burst` no passado: essa é a folga acumulada para rajadas (na cota, a
-// janela inteira). Quem reserva espera até o novo `nextFree`.
+// Each bucket runs on its own clock: `nextFree` is when the bandwidth already reserved ends.
+// It can be up to `burst` in the past: that is the saved slack for bursts (for the quota, the
+// whole window). Whoever reserves waits until the new `nextFree`.
 RateLimiter::Clock::time_point RateLimiter::reserve(Bucket& bucket, uint64_t bytes, Clock::time_point now)
 {
     if (bucket.bytesPerSecond <= 0.0) {

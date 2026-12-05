@@ -13,7 +13,7 @@ namespace {
 constexpr uint32_t HTTP_CLIENT_ERROR_FIRST = 400;
 constexpr uint32_t HTTP_SERVER_ERROR_FIRST = 500;
 
-// "bytes 0-0/12345" -> 12345; "bytes */12345" também; "bytes 0-0/*" -> vazio.
+// "bytes 0-0/12345" -> 12345; "bytes */12345" too; "bytes 0-0/*" -> empty.
 std::optional<uint64_t> totalFromContentRange(const std::wstring& header)
 {
     const size_t slash = header.rfind(L'/');

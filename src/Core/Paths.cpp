@@ -34,8 +34,8 @@ std::wstring knownFolder(const KNOWNFOLDERID& folder)
     return result;
 }
 
-// DOWNLOADER_DATA_DIR isola o app para testes: lista, opções e os próprios downloads ficam
-// nessa pasta, sem tocar nos dados nem na pasta Downloads de quem roda.
+// DOWNLOADER_DATA_DIR isolates the app for tests: the list, options and downloads stay
+// in that folder, without touching the data or the Downloads folder of whoever runs it.
 std::wstring testDataDirectory()
 {
     wchar_t custom[MAX_PATH] = {};

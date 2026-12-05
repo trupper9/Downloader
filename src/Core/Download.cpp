@@ -32,8 +32,8 @@ constexpr std::wstring_view WEAK_ETAG_PREFIX = L"W/";
 
 struct StatusText {
     DownloadStatus status;
-    std::wstring_view key;      // gravado na lista de downloads
-    std::string_view labelKey;  // texto na interface (Localization)
+    std::wstring_view key;      // saved in the download list
+    std::string_view labelKey;  // text shown in the interface (Localization)
 };
 
 constexpr std::array<StatusText, 6> STATUS_TEXTS = {{
@@ -53,7 +53,7 @@ const StatusText& statusText(DownloadStatus status)
     return *found;
 }
 
-// Validador para If-Range: ETag forte; senão Last-Modified; senão nenhum.
+// Validator for If-Range: a strong ETag, then Last-Modified, then none.
 std::wstring ifRangeValidator(const std::wstring& etag, const std::wstring& lastModified)
 {
     if (!etag.empty() && !startsWith(etag, WEAK_ETAG_PREFIX)) {
@@ -63,7 +63,7 @@ std::wstring ifRangeValidator(const std::wstring& etag, const std::wstring& last
     return lastModified;
 }
 
-// Há um download interrompido desta mesma URL com este nome? Então o nome é nosso, não ocupado.
+// Is there a stopped download of this same URL with this name? Then the name is ours, not taken.
 bool isResumeOf(const std::wstring& statePath, const std::wstring& url)
 {
     const std::optional<ResumeState> saved = loadResumeState(statePath);
@@ -199,7 +199,7 @@ void Download::stop()
     joinThread();
 }
 
-// Só tenta: se outra thread está iniciando ou parando este download, ela mesma cuida da thread.
+// Only tries: if another thread is starting or stopping this download, that thread takes care of it.
 void Download::reapFinishedThread()
 {
     const std::unique_lock threadLock(m_threadMutex, std::try_to_lock);
@@ -226,8 +226,8 @@ void Download::restoreIdleStatus(DownloadStatus status, const std::wstring& erro
     m_error = error;
 }
 
-// A thread anterior já terminou ou está terminando. Se quem chama é ela mesma
-// (pelo listener), não dá para esperar a si própria: só solta.
+// The previous thread has ended or is ending. If the caller is that same thread
+// (through the listener), it cannot wait for itself: it just lets go.
 void Download::joinThread()
 {
     if (m_thread.joinable() && m_thread.get_id() == std::this_thread::get_id()) {
@@ -560,7 +560,7 @@ void Download::workerLoop(int worker)
             break;
         }
 
-        // O servidor recusou mais uma conexão: seguimos com menos, mas nunca com nenhuma.
+        // The server refused one more connection: carry on with fewer, but never with none.
         if (outcome == FetchOutcome::Throttled && m_activeWorkers > 1) {
             break;
         }
@@ -608,8 +608,8 @@ RequestSpec Download::segmentRequest(uint64_t position, uint64_t end) const
     const std::lock_guard lock(m_mutex);
     RequestSpec spec{m_remote.finalUrl, m_request.headers, std::nullopt, L"", m_tuning.login};
 
-    // As conexões vão direto à URL final; se ela é de outra origem, cookies e senha do site
-    // original ficam para trás, como no redirecionamento.
+    // Connections go straight to the final URL; if it has another origin, the cookies and password
+    // of the original site stay behind, as with a redirect.
     keepOnlyForOrigin(spec, m_request.url);
 
     if (!m_rangeable) {
@@ -642,7 +642,7 @@ std::optional<Download::FetchOutcome> Download::rejectResponse(const HttpRequest
     }
 
     if (status == HTTP_OK) {
-        // Pedimos Range com If-Range e veio o arquivo inteiro: ele mudou no servidor.
+        // We asked for a Range with If-Range and got the whole file: it changed on the server.
         abort(tr("error.fileChanged"));
 
         return FetchOutcome::Fatal;
@@ -681,7 +681,7 @@ Download::FetchOutcome Download::streamBody(HttpRequest& http, size_t index)
             return FetchOutcome::Stopped;
         }
 
-        // Outra conexão pode ter encolhido este segmento: grava só o que ainda é nosso.
+        // Another connection may have shrunk this segment: write only what is still ours.
         const Slice slice = m_segments.nextSlice(index, *received);
 
         if (!m_file.writeAt(slice.offset, buffer.data(), slice.length)) {
@@ -788,7 +788,7 @@ void Download::finishCompleted()
 
     const std::wstring finalName = uniqueFileName(request().fileName, isTaken);
     const std::wstring finalPath = finalPathFor(finalName);
-    // COPY_ALLOWED: com pasta temporária em outro disco, o Windows copia e apaga a parte.
+    // COPY_ALLOWED: with the temporary folder on another drive, Windows copies and deletes the part.
     DWORD moveFlags = MOVEFILE_WRITE_THROUGH | MOVEFILE_COPY_ALLOWED;
 
     if (overwrite) {
@@ -836,8 +836,8 @@ void Download::saveState()
         state.lastModified = m_remote.lastModified;
     }
 
-    // A foto dos segmentos vem antes do flush: assim o estado nunca promete bytes que
-    // ainda não chegaram ao disco.
+    // The segment snapshot comes before the flush, so the state never promises bytes that
+    // have not reached the disk yet.
     state.segments = m_segments.pending();
     m_file.flush();
     saveResumeState(statePath(), state);
@@ -959,7 +959,7 @@ std::chrono::seconds Download::retryDelay() const
     return tuning().retryDelay;
 }
 
-// "Definir a data do arquivo como fornecida pelo servidor" (Last-Modified).
+// "Set the file date to the one given by the server" (Last-Modified).
 void Download::applyServerTime(const std::wstring& path) const
 {
     std::wstring lastModified;
