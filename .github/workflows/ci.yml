@@ -43,7 +43,7 @@ jobs:
           python -I scripts/style/spacing.py --check src
           if ($LASTEXITCODE -ne 0) { exit 1 }
           # clang-tidy on the folders already cleaned up; the others join as they get fixed.
-          python -I scripts/style/tidy.py src/Core
+          python -I scripts/style/tidy.py src/Core src/NativeHost src/Cli src/Tests
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Pick the C++ toolset

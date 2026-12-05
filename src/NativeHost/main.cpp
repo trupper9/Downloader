@@ -13,7 +13,10 @@
 
 #pragma comment(lib, "shell32.lib")
 
+#include <algorithm>
 #include <bit>
+#include <cstddef>
+#include <span>
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
@@ -31,19 +34,19 @@ constexpr std::string_view PING_ACTION = "ping";
 constexpr std::string_view CONFIG_ACTION = "config";
 constexpr std::wstring_view APP_EXECUTABLE = L"Downloader.exe";
 // Opened by the browser, the app starts hidden in the tray.
-constexpr wchar_t APP_ARGUMENTS[] = L"--tray";
+constexpr const wchar_t* APP_ARGUMENTS = L"--tray";
 // ShellExecute returns a value above 32 when it opens the program.
 constexpr INT_PTR SHELL_EXECUTE_OK_ABOVE = 32;
 
-bool readExact(HANDLE input, void* buffer, uint32_t size)
+bool readExact(HANDLE input, std::span<std::byte> buffer)
 {
-    auto* bytes = static_cast<uint8_t*>(buffer);
-    uint32_t done = 0;
+    size_t done = 0;
 
-    while (done < size) {
+    while (done < buffer.size()) {
+        const std::span<std::byte> rest = buffer.subspan(done);
         DWORD received = 0;
 
-        if (!ReadFile(input, bytes + done, size - done, &received, nullptr) || received == 0) {
+        if ((ReadFile(input, rest.data(), static_cast<DWORD>(rest.size()), &received, nullptr) == 0) || received == 0) {
             return false;
         }
 
@@ -55,16 +58,16 @@ bool readExact(HANDLE input, void* buffer, uint32_t size)
 
 std::optional<std::string> readMessage()
 {
-    const HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
     uint32_t length = 0;
 
-    if (!readExact(input, &length, sizeof(length)) || length == 0 || length > MAX_MESSAGE_BYTES) {
+    if (!readExact(input, std::as_writable_bytes(std::span(&length, 1))) || length == 0 || length > MAX_MESSAGE_BYTES) {
         return std::nullopt;
     }
 
     std::string message(length, '\0');
 
-    if (!readExact(input, message.data(), length)) {
+    if (!readExact(input, std::as_writable_bytes(std::span(message)))) {
         return std::nullopt;
     }
 
@@ -73,7 +76,7 @@ std::optional<std::string> readMessage()
 
 void writeMessage(const std::string& json)
 {
-    const HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+    HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
     const auto length = static_cast<uint32_t>(json.size());
     DWORD written = 0;
     WriteFile(output, &length, sizeof(length), &written, nullptr);
@@ -83,8 +86,9 @@ void writeMessage(const std::string& json)
 
 std::wstring appPath()
 {
-    wchar_t self[MAX_PATH] = {};
-    GetModuleFileNameW(nullptr, self, MAX_PATH);
+    std::wstring self(MAX_PATH, L' ');
+    const DWORD length = GetModuleFileNameW(nullptr, self.data(), static_cast<DWORD>(self.size()));
+    self.resize(length);
 
     return (std::filesystem::path(self).parent_path() / APP_EXECUTABLE).wstring();
 }
@@ -92,7 +96,7 @@ std::wstring appPath()
 bool launchApp()
 {
     const std::wstring path = appPath();
-    const HINSTANCE result = ShellExecuteW(nullptr, L"open", path.c_str(), APP_ARGUMENTS, nullptr, SW_SHOWNORMAL);
+    HINSTANCE result = ShellExecuteW(nullptr, L"open", path.c_str(), APP_ARGUMENTS, nullptr, SW_SHOWNORMAL);
 
     return std::bit_cast<INT_PTR>(result) > SHELL_EXECUTE_OK_ABOVE;
 }
@@ -133,13 +137,13 @@ std::string stringField(const std::string& json, std::string_view key)
 
     const size_t colon = json.find_first_not_of(" \t\r\n", keyAt + quotedKey.size());
 
-    if (colon == std::string::npos || json[colon] != ':') {
+    if (colon == std::string::npos || json.at(colon) != ':') {
         return {};
     }
 
     const size_t open = json.find_first_not_of(" \t\r\n", colon + 1);
 
-    if (open == std::string::npos || json[open] != '"') {
+    if (open == std::string::npos || json.at(open) != '"') {
         return {};
     }
 
@@ -164,13 +168,18 @@ bool calledByOurExtension()
 {
     int count = 0;
     LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &count);
-    bool allowed = false;
 
-    for (int i = 1; i < count; ++i) {
-        allowed = allowed || std::wstring_view(arguments[i]) == dl::EXTENSION_ORIGIN;
+    if (arguments == nullptr) {
+        return false;
     }
 
-    LocalFree(arguments);
+    const std::span<LPWSTR> all(arguments, static_cast<size_t>(count));
+    // The first argument is the program itself.
+    const bool allowed = count > 1 && std::ranges::any_of(all.subspan(1), [](const wchar_t* argument) {
+        return std::wstring_view(argument) == dl::EXTENSION_ORIGIN;
+    });
+
+    LocalFree(static_cast<HLOCAL>(arguments));
 
     return allowed;
 }
@@ -188,12 +197,12 @@ std::string jsonList(const std::vector<std::wstring>& items)
 {
     std::string json = "[";
 
-    for (size_t i = 0; i < items.size(); ++i) {
-        if (i > 0) {
+    for (const std::wstring& item : items) {
+        if (&item != &items.front()) {
             json += ",";
         }
 
-        json += jsonString(items[i]);
+        json += jsonString(item);
     }
 
     return json + "]";
@@ -204,11 +213,11 @@ std::string configReply()
 {
     const dl::Settings settings = dl::loadSettings(dl::settingsFilePath());
 
-    return "{\"ok\":true,\"captureTypes\":" + jsonList(settings.captureExtensions) +
-           ",\"ignoredSites\":" + jsonList(settings.ignoredSites) +
-           ",\"preventKeys\":" + std::to_string(settings.preventCaptureKeys) +
-           ",\"forceKeys\":" + std::to_string(settings.forceCaptureKeys) +
-           ",\"captureMenu\":" + jsonBool(settings.captureContextMenu) + "}";
+    return R"({"ok":true,"captureTypes":)" + jsonList(settings.captureExtensions) +
+           R"(,"ignoredSites":)" + jsonList(settings.ignoredSites) +
+           R"(,"preventKeys":)" + std::to_string(settings.preventCaptureKeys) +
+           R"(,"forceKeys":)" + std::to_string(settings.forceCaptureKeys) +
+           R"(,"captureMenu":)" + jsonBool(settings.captureContextMenu) + "}";
 }
 
 std::string reply(bool ok, std::string_view error)
@@ -222,7 +231,8 @@ std::string reply(bool ok, std::string_view error)
 
 }  // namespace
 
-int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
+int WINAPI wWinMain([[maybe_unused]] HINSTANCE hInstance, [[maybe_unused]] HINSTANCE hPrevInstance,
+                   [[maybe_unused]] PWSTR lpCmdLine, [[maybe_unused]] int nShowCmd)
 {
     SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
 

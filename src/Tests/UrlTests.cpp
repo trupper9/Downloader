@@ -55,8 +55,11 @@ TEST_CASE(originChangesAcrossHostsSchemesAndPorts)
 
 TEST_CASE(credentialsStayWithTheirOrigin)
 {
-    dl::RequestSpec spec{L"https://cdn.outro.com/f.zip", {L"Cookie: a=1", L"Authorization: Basic x", L"Referer: r"},
-                         std::nullopt, L"", dl::Credentials{L"ana", L"senha"}};
+    dl::RequestSpec spec{.url = L"https://cdn.outro.com/f.zip",
+                         .headers = {L"Cookie: a=1", L"Authorization: Basic x", L"Referer: r"},
+                         .range = std::nullopt,
+                         .ifRange = L"",
+                         .login = dl::Credentials{.user = L"ana", .password = L"senha"}};
     dl::keepOnlyForOrigin(spec, L"https://site.com/f.zip");
 
     CHECK_EQ(static_cast<int>(spec.headers.size()), 1);
@@ -66,7 +69,11 @@ TEST_CASE(credentialsStayWithTheirOrigin)
 
 TEST_CASE(credentialsKeptOnSameOrigin)
 {
-    dl::RequestSpec spec{L"https://site.com/outro/f.zip", {L"Cookie: a=1"}, std::nullopt, L"", dl::Credentials{L"ana", L"senha"}};
+    dl::RequestSpec spec{.url = L"https://site.com/outro/f.zip",
+                         .headers = {L"Cookie: a=1"},
+                         .range = std::nullopt,
+                         .ifRange = L"",
+                         .login = dl::Credentials{.user = L"ana", .password = L"senha"}};
     dl::keepOnlyForOrigin(spec, L"https://SITE.com:443/f.zip");
 
     CHECK_EQ(static_cast<int>(spec.headers.size()), 1);

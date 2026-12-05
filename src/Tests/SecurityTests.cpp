@@ -98,7 +98,7 @@ TEST_CASE(pipeDeliversMessagesToTheServer)
     std::string received;
     dl::PipeServer server;
     server.start([&](const std::string& message) {
-        const std::lock_guard lock(mutex);
+        const std::scoped_lock lock(mutex);
         received = message;
         arrived.notify_all();
     });
@@ -107,7 +107,7 @@ TEST_CASE(pipeDeliversMessagesToTheServer)
     bool sent = false;
 
     for (int attempt = 0; attempt < 40 && !sent; ++attempt) {
-        sent = dl::sendToApp("{\"action\":\"show\"}", std::chrono::milliseconds(200));
+        sent = dl::sendToApp(R"({"action":"show"})", std::chrono::milliseconds(200));
         std::this_thread::sleep_for(std::chrono::milliseconds(50 * static_cast<int>(!sent)));
     }
 
@@ -139,7 +139,7 @@ TEST_CASE(secondServerCannotTakeThePipe)
     int sent = 0;
 
     for (int i = 0; i < 5; ++i) {
-        sent += static_cast<int>(dl::sendToApp("{\"action\":\"show\"}", std::chrono::milliseconds(2000)));
+        sent += static_cast<int>(dl::sendToApp(R"({"action":"show"})", std::chrono::milliseconds(2000)));
     }
 
     // On a slow machine the server may still be handling the last message: wait for them to arrive.

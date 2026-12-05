@@ -7,6 +7,9 @@
 #include "Text.h"
 
 #include <windows.h>
+#include <shellapi.h>
+
+#pragma comment(lib, "shell32.lib")
 
 #include <fcntl.h>
 #include <io.h>
@@ -14,13 +17,17 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstdio>
+#include <exception>
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <iostream>
 #include <map>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -31,6 +38,7 @@ constexpr int EXIT_USAGE = 64;
 constexpr uint64_t BYTES_PER_KILOBYTE = 1024;
 constexpr double PERCENT = 100.0;
 constexpr std::wstring_view USER_AGENT = L"Downloader/0.1";
+constexpr std::chrono::milliseconds WAIT_STEP{100};
 
 struct CliOptions {
     dl::DownloadRequest request;
@@ -67,32 +75,68 @@ const std::map<std::wstring, OptionHandler>& optionHandlers()
     return handlers;
 }
 
-std::optional<CliOptions> parseArguments(int argc, wchar_t** argv)
+// The command line split like the shell does, without the program name.
+std::vector<std::wstring> commandLineArguments()
+{
+    int count = 0;
+    LPWSTR* raw = CommandLineToArgvW(GetCommandLineW(), &count);
+
+    if (raw == nullptr) {
+        return {};
+    }
+
+    const std::span<LPWSTR> all(raw, static_cast<size_t>(count));
+    std::vector<std::wstring> arguments;
+
+    if (count > 1) {
+        arguments.assign(all.begin() + 1, all.end());
+    }
+
+    LocalFree(static_cast<HLOCAL>(raw));
+
+    return arguments;
+}
+
+// Applies "-x value"; returns how many arguments were used, or nothing when the option is wrong.
+std::optional<size_t> applyOption(CliOptions& options, const std::vector<std::wstring>& arguments, size_t index)
+{
+    const std::wstring& argument = arguments.at(index);
+
+    if (argument == L"-q") {
+        options.quiet = true;
+        return 1;
+    }
+
+    const auto handler = optionHandlers().find(argument);
+
+    if (handler == optionHandlers().end()) {
+        options.request.url = argument;
+        return 1;
+    }
+
+    const bool hasValue = index + 1 < arguments.size();
+
+    if (!hasValue || !handler->second(options, arguments.at(index + 1))) {
+        return std::nullopt;
+    }
+
+    return 2;
+}
+
+std::optional<CliOptions> parseArguments(const std::vector<std::wstring>& arguments)
 {
     CliOptions options;
     options.request.directory = std::filesystem::current_path().wstring();
+    size_t index = 0;
 
-    for (int i = 1; i < argc; ++i) {
-        const std::wstring argument = argv[i];
+    while (index < arguments.size()) {
+        const std::optional<size_t> used = applyOption(options, arguments, index);
 
-        if (argument == L"-q") {
-            options.quiet = true;
-            continue;
+        if (!used) {
+            return std::nullopt;
         }
 
-        const auto handler = optionHandlers().find(argument);
-
-        if (handler != optionHandlers().end()) {
-            ++i;
-
-            if (i >= argc || !handler->second(options, argv[i])) {
-                return std::nullopt;
-            }
-
-            continue;
-        }
-
-        options.request.url = argument;
+        index += *used;
     }
 
     if (options.request.url.empty()) {
@@ -102,7 +146,11 @@ std::optional<CliOptions> parseArguments(int argc, wchar_t** argv)
     return options;
 }
 
-std::atomic<bool> g_interrupted{false};
+std::atomic<bool>& interrupted()
+{
+    static std::atomic<bool> flag{false};
+    return flag;
+}
 
 BOOL WINAPI onConsoleSignal(DWORD signal)
 {
@@ -110,7 +158,7 @@ BOOL WINAPI onConsoleSignal(DWORD signal)
         return FALSE;
     }
 
-    g_interrupted = true;
+    interrupted() = true;
 
     return TRUE;
 }
@@ -151,71 +199,76 @@ int exitCodeFor(dl::DownloadStatus status)
     return EXIT_FAILED;
 }
 
-void printUsage()
+void printError(const std::wstring& text)
 {
-    std::fwprintf(stderr, L"%s\n", dl::tr("cli.usage").c_str());
+    std::wcerr << text << L'\n';
 }
 
-}  // namespace
+dl::DownloadTuning tuningFor(const CliOptions& options)
+{
+    dl::DownloadTuning tuning;
+    tuning.session = std::make_shared<const dl::HttpSession>(std::wstring(USER_AGENT));
+    tuning.maxConnections = options.request.maxConnections;
+    tuning.retryDelay = std::chrono::seconds(1);
 
-int wmain(int argc, wchar_t** argv)
+    return tuning;
+}
+
+// Runs the download until it finishes, fails or pauses (Ctrl+C) and returns how it ended.
+dl::DownloadProgress runDownload(const CliOptions& options)
+{
+    dl::RateLimiter limiter;
+    limiter.setLimit(options.limitKilobytes * BYTES_PER_KILOBYTE);
+    std::mutex mutex;
+    std::condition_variable finished;
+    std::optional<dl::DownloadProgress> last;
+    const bool quiet = options.quiet;
+
+    dl::Download download(limiter, options.request, [&](const dl::DownloadProgress& progress) {
+        if (!quiet) {
+            std::wprintf(L"\r%-100s", describe(progress).c_str());
+        }
+
+        const std::scoped_lock lock(mutex);
+        last = progress;
+        finished.notify_all();
+    });
+
+    download.setTuning(tuningFor(options));
+    download.start();
+    std::unique_lock lock(mutex);
+
+    while (!last || !isFinal(last->status) || download.isRunning()) {
+        finished.wait_for(lock, WAIT_STEP);
+
+        if (interrupted().exchange(false)) {
+            download.pause();
+        }
+    }
+
+    return *last;
+}
+
+int run()
 {
     SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
 
     // UTF-8 output both on the console and when redirected to a file/pipe.
     _setmode(_fileno(stdout), _O_U8TEXT);
     _setmode(_fileno(stderr), _O_U8TEXT);
-    const std::optional<CliOptions> options = parseArguments(argc, argv);
+    const std::optional<CliOptions> options = parseArguments(commandLineArguments());
 
     if (!options) {
-        printUsage();
+        printError(dl::tr("cli.usage"));
         return EXIT_USAGE;
     }
 
     SetConsoleCtrlHandler(onConsoleSignal, TRUE);
-
-    dl::DownloadTuning tuning;
-    tuning.session = std::make_shared<const dl::HttpSession>(std::wstring(USER_AGENT));
-    tuning.maxConnections = options->request.maxConnections;
-    tuning.retryDelay = std::chrono::seconds(1);
-    dl::RateLimiter limiter;
-    limiter.setLimit(options->limitKilobytes * BYTES_PER_KILOBYTE);
-
-    std::mutex mutex;
-    std::condition_variable finished;
-    std::optional<dl::DownloadProgress> last;
-    const bool quiet = options->quiet;
-
-    dl::Download download(limiter, options->request, [&](const dl::DownloadProgress& progress) {
-        if (!quiet) {
-            std::wprintf(L"\r%-100s", describe(progress).c_str());
-        }
-
-        const std::lock_guard lock(mutex);
-        last = progress;
-        finished.notify_all();
-    });
-
-    download.setTuning(tuning);
-    download.start();
-
-    std::unique_lock lock(mutex);
-
-    while (!last || !isFinal(last->status) || download.isRunning()) {
-        finished.wait_for(lock, std::chrono::milliseconds(100));
-
-        if (g_interrupted.exchange(false)) {
-            download.pause();
-        }
-    }
-
-    const dl::DownloadProgress result = *last;
-    lock.unlock();
-
+    const dl::DownloadProgress result = runDownload(*options);
     std::wprintf(L"\r%-100s\n", describe(result).c_str());
 
     if (!result.error.empty() && result.status != dl::DownloadStatus::Completed) {
-        std::fwprintf(stderr, L"%s\n", dl::trf("cli.error", result.error).c_str());
+        printError(dl::trf("cli.error", result.error));
     }
 
     if (result.status == dl::DownloadStatus::Completed) {
@@ -223,4 +276,20 @@ int wmain(int argc, wchar_t** argv)
     }
 
     return exitCodeFor(result.status);
+}
+
+}  // namespace
+
+int main()
+{
+    try {
+        return run();
+    } catch (const std::exception& error) {
+        // C output here: a stream could throw again while reporting the first error.
+        [[maybe_unused]] const int written = std::fprintf(stderr, "%s\n", error.what());
+
+        return EXIT_FAILED;
+    } catch (...) {
+        return EXIT_FAILED;
+    }
 }

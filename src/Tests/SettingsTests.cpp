@@ -5,6 +5,24 @@
 #include "Settings.h"
 #include "TestFiles.h"
 
+namespace {
+
+constexpr uint64_t KILOBYTE = 1024;
+
+// Name of the category a file would get, or empty when none matches.
+std::wstring categoryName(const dl::Settings& settings, const std::wstring& fileName)
+{
+    const std::optional<dl::Category> category = dl::categoryFor(settings, fileName);
+
+    if (!category) {
+        return {};
+    }
+
+    return category->name;
+}
+
+}  // namespace
+
 // Settings: defaults, save/load, and the derived rules (category, sites, connections, logins).
 
 namespace {
@@ -12,13 +30,14 @@ namespace {
 dl::Settings sampleSettings()
 {
     dl::Settings settings = dl::defaultSettings();
-    settings.categories = {dl::Category{L"Vídeo", {L"mp4", L"mkv"}, L"D:\\Videos"},
-                           dl::Category{L"Compactados", {L"zip", L"r0*"}, L"D:\\Zips"}};
-    settings.serverConnections = {dl::ServerConnections{L"*.lento.com", 2}};
+    settings.categories = {
+        dl::Category{.name = L"Vídeo", .extensions = {L"mp4", L"mkv"}, .directory = L"D:\\Videos"},
+        dl::Category{.name = L"Compactados", .extensions = {L"zip", L"r0*"}, .directory = L"D:\\Zips"}};
+    settings.serverConnections = {dl::ServerConnections{.host = L"*.lento.com", .connections = 2}};
     settings.connectionsPerDownload = 8;
     settings.ignoredSites = {L"*.ignorado.com", L"exato.com"};
     settings.captureExtensions = {L"zip", L"exe", L"r0*"};
-    settings.logins = {dl::SiteLogin{L"arquivos.com/privado", L"ana", L"segredo"}};
+    settings.logins = {dl::SiteLogin{.site = L"arquivos.com/privado", .user = L"ana", .password = L"segredo"}};
 
     return settings;
 }
@@ -93,8 +112,8 @@ TEST_CASE(categoryIsChosenByExtension)
 {
     const dl::Settings settings = sampleSettings();
 
-    CHECK_EQ(dl::categoryFor(settings, L"filme.MKV")->name, L"Vídeo");
-    CHECK_EQ(dl::categoryFor(settings, L"parte.r01")->name, L"Compactados");
+    CHECK_EQ(categoryName(settings, L"filme.MKV"), L"Vídeo");
+    CHECK_EQ(categoryName(settings, L"parte.r01"), L"Compactados");
     CHECK(!dl::categoryFor(settings, L"nota.txt").has_value());
     CHECK(!dl::categoryFor(settings, L"sem-extensao").has_value());
     CHECK_EQ(dl::directoryFor(settings, L"Vídeo"), L"D:\\Videos");
@@ -159,7 +178,7 @@ TEST_CASE(perDownloadSpeedLimitIsSaved)
         download.fileName = L"limitado.zip";
         download.startNow = false;
         id = manager.add(download);
-        manager.setSpeedLimit(id, 256 * 1024);
+        manager.setSpeedLimit(id, 256 * KILOBYTE);
     }
 
     dl::DownloadManager reopened(folder.path(), [](uint64_t, const dl::DownloadProgress&) {});
@@ -167,7 +186,12 @@ TEST_CASE(perDownloadSpeedLimitIsSaved)
     const std::optional<dl::DownloadEntry> entry = reopened.entry(id);
 
     CHECK(entry.has_value());
-    CHECK_EQ(entry->request.speedLimit, uint64_t{256 * 1024});
+
+    if (!entry) {
+        return;
+    }
+
+    CHECK_EQ(entry->request.speedLimit, 256 * KILOBYTE);
 }
 
 TEST_CASE(progressWindowSettingRoundTrip)

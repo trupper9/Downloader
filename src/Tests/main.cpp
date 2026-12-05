@@ -14,15 +14,25 @@
 #include <crtdbg.h>
 
 #include <cstdio>
+#include <cstdlib>
+#include <exception>
 #include <format>
 
 namespace test {
 
 namespace {
 
-int g_failures = 0;
-int g_checks = 0;
-bool g_currentFailed = false;
+struct Counters {
+    int failures = 0;
+    int checks = 0;
+    bool currentFailed = false;
+};
+
+Counters& counters()
+{
+    static Counters instance;
+    return instance;
+}
 
 }  // namespace
 
@@ -32,22 +42,35 @@ std::vector<Case>& registry()
     return cases;
 }
 
-Registrar::Registrar(const char* name, TestFunction run)
+// For error paths that must not throw again: C output instead of streams.
+void printFailure(const char* text, const char* detail) noexcept
 {
-    registry().push_back(Case{name, run});
+    [[maybe_unused]] const int written = std::fprintf(stderr, "%s%s\n", text, detail);
 }
 
-void report(bool passed, const char* file, int line, const std::string& expression, const std::string& detail)
+// Runs before main: if even registering a test fails (out of memory), stopping is all that is left.
+Registrar::Registrar(const char* name, TestFunction run) noexcept
 {
-    ++g_checks;
+    try {
+        registry().push_back(Case{.name = name, .run = run});
+    } catch (...) {
+        printFailure("could not register the tests", "");
+        std::abort();
+    }
+}
+
+void report(bool passed, const Location& where, const std::string& expression, const std::string& detail)
+{
+    Counters& current = counters();
+    ++current.checks;
 
     if (passed) {
         return;
     }
 
-    ++g_failures;
-    g_currentFailed = true;
-    std::printf("    FAILED %s:%d  %s  %s\n", file, line, expression.c_str(), detail.c_str());
+    ++current.failures;
+    current.currentFailed = true;
+    std::printf("    FAILED %s:%d  %s  %s\n", where.file, where.line, expression.c_str(), detail.c_str());
 }
 
 std::string describe(const std::wstring& value)
@@ -141,7 +164,7 @@ bool leaked(const char* name, const ResourceSnapshot& before, const ResourceSnap
     _CrtMemState difference{};
 
     if (_CrtMemDifference(&difference, &before.heap, &after.heap) && difference.lCounts[_NORMAL_BLOCK] > 0) {
-        std::printf("    VAZOU %s: %zu blocos, %zu bytes\n", name, difference.lCounts[_NORMAL_BLOCK],
+        std::printf("    LEAKED %s: %zu blocks, %zu bytes\n", name, difference.lCounts[_NORMAL_BLOCK],
                     difference.lSizes[_NORMAL_BLOCK]);
         found = true;
     }
@@ -149,7 +172,7 @@ bool leaked(const char* name, const ResourceSnapshot& before, const ResourceSnap
     const long extraHandles = static_cast<long>(after.handles) - static_cast<long>(before.handles);
 
     if (extraHandles > HANDLE_SLACK) {
-        std::printf("    VAZOU %s: %ld handles\n", name, extraHandles);
+        std::printf("    LEAKED %s: %ld handles\n", name, extraHandles);
         found = true;
     }
 
@@ -168,31 +191,37 @@ bool runChecked(const test::Case& testCase)
     return !leaked(testCase.name, before, after);
 }
 
-}  // namespace
+std::wstring tempDirectory()
+{
+    std::wstring path(MAX_PATH + 1, L'\0');
+    const DWORD length = GetTempPathW(static_cast<DWORD>(path.size()), path.data());
+    path.resize(length);
 
-}  // namespace test
+    return path;
+}
 
-int main()
+// Own data folder and channel: tests never talk to a real open Downloader. Tests also pick the
+// language they need, so nothing from outside gets in the way.
+void isolate()
 {
     SetConsoleOutputCP(CP_UTF8);
-
-    // Tests pick the language they need; nothing from outside gets in the way.
     SetEnvironmentVariableW(L"DOWNLOADER_LANGUAGE", nullptr);
-
-    // Own data folder and channel: tests never talk to a real open Downloader.
-    wchar_t temp[MAX_PATH] = {};
-    GetTempPathW(MAX_PATH, temp);
-    const std::wstring dataDirectory = std::format(L"{}downloader-unit-{}", temp, GetCurrentProcessId());
+    const std::wstring dataDirectory = std::format(L"{}downloader-unit-{}", tempDirectory(), GetCurrentProcessId());
     SetEnvironmentVariableW(L"DOWNLOADER_DATA_DIR", dataDirectory.c_str());
     dl::useLanguage(L"en-US");
+}
 
+int runAll()
+{
+    isolate();
     int failedCases = 0;
+    Counters& current = counters();
 
-    for (const test::Case& testCase : test::registry()) {
-        test::g_currentFailed = false;
-        const bool clean = test::runChecked(testCase);
+    for (const Case& testCase : registry()) {
+        current.currentFailed = false;
+        const bool clean = runChecked(testCase);
 
-        if (test::g_currentFailed || !clean) {
+        if (current.currentFailed || !clean) {
             ++failedCases;
             std::printf("[FAIL] %s\n", testCase.name);
             continue;
@@ -201,11 +230,28 @@ int main()
         std::printf("[   ok] %s\n", testCase.name);
     }
 
-    std::printf("\n%zu tests, %d checks, %d failures\n", test::registry().size(), test::g_checks, test::g_failures);
+    std::printf("\n%zu tests, %d checks, %d failures\n", registry().size(), current.checks, current.failures);
 
     if (failedCases > 0) {
         return 1;
     }
 
     return 0;
+}
+
+}  // namespace
+
+}  // namespace test
+
+int main()
+{
+    try {
+        return test::runAll();
+    } catch (const std::exception& error) {
+        test::printFailure("[FAIL] a test threw: ", error.what());
+        return 1;
+    } catch (...) {
+        test::printFailure("[FAIL] a test threw an unknown exception", "");
+        return 1;
+    }
 }
