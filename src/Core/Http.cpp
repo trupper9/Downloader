@@ -32,8 +32,8 @@ bool isOriginBound(const std::wstring& header)
 {
     const std::wstring lower = toLower(header);
 
-    return std::any_of(ORIGIN_BOUND_HEADERS.begin(), ORIGIN_BOUND_HEADERS.end(),
-                       [&lower](std::wstring_view name) { return lower.starts_with(name); });
+    return std::ranges::any_of(ORIGIN_BOUND_HEADERS,
+                               [&lower](std::wstring_view name) { return lower.starts_with(name); });
 }
 
 struct UrlParts {
@@ -52,7 +52,7 @@ std::optional<UrlParts> crackUrl(const std::wstring& url)
     components.dwExtraInfoLength = static_cast<DWORD>(-1);
     components.dwSchemeLength = static_cast<DWORD>(-1);
 
-    if (!WinHttpCrackUrl(url.c_str(), static_cast<DWORD>(url.size()), 0, &components)) {
+    if (WinHttpCrackUrl(url.c_str(), static_cast<DWORD>(url.size()), 0, &components) == 0) {
         return std::nullopt;
     }
 
@@ -87,6 +87,7 @@ std::wstring rangeHeader(const ByteRange& range)
 std::vector<std::wstring> allHeaders(const RequestSpec& spec)
 {
     std::vector<std::wstring> headers;
+    headers.reserve(spec.headers.size() + 1);
 
     for (const std::wstring& header : spec.headers) {
         headers.push_back(withoutControlChars(header));
@@ -122,15 +123,15 @@ struct AccessType {
 };
 
 constexpr std::array<AccessType, 3> ACCESS_TYPES = {{
-    {ProxyConfig::Kind::System, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY},
-    {ProxyConfig::Kind::Direct, WINHTTP_ACCESS_TYPE_NO_PROXY},
-    {ProxyConfig::Kind::Named, WINHTTP_ACCESS_TYPE_NAMED_PROXY},
+    {.kind = ProxyConfig::Kind::System, .access = WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY},
+    {.kind = ProxyConfig::Kind::Direct, .access = WINHTTP_ACCESS_TYPE_NO_PROXY},
+    {.kind = ProxyConfig::Kind::Named, .access = WINHTTP_ACCESS_TYPE_NAMED_PROXY},
 }};
 
 HINTERNET openSession(const std::wstring& userAgent, const ProxyConfig& proxy)
 {
-    const auto type = std::find_if(ACCESS_TYPES.begin(), ACCESS_TYPES.end(),
-                                   [&proxy](const AccessType& entry) { return entry.kind == proxy.kind; });
+    const auto type =
+        std::ranges::find_if(ACCESS_TYPES, [&proxy](const AccessType& entry) { return entry.kind == proxy.kind; });
 
     if (type->kind != ProxyConfig::Kind::Named || proxy.server.empty()) {
         return WinHttpOpen(userAgent.c_str(), type->access, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
@@ -179,11 +180,10 @@ std::wstring describeSystemError(DWORD code)
 }
 
 HttpSession::HttpSession(const std::wstring& userAgent, const ProxyConfig& proxy)
+    : m_session(openSession(userAgent, proxy))
 {
-    m_session = openSession(userAgent, proxy);
-
     if (m_session == nullptr) {
-        throw std::runtime_error("WinHttpOpen falhou");
+        throw std::runtime_error("WinHttpOpen failed");
     }
 
     WinHttpSetTimeouts(m_session, RESOLVE_TIMEOUT_MS, CONNECT_TIMEOUT_MS, SEND_TIMEOUT_MS, RECEIVE_TIMEOUT_MS);
@@ -194,7 +194,7 @@ HttpSession::HttpSession(const std::wstring& userAgent, const ProxyConfig& proxy
     // TLS 1.2 or newer; old Windows without TLS 1.3 stays on 1.2.
     DWORD protocols = MODERN_TLS;
 
-    if (!WinHttpSetOption(m_session, WINHTTP_OPTION_SECURE_PROTOCOLS, &protocols, sizeof(protocols))) {
+    if (WinHttpSetOption(m_session, WINHTTP_OPTION_SECURE_PROTOCOLS, &protocols, sizeof(protocols)) == 0) {
         protocols = MINIMUM_TLS;
         WinHttpSetOption(m_session, WINHTTP_OPTION_SECURE_PROTOCOLS, &protocols, sizeof(protocols));
     }
@@ -217,7 +217,7 @@ HttpRequest::HttpRequest(const HttpSession& session, RequestSpec spec)
 
 HttpRequest::~HttpRequest()
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     closeHandles();
 }
 
@@ -246,7 +246,7 @@ bool HttpRequest::send()
 
 std::optional<std::wstring> HttpRequest::redirectTarget() const
 {
-    const bool redirected = std::find(REDIRECT_STATUSES.begin(), REDIRECT_STATUSES.end(), m_status) != REDIRECT_STATUSES.end();
+    const bool redirected = std::ranges::find(REDIRECT_STATUSES, m_status) != REDIRECT_STATUSES.end();
     const std::wstring location = trim(header(L"Location"));
 
     if (!redirected || location.empty()) {
@@ -277,7 +277,7 @@ bool HttpRequest::followRedirect(const std::wstring& next)
     keepOnlyForOrigin(m_spec, previous);
 
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         closeHandles();
     }
 
@@ -296,7 +296,7 @@ bool HttpRequest::sendCurrent()
     }
 
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
 
         if (m_cancelled) {
             m_lastError = tr("error.cancelled");
@@ -338,19 +338,19 @@ bool HttpRequest::sendCurrent()
 
 bool HttpRequest::sendOnce(HINTERNET request)
 {
-    if (!WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0)) {
+    if (WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) == 0) {
         return fail("step.send");
     }
 
-    if (!WinHttpReceiveResponse(request, nullptr)) {
+    if (WinHttpReceiveResponse(request, nullptr) == 0) {
         return fail("step.receive");
     }
 
     DWORD status = 0;
     DWORD size = sizeof(status);
 
-    if (!WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
-                             WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX)) {
+    if (WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                            WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX) == 0) {
         return fail("step.status");
     }
 
@@ -362,16 +362,21 @@ bool HttpRequest::sendOnce(HINTERNET request)
 // The server asked for a login (401): pick the strongest scheme it accepts and send user/password.
 bool HttpRequest::answerAuthentication(HINTERNET request)
 {
+    if (!m_spec.login) {
+        return false;
+    }
+
+    const Credentials& login = *m_spec.login;
     DWORD supported = 0;
     DWORD first = 0;
     DWORD target = 0;
 
-    if (!WinHttpQueryAuthSchemes(request, &supported, &first, &target)) {
+    if (WinHttpQueryAuthSchemes(request, &supported, &first, &target) == 0) {
         return false;
     }
 
-    const auto scheme = std::find_if(AUTH_PREFERENCE.begin(), AUTH_PREFERENCE.end(),
-                                     [supported](DWORD candidate) { return (supported & candidate) != 0; });
+    const auto scheme =
+        std::ranges::find_if(AUTH_PREFERENCE, [supported](DWORD candidate) { return (supported & candidate) != 0; });
 
     if (scheme == AUTH_PREFERENCE.end()) {
         return false;
@@ -385,8 +390,7 @@ bool HttpRequest::answerAuthentication(HINTERNET request)
         return false;
     }
 
-    return WinHttpSetCredentials(request, target, *scheme, m_spec.login->user.c_str(), m_spec.login->password.c_str(),
-                                 nullptr) != FALSE;
+    return WinHttpSetCredentials(request, target, *scheme, login.user.c_str(), login.password.c_str(), nullptr) != FALSE;
 }
 
 uint32_t HttpRequest::status() const
@@ -412,8 +416,8 @@ std::wstring HttpRequest::header(const std::wstring& name) const
 
     std::wstring value(size / sizeof(wchar_t), L'\0');
 
-    if (!WinHttpQueryHeaders(request, WINHTTP_QUERY_CUSTOM, name.c_str(), value.data(), &size,
-                             WINHTTP_NO_HEADER_INDEX)) {
+    if (WinHttpQueryHeaders(request, WINHTTP_QUERY_CUSTOM, name.c_str(), value.data(), &size,
+                            WINHTTP_NO_HEADER_INDEX) == 0) {
         return {};
     }
 
@@ -439,7 +443,7 @@ std::wstring HttpRequest::finalUrl() const
 
     std::wstring url(size / sizeof(wchar_t), L'\0');
 
-    if (!WinHttpQueryOption(request, WINHTTP_OPTION_URL, url.data(), &size)) {
+    if (WinHttpQueryOption(request, WINHTTP_OPTION_URL, url.data(), &size) == 0) {
         return m_spec.url;
     }
 
@@ -463,7 +467,7 @@ std::optional<uint32_t> HttpRequest::read(uint8_t* buffer, uint32_t capacity)
 
     DWORD received = 0;
 
-    if (!WinHttpReadData(request, buffer, capacity, &received)) {
+    if (WinHttpReadData(request, buffer, capacity, &received) == 0) {
         fail("step.read");
         return std::nullopt;
     }
@@ -473,7 +477,7 @@ std::optional<uint32_t> HttpRequest::read(uint8_t* buffer, uint32_t capacity)
 
 void HttpRequest::cancel()
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     m_cancelled = true;
     closeHandles();
 }
@@ -485,7 +489,7 @@ const std::wstring& HttpRequest::lastError() const
 
 HINTERNET HttpRequest::currentRequest() const
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     return m_request;
 }
 

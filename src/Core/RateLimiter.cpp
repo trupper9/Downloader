@@ -15,13 +15,14 @@ constexpr std::chrono::milliseconds SLEEP_SLICE{50};
 
 void RateLimiter::setLimit(uint64_t bytesPerSecond)
 {
-    const std::lock_guard lock(m_mutex);
-    m_speed = Bucket{static_cast<double>(bytesPerSecond), SPEED_BURST, Clock::now()};
+    const std::scoped_lock lock(m_mutex);
+    m_speed =
+        Bucket{.bytesPerSecond = static_cast<double>(bytesPerSecond), .burst = SPEED_BURST, .nextFree = Clock::now()};
 }
 
 void RateLimiter::setQuota(uint64_t bytes, std::chrono::hours window)
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     const double seconds = std::chrono::duration<double>(window).count();
     m_quota = Bucket{};
 
@@ -30,12 +31,13 @@ void RateLimiter::setQuota(uint64_t bytes, std::chrono::hours window)
     }
 
     // The whole quota can be used at once; then it comes back bit by bit over the window.
-    m_quota = Bucket{static_cast<double>(bytes) / seconds, window, Clock::now() - window};
+    m_quota = Bucket{
+        .bytesPerSecond = static_cast<double>(bytes) / seconds, .burst = window, .nextFree = Clock::now() - window};
 }
 
 uint64_t RateLimiter::limit() const
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     return static_cast<uint64_t>(m_speed.bytesPerSecond);
 }
 
@@ -43,7 +45,7 @@ bool RateLimiter::consume(uint64_t bytes, const std::atomic<bool>& cancelled)
 {
     Clock::time_point wakeAt;
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         const Clock::time_point now = Clock::now();
         wakeAt = std::max(reserve(m_speed, bytes, now), reserve(m_quota, bytes, now));
     }
@@ -61,7 +63,7 @@ bool RateLimiter::consume(uint64_t bytes, const std::atomic<bool>& cancelled)
 
 std::optional<RateLimiter::Clock::time_point> RateLimiter::quotaBlockedUntil() const
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
 
     if (m_quota.bytesPerSecond <= 0.0) {
         return std::nullopt;

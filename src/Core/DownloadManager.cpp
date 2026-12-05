@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <exception>
 #include <functional>
 #include <map>
 
@@ -31,9 +32,7 @@ constexpr std::array<std::wstring_view, 2> SECRET_HEADERS = {L"cookie:", L"autho
 bool isSecretHeader(const std::wstring& header)
 {
     const std::wstring lower = toLower(header);
-
-    return std::any_of(SECRET_HEADERS.begin(), SECRET_HEADERS.end(),
-                       [&lower](std::wstring_view name) { return lower.starts_with(name); });
+    return std::ranges::any_of(SECRET_HEADERS, [&lower](std::wstring_view name) { return lower.starts_with(name); });
 }
 
 void addSecretHeader(DownloadRequest& request, const std::wstring& stored)
@@ -96,7 +95,7 @@ std::vector<SavedItem> parseItems(const KeyValueLines& lines)
 
     for (const auto& [key, value] : lines) {
         if (key == ITEM_KEY) {
-            items.push_back(SavedItem{parseUnsigned(value).value_or(0)});
+            items.push_back(SavedItem{.id = parseUnsigned(value).value_or(0)});
             continue;
         }
 
@@ -170,8 +169,8 @@ bool isFinishedTurn(DownloadStatus status)
 
 bool hasUserAgent(const std::vector<std::wstring>& headers)
 {
-    return std::any_of(headers.begin(), headers.end(),
-                       [](const std::wstring& header) { return startsWith(toLower(header), USER_AGENT_HEADER); });
+    return std::ranges::any_of(
+        headers, [](const std::wstring& header) { return startsWith(toLower(header), USER_AGENT_HEADER); });
 }
 
 ProxyConfig proxyFrom(const Settings& settings)
@@ -180,13 +179,13 @@ ProxyConfig proxyFrom(const Settings& settings)
 
     switch (settings.proxyMode) {
     case ProxyMode::System:
-        return ProxyConfig{ProxyConfig::Kind::System, L""};
+        return ProxyConfig{.kind = ProxyConfig::Kind::System, .server = L""};
     case ProxyMode::None:
-        return ProxyConfig{ProxyConfig::Kind::Direct, L""};
+        return ProxyConfig{.kind = ProxyConfig::Kind::Direct, .server = L""};
     case ProxyMode::Http:
-        return ProxyConfig{ProxyConfig::Kind::Named, L"http=" + address + L";https=" + address};
+        return ProxyConfig{.kind = ProxyConfig::Kind::Named, .server = L"http=" + address + L";https=" + address};
     case ProxyMode::Socks:
-        return ProxyConfig{ProxyConfig::Kind::Named, L"socks=" + address};
+        return ProxyConfig{.kind = ProxyConfig::Kind::Named, .server = L"socks=" + address};
     }
 
     return ProxyConfig{};
@@ -222,6 +221,16 @@ DownloadManager::DownloadManager(std::wstring dataDirectory, Listener listener)
 
 DownloadManager::~DownloadManager()
 {
+    // A destructor must not throw: a failure here only loses what could not be saved.
+    try {
+        shutDown();
+    } catch (const std::exception&) {
+        return;
+    }
+}
+
+void DownloadManager::shutDown()
+{
     // The list is saved before stopping, so active downloads go back to the queue
     // the next time the app opens instead of showing as "paused".
     saveList();
@@ -231,14 +240,14 @@ DownloadManager::~DownloadManager()
         download->stop();
     }
 
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     m_items.clear();
 }
 
 void DownloadManager::load()
 {
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         m_settings = normalized(loadSettings(settingsPath()));
     }
 
@@ -267,7 +276,7 @@ uint64_t DownloadManager::add(const NewDownload& download)
 
     uint64_t id = 0;
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         id = m_nextId;
         ++m_nextId;
         request.maxConnections = connectionsFor(m_settings, request.url);
@@ -289,8 +298,8 @@ uint64_t DownloadManager::add(const NewDownload& download)
     }
 
     {
-        const std::lock_guard lock(m_mutex);
-        m_items.push_back(Item{id, created, created->progress().status});
+        const std::scoped_lock lock(m_mutex);
+        m_items.push_back(Item{.id = id, .download = created, .savedStatus = created->progress().status});
     }
 
     if (m_listener) {
@@ -342,8 +351,8 @@ void DownloadManager::remove(uint64_t id, bool deleteFiles)
 {
     std::shared_ptr<Download> download;
     {
-        const std::lock_guard lock(m_mutex);
-        const auto found = std::find_if(m_items.begin(), m_items.end(), [id](const Item& item) { return item.id == id; });
+        const std::scoped_lock lock(m_mutex);
+        const auto found = std::ranges::find_if(m_items, [id](const Item& item) { return item.id == id; });
 
         if (found == m_items.end()) {
             return;
@@ -391,11 +400,12 @@ void DownloadManager::resumeAll()
 std::vector<DownloadEntry> DownloadManager::entries() const
 {
     std::vector<DownloadEntry> result;
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     result.reserve(m_items.size());
 
     for (const Item& item : m_items) {
-        result.push_back(DownloadEntry{item.id, item.download->request(), item.download->progress()});
+        result.push_back(
+            DownloadEntry{.id = item.id, .request = item.download->request(), .progress = item.download->progress()});
     }
 
     return result;
@@ -409,14 +419,14 @@ std::optional<DownloadEntry> DownloadManager::entry(uint64_t id) const
         return std::nullopt;
     }
 
-    return DownloadEntry{id, download->request(), download->progress()};
+    return DownloadEntry{.id = id, .request = download->request(), .progress = download->progress()};
 }
 
 std::optional<uint64_t> DownloadManager::findByUrl(const std::wstring& url) const
 {
-    const std::lock_guard lock(m_mutex);
-    const auto found = std::find_if(m_items.begin(), m_items.end(),
-                                    [&url](const Item& item) { return item.download->request().url == url; });
+    const std::scoped_lock lock(m_mutex);
+    const auto found =
+        std::ranges::find_if(m_items, [&url](const Item& item) { return item.download->request().url == url; });
 
     if (found == m_items.end()) {
         return std::nullopt;
@@ -427,7 +437,7 @@ std::optional<uint64_t> DownloadManager::findByUrl(const std::wstring& url) cons
 
 Settings DownloadManager::settings() const
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     return m_settings;
 }
 
@@ -435,7 +445,7 @@ void DownloadManager::applySettings(const Settings& settings)
 {
     bool networkChanged = false;
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         networkChanged = !sameNetwork(m_settings, settings);
         m_settings = normalized(settings);
     }
@@ -474,7 +484,7 @@ std::shared_ptr<Download> DownloadManager::createDownload(uint64_t id, const Dow
 // Read on every start: settings changes apply to resumed downloads too.
 DownloadTuning DownloadManager::tuningFor(const DownloadRequest& request) const
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     DownloadTuning tuning;
     tuning.session = m_session;
     tuning.maxConnections = connectionsFor(m_settings, request.url);
@@ -484,7 +494,7 @@ DownloadTuning DownloadManager::tuningFor(const DownloadRequest& request) const
     const std::optional<SiteLogin> login = loginFor(m_settings, request.url);
 
     if (login) {
-        tuning.login = Credentials{login->user, login->password};
+        tuning.login = Credentials{.user = login->user, .password = login->password};
     }
 
     return tuning;
@@ -495,7 +505,7 @@ void DownloadManager::rebuildSession()
 {
     const Settings current = settings();
     auto session = std::make_shared<const HttpSession>(std::wstring(DEFAULT_USER_AGENT), proxyFrom(current));
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     m_session = std::move(session);
 }
 
@@ -506,7 +516,7 @@ void DownloadManager::applyLimits()
     uint64_t quotaBytes = 0;
 
     if (current.quotaEnabled) {
-        constexpr uint64_t BYTES_PER_MEGABYTE = 1024 * 1024;
+        constexpr uint64_t BYTES_PER_MEGABYTE = uint64_t{1024} * 1024;
         quotaBytes = current.quotaMegabytes * BYTES_PER_MEGABYTE;
     }
 
@@ -515,8 +525,8 @@ void DownloadManager::applyLimits()
 
 std::shared_ptr<Download> DownloadManager::find(uint64_t id) const
 {
-    const std::lock_guard lock(m_mutex);
-    const auto found = std::find_if(m_items.begin(), m_items.end(), [id](const Item& item) { return item.id == id; });
+    const std::scoped_lock lock(m_mutex);
+    const auto found = std::ranges::find_if(m_items, [id](const Item& item) { return item.id == id; });
 
     if (found == m_items.end()) {
         return nullptr;
@@ -528,7 +538,8 @@ std::shared_ptr<Download> DownloadManager::find(uint64_t id) const
 std::vector<std::shared_ptr<Download>> DownloadManager::all() const
 {
     std::vector<std::shared_ptr<Download>> result;
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
+    result.reserve(m_items.size());
 
     for (const Item& item : m_items) {
         result.push_back(item.download);
@@ -545,8 +556,8 @@ void DownloadManager::onProgress(uint64_t id, const DownloadProgress& progress)
 
     bool statusChanged = false;
     {
-        const std::lock_guard lock(m_mutex);
-        const auto found = std::find_if(m_items.begin(), m_items.end(), [id](const Item& item) { return item.id == id; });
+        const std::scoped_lock lock(m_mutex);
+        const auto found = std::ranges::find_if(m_items, [id](const Item& item) { return item.id == id; });
 
         if (found == m_items.end()) {
             return;
@@ -591,33 +602,36 @@ void DownloadManager::schedule()
     }
 }
 
+// Queued downloads that fit in the free slots, in the order they came in.
+std::vector<std::shared_ptr<Download>> DownloadManager::queuedToStart() const
+{
+    std::vector<std::shared_ptr<Download>> toStart;
+    const std::scoped_lock lock(m_mutex);
+    auto running = std::ranges::count_if(m_items, [](const Item& item) { return item.download->isRunning(); });
+
+    for (const Item& item : m_items) {
+        if (running >= m_settings.maxConcurrent) {
+            break;
+        }
+
+        const bool waiting = !item.download->isRunning() && item.download->progress().status == DownloadStatus::Queued;
+
+        if (waiting) {
+            toStart.push_back(item.download);
+            ++running;
+        }
+    }
+
+    return toStart;
+}
+
 void DownloadManager::scheduleOnce()
 {
     if (m_shuttingDown) {
         return;
     }
 
-    std::vector<std::shared_ptr<Download>> toStart;
-    {
-        const std::lock_guard lock(m_mutex);
-        int running = static_cast<int>(std::count_if(m_items.begin(), m_items.end(),
-                                                      [](const Item& item) { return item.download->isRunning(); }));
-
-        for (const Item& item : m_items) {
-            if (running >= m_settings.maxConcurrent) {
-                break;
-            }
-
-            const bool waiting = !item.download->isRunning() && item.download->progress().status == DownloadStatus::Queued;
-
-            if (waiting) {
-                toStart.push_back(item.download);
-                ++running;
-            }
-        }
-    }
-
-    for (const std::shared_ptr<Download>& download : toStart) {
+    for (const std::shared_ptr<Download>& download : queuedToStart()) {
         download->setTuning(tuningFor(download->request()));
         download->start();
     }
@@ -631,7 +645,7 @@ void DownloadManager::saveList() const
 {
     KeyValueLines lines;
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
 
         for (const Item& item : m_items) {
             appendItem(lines, item.id, item.download->request(), item.download->progress());
@@ -639,7 +653,7 @@ void DownloadManager::saveList() const
     }
 
     static std::mutex fileMutex;
-    const std::lock_guard fileLock(fileMutex);
+    const std::scoped_lock fileLock(fileMutex);
     writeKeyValueFile(listPath(), lines);
 }
 
@@ -658,8 +672,8 @@ void DownloadManager::loadList()
 
         const std::shared_ptr<Download> download = createDownload(saved.id, saved.request);
         restoreItem(*download, saved);
-        const std::lock_guard lock(m_mutex);
-        m_items.push_back(Item{saved.id, download, download->progress().status});
+        const std::scoped_lock lock(m_mutex);
+        m_items.push_back(Item{.id = saved.id, .download = download, .savedStatus = download->progress().status});
         m_nextId = std::max(m_nextId, saved.id + 1);
     }
 }

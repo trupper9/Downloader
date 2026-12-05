@@ -37,18 +37,18 @@ struct StatusText {
 };
 
 constexpr std::array<StatusText, 6> STATUS_TEXTS = {{
-    {DownloadStatus::Queued, L"queued", "status.queued"},
-    {DownloadStatus::Connecting, L"connecting", "status.connecting"},
-    {DownloadStatus::Downloading, L"downloading", "status.downloading"},
-    {DownloadStatus::Paused, L"paused", "status.paused"},
-    {DownloadStatus::Completed, L"completed", "status.completed"},
-    {DownloadStatus::Failed, L"failed", "status.failed"},
+    {.status = DownloadStatus::Queued, .key = L"queued", .labelKey = "status.queued"},
+    {.status = DownloadStatus::Connecting, .key = L"connecting", .labelKey = "status.connecting"},
+    {.status = DownloadStatus::Downloading, .key = L"downloading", .labelKey = "status.downloading"},
+    {.status = DownloadStatus::Paused, .key = L"paused", .labelKey = "status.paused"},
+    {.status = DownloadStatus::Completed, .key = L"completed", .labelKey = "status.completed"},
+    {.status = DownloadStatus::Failed, .key = L"failed", .labelKey = "status.failed"},
 }};
 
 const StatusText& statusText(DownloadStatus status)
 {
-    const auto found = std::find_if(STATUS_TEXTS.begin(), STATUS_TEXTS.end(),
-                                    [status](const StatusText& text) { return text.status == status; });
+    const auto found =
+        std::ranges::find_if(STATUS_TEXTS, [status](const StatusText& text) { return text.status == status; });
 
     return *found;
 }
@@ -92,8 +92,7 @@ std::wstring statusKey(DownloadStatus status)
 
 std::optional<DownloadStatus> statusFromKey(const std::wstring& key)
 {
-    const auto found = std::find_if(STATUS_TEXTS.begin(), STATUS_TEXTS.end(),
-                                    [&key](const StatusText& text) { return text.key == key; });
+    const auto found = std::ranges::find_if(STATUS_TEXTS, [&key](const StatusText& text) { return text.key == key; });
 
     if (found == STATUS_TEXTS.end()) {
         return std::nullopt;
@@ -115,13 +114,13 @@ bool isActive(DownloadStatus status)
 Download::RequestTracker::RequestTracker(Download& owner, HttpRequest& request)
     : m_owner(owner), m_request(request)
 {
-    const std::lock_guard lock(m_owner.m_requestsMutex);
+    const std::scoped_lock lock(m_owner.m_requestsMutex);
     m_owner.m_requests.insert(&m_request);
 }
 
 Download::RequestTracker::~RequestTracker()
 {
-    const std::lock_guard lock(m_owner.m_requestsMutex);
+    const std::scoped_lock lock(m_owner.m_requestsMutex);
     m_owner.m_requests.erase(&m_request);
 }
 
@@ -136,7 +135,7 @@ Download::Download(RateLimiter& limiter, DownloadRequest request, Listener liste
 void Download::setSpeedLimit(uint64_t bytesPerSecond)
 {
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         m_request.speedLimit = bytesPerSecond;
     }
 
@@ -145,7 +144,7 @@ void Download::setSpeedLimit(uint64_t bytesPerSecond)
 
 void Download::setTuning(const DownloadTuning& tuning)
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     m_tuning = tuning;
     m_request.maxConnections = std::clamp(tuning.maxConnections, 1, MAX_CONNECTIONS);
 }
@@ -153,7 +152,7 @@ void Download::setTuning(const DownloadTuning& tuning)
 Download::~Download()
 {
     requestStop();
-    const std::lock_guard threadLock(m_threadMutex);
+    const std::scoped_lock threadLock(m_threadMutex);
     joinThread();
 }
 
@@ -163,19 +162,19 @@ void Download::start()
         return;
     }
 
-    const std::lock_guard threadLock(m_threadMutex);
+    const std::scoped_lock threadLock(m_threadMutex);
     joinThread();
     m_stopFlag = false;
     m_pauseRequested = false;
     m_aborted = false;
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         m_error.clear();
         m_speed = 0.0;
     }
 
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         m_runSession = m_tuning.session;
     }
 
@@ -195,7 +194,7 @@ void Download::pause()
 void Download::stop()
 {
     pause();
-    const std::lock_guard threadLock(m_threadMutex);
+    const std::scoped_lock threadLock(m_threadMutex);
     joinThread();
 }
 
@@ -221,7 +220,7 @@ void Download::restoreIdleStatus(DownloadStatus status, const std::wstring& erro
         return;
     }
 
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     m_status = status;
     m_error = error;
 }
@@ -242,7 +241,7 @@ void Download::joinThread()
 void Download::pauseQueued()
 {
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
 
         if (m_status != DownloadStatus::Queued) {
             return;
@@ -271,7 +270,7 @@ void Download::restoreSavedProgress()
     }
 
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         m_totalSize = saved->totalSize;
         m_rangeable = true;
     }
@@ -291,7 +290,7 @@ void Download::markQueued()
 void Download::markCompleted(const std::wstring& filePath, uint64_t size)
 {
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         m_completedPath = filePath;
         m_totalSize = size;
         m_status = DownloadStatus::Completed;
@@ -320,7 +319,7 @@ DownloadProgress Download::progress() const
 {
     DownloadProgress progress;
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         progress.status = m_status;
         progress.fileName = m_request.fileName;
         progress.filePath = m_completedPath;
@@ -331,7 +330,7 @@ DownloadProgress Download::progress() const
     }
 
     {
-        const std::lock_guard lock(m_requestsMutex);
+        const std::scoped_lock lock(m_requestsMutex);
         progress.connections = static_cast<int>(m_requests.size());
     }
 
@@ -343,7 +342,7 @@ DownloadProgress Download::progress() const
 
 DownloadRequest Download::request() const
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     return m_request;
 }
 
@@ -419,7 +418,7 @@ std::optional<RemoteFile> Download::probeOnce()
 bool Download::prepareTarget(const RemoteFile& remote)
 {
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         m_remote = remote;
         m_totalSize = remote.totalSize;
         m_rangeable = remote.rangeable;
@@ -453,7 +452,7 @@ void Download::resolveFileName(const RemoteFile& remote)
     };
 
     const std::wstring name = uniqueFileName(remote.suggestedName, isTaken);
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     m_request.fileName = name;
 }
 
@@ -509,7 +508,7 @@ bool Download::startFresh()
 
 int Download::workerCount() const
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
 
     if (!m_rangeable) {
         return 1;
@@ -605,8 +604,12 @@ Download::FetchOutcome Download::fetchSegment(size_t index)
 
 RequestSpec Download::segmentRequest(uint64_t position, uint64_t end) const
 {
-    const std::lock_guard lock(m_mutex);
-    RequestSpec spec{m_remote.finalUrl, m_request.headers, std::nullopt, L"", m_tuning.login};
+    const std::scoped_lock lock(m_mutex);
+    RequestSpec spec{.url = m_remote.finalUrl,
+                     .headers = m_request.headers,
+                     .range = std::nullopt,
+                     .ifRange = L"",
+                     .login = m_tuning.login};
 
     // Connections go straight to the final URL; if it has another origin, the cookies and password
     // of the original site stay behind, as with a redirect.
@@ -616,7 +619,7 @@ RequestSpec Download::segmentRequest(uint64_t position, uint64_t end) const
         return spec;
     }
 
-    spec.range = ByteRange{position, end - 1};
+    spec.range = ByteRange{.first = position, .last = end - 1};
     spec.ifRange = ifRangeValidator(m_remote.etag, m_remote.lastModified);
 
     return spec;
@@ -684,7 +687,7 @@ Download::FetchOutcome Download::streamBody(HttpRequest& http, size_t index)
         // Another connection may have shrunk this segment: write only what is still ours.
         const Slice slice = m_segments.nextSlice(index, *received);
 
-        if (!m_file.writeAt(slice.offset, buffer.data(), slice.length)) {
+        if (!m_file.writeAt(slice.offset, std::span(buffer).first(slice.length))) {
             abort(m_file.lastError());
             return FetchOutcome::Fatal;
         }
@@ -703,7 +706,7 @@ Download::FetchOutcome Download::finishStream(size_t index)
 
     if (m_segments.end(index) == UNKNOWN_END) {
         m_segments.closeAt(index, position);
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         m_totalSize = position;
 
         return FetchOutcome::Done;
@@ -727,23 +730,27 @@ Download::FetchOutcome Download::transportFailure(const std::wstring& error)
     return FetchOutcome::Retry;
 }
 
+void Download::waitForWorkers()
+{
+    std::unique_lock lock(m_wakeMutex);
+    m_wake.wait_for(lock, MONITOR_INTERVAL, [this] { return m_activeWorkers == 0; });
+}
+
+void Download::publishSpeed(double bytesPerSecond)
+{
+    const std::scoped_lock lock(m_mutex);
+    m_speed = bytesPerSecond;
+}
+
 void Download::monitor()
 {
     SpeedMeter meter;
     auto lastSave = std::chrono::steady_clock::now();
 
     while (m_activeWorkers > 0) {
-        {
-            std::unique_lock lock(m_wakeMutex);
-            m_wake.wait_for(lock, MONITOR_INTERVAL, [this] { return m_activeWorkers == 0; });
-        }
-
+        waitForWorkers();
         meter.sample(receivedBytes());
-        {
-            const std::lock_guard lock(m_mutex);
-            m_speed = meter.bytesPerSecond();
-        }
-
+        publishSpeed(meter.bytesPerSecond());
         notify();
         const auto now = std::chrono::steady_clock::now();
 
@@ -756,10 +763,7 @@ void Download::monitor()
 
 void Download::conclude()
 {
-    {
-        const std::lock_guard lock(m_mutex);
-        m_speed = 0.0;
-    }
+    publishSpeed(0.0);
 
     if (m_file.isOpen() && !m_aborted && m_segments.complete()) {
         finishCompleted();
@@ -795,7 +799,7 @@ void Download::finishCompleted()
         moveFlags |= MOVEFILE_REPLACE_EXISTING;
     }
 
-    if (!MoveFileExW(partPath().c_str(), finalPath.c_str(), moveFlags)) {
+    if (MoveFileExW(partPath().c_str(), finalPath.c_str(), moveFlags) == 0) {
         recordError(trf("error.rename", describeSystemError(GetLastError())));
         finishRun(DownloadStatus::Failed);
 
@@ -806,7 +810,7 @@ void Download::finishCompleted()
     markFromInternet(finalPath, request().url, referrerOf(request().headers));
     applyServerTime(finalPath);
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         m_request.fileName = finalName;
         m_completedPath = finalPath;
         m_error.clear();
@@ -829,7 +833,7 @@ void Download::saveState()
 
     ResumeState state;
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         state.url = m_remote.finalUrl;
         state.totalSize = m_totalSize.value_or(0);
         state.etag = m_remote.etag;
@@ -845,7 +849,7 @@ void Download::saveState()
 
 void Download::recordError(const std::wstring& error)
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     m_error = error;
 }
 
@@ -860,7 +864,7 @@ void Download::abort(const std::wstring& reason)
 
 void Download::cancelRequests()
 {
-    const std::lock_guard lock(m_requestsMutex);
+    const std::scoped_lock lock(m_requestsMutex);
 
     for (HttpRequest* request : m_requests) {
         request->cancel();
@@ -883,7 +887,7 @@ bool Download::waitFor(std::chrono::milliseconds delay)
 void Download::setStatus(DownloadStatus status)
 {
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         m_status = status;
     }
 
@@ -904,7 +908,7 @@ uint64_t Download::receivedBytes() const
     const std::vector<Segment> pending = m_segments.pending();
     std::optional<uint64_t> total;
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         total = m_totalSize;
     }
 
@@ -944,7 +948,7 @@ std::wstring Download::statePath() const
 
 DownloadTuning Download::tuning() const
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
     return m_tuning;
 }
 
@@ -964,7 +968,7 @@ void Download::applyServerTime(const std::wstring& path) const
 {
     std::wstring lastModified;
     {
-        const std::lock_guard lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
 
         if (!m_tuning.useServerTime) {
             return;
@@ -976,13 +980,13 @@ void Download::applyServerTime(const std::wstring& path) const
     SYSTEMTIME systemTime{};
     FILETIME fileTime{};
 
-    if (lastModified.empty() || !WinHttpTimeToSystemTime(lastModified.c_str(), &systemTime) ||
-        !SystemTimeToFileTime(&systemTime, &fileTime)) {
+    if (lastModified.empty() || (WinHttpTimeToSystemTime(lastModified.c_str(), &systemTime) == 0) ||
+        (SystemTimeToFileTime(&systemTime, &fileTime) == 0)) {
         return;
     }
 
-    const HANDLE file = CreateFileW(path.c_str(), FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
-                                    FILE_ATTRIBUTE_NORMAL, nullptr);
+    HANDLE file = CreateFileW(path.c_str(), FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+                              FILE_ATTRIBUTE_NORMAL, nullptr);
 
     if (file == INVALID_HANDLE_VALUE) {
         return;

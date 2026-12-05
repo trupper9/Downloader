@@ -1,5 +1,6 @@
 #include "ReleaseNotes.h"
 
+#include <algorithm>
 #include <array>
 
 namespace dl {
@@ -70,13 +71,7 @@ std::wstring plainText(std::wstring_view markdown)
 
 bool startsWithBullet(std::wstring_view line)
 {
-    for (const std::wstring_view mark : BULLET_MARKS) {
-        if (line.starts_with(mark)) {
-            return true;
-        }
-    }
-
-    return false;
+    return std::ranges::any_of(BULLET_MARKS, [line](std::wstring_view mark) { return line.starts_with(mark); });
 }
 
 NoteLine noteFrom(std::wstring_view line)
@@ -85,17 +80,17 @@ NoteLine noteFrom(std::wstring_view line)
         const size_t textStart = line.find_first_not_of(L'#');
 
         if (textStart == std::wstring_view::npos) {
-            return {NoteKind::Heading, {}};
+            return {.kind = NoteKind::Heading, .text = {}};
         }
 
-        return {NoteKind::Heading, plainText(trimmed(line.substr(textStart)))};
+        return {.kind = NoteKind::Heading, .text = plainText(trimmed(line.substr(textStart)))};
     }
 
     if (startsWithBullet(line)) {
-        return {NoteKind::Bullet, plainText(trimmed(line.substr(2)))};
+        return {.kind = NoteKind::Bullet, .text = plainText(trimmed(line.substr(2)))};
     }
 
-    return {NoteKind::Paragraph, plainText(line)};
+    return {.kind = NoteKind::Paragraph, .text = plainText(line)};
 }
 
 }  // namespace

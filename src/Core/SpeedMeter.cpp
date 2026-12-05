@@ -11,7 +11,7 @@ constexpr size_t MIN_SAMPLES = 2;
 
 void SpeedMeter::sample(uint64_t totalBytes, Clock::time_point now)
 {
-    m_samples.push_back(Sample{now, totalBytes});
+    m_samples.push_back(Sample{.time = now, .bytes = totalBytes});
 
     while (m_samples.size() > MIN_SAMPLES && now - m_samples.front().time > WINDOW) {
         m_samples.pop_front();

@@ -1,9 +1,12 @@
 #include "Pipe.h"
 
+#include "Environment.h"
+
 #include <windows.h>
 
 #include <sddl.h>
 
+#include <exception>
 #include <format>
 #include <functional>
 #include <vector>
@@ -25,12 +28,15 @@ constexpr DWORD CLIENT_FLAGS = SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION;
 
 std::wstring currentUserName()
 {
-    wchar_t name[MAX_USER_NAME + 1] = {};
+    std::wstring name(MAX_USER_NAME + 1, L'\0');
     DWORD size = MAX_USER_NAME + 1;
 
-    if (!GetUserNameW(name, &size)) {
+    if (GetUserNameW(name.data(), &size) == 0) {
         return L"user";
     }
+
+    // The size includes the final zero.
+    name.resize(size - 1);
 
     return name;
 }
@@ -47,15 +53,15 @@ std::wstring tokenUserSid(HANDLE token)
 
     // Room for the TOKEN_USER plus the SID that follows it, in whole TOKEN_USER elements.
     std::vector<TOKEN_USER> buffer((size + sizeof(TOKEN_USER) - 1) / sizeof(TOKEN_USER));
-    const DWORD capacity = static_cast<DWORD>(buffer.size() * sizeof(TOKEN_USER));
+    const auto capacity = static_cast<DWORD>(buffer.size() * sizeof(TOKEN_USER));
 
-    if (!GetTokenInformation(token, TokenUser, buffer.data(), capacity, &size)) {
+    if (GetTokenInformation(token, TokenUser, buffer.data(), capacity, &size) == 0) {
         return {};
     }
 
     wchar_t* text = nullptr;
 
-    if (!ConvertSidToStringSidW(buffer.front().User.Sid, &text)) {
+    if (ConvertSidToStringSidW(buffer.front().User.Sid, &text) == 0) {
         return {};
     }
 
@@ -69,7 +75,7 @@ std::wstring processUserSid(HANDLE process)
 {
     HANDLE token = nullptr;
 
-    if (!OpenProcessToken(process, TOKEN_QUERY, &token)) {
+    if (OpenProcessToken(process, TOKEN_QUERY, &token) == 0) {
         return {};
     }
 
@@ -90,7 +96,7 @@ bool serverIsCurrentUser(HANDLE pipe)
 {
     ULONG serverProcessId = 0;
 
-    if (!GetNamedPipeServerProcessId(pipe, &serverProcessId)) {
+    if (GetNamedPipeServerProcessId(pipe, &serverProcessId) == 0) {
         return false;
     }
 
@@ -131,6 +137,8 @@ public:
 
     OwnerOnlySecurity(const OwnerOnlySecurity&) = delete;
     OwnerOnlySecurity& operator=(const OwnerOnlySecurity&) = delete;
+    OwnerOnlySecurity(OwnerOnlySecurity&&) = delete;
+    OwnerOnlySecurity& operator=(OwnerOnlySecurity&&) = delete;
 
     SECURITY_ATTRIBUTES* attributes()
     {
@@ -166,7 +174,8 @@ std::string readAll(HANDLE pipe)
     DWORD received = 0;
 
     while (message.size() < MAX_MESSAGE_BYTES &&
-           ReadFile(pipe, buffer.data(), static_cast<DWORD>(buffer.size()), &received, nullptr) && received > 0) {
+           (ReadFile(pipe, buffer.data(), static_cast<DWORD>(buffer.size()), &received, nullptr) != 0) &&
+           received > 0) {
         message.append(buffer.data(), received);
     }
 
@@ -179,25 +188,24 @@ std::wstring appPipeName()
 {
     DWORD session = 0;
     ProcessIdToSessionId(GetCurrentProcessId(), &session);
-    const std::wstring name = std::format(L"\\\\.\\pipe\\Downloader.{}.{}", currentUserName(), session);
+    std::wstring name = std::format(L"\\\\.\\pipe\\Downloader.{}.{}", currentUserName(), session);
 
     // With its own data folder (tests), the channel is its own too: a test app never
     // hands requests to the Downloader the user is using, nor receives its requests.
-    wchar_t dataDirectory[MAX_PATH] = {};
-    const DWORD length = GetEnvironmentVariableW(L"DOWNLOADER_DATA_DIR", dataDirectory, MAX_PATH);
+    const std::wstring dataDirectory = environmentValue(L"DOWNLOADER_DATA_DIR");
 
-    if (length == 0 || length >= MAX_PATH) {
+    if (dataDirectory.empty()) {
         return name;
     }
 
-    return std::format(L"{}.{:x}", name, std::hash<std::wstring>{}(std::wstring(dataDirectory, length)));
+    return std::format(L"{}.{:x}", name, std::hash<std::wstring>{}(dataDirectory));
 }
 
 bool sendToApp(const std::string& message, std::chrono::milliseconds timeout)
 {
     const std::wstring name = appPipeName();
 
-    if (!WaitNamedPipeW(name.c_str(), static_cast<DWORD>(timeout.count()))) {
+    if (WaitNamedPipeW(name.c_str(), static_cast<DWORD>(timeout.count())) == 0) {
         return false;
     }
 
@@ -213,7 +221,7 @@ bool sendToApp(const std::string& message, std::chrono::milliseconds timeout)
     }
 
     DWORD written = 0;
-    const bool sent = WriteFile(pipe, message.data(), static_cast<DWORD>(message.size()), &written, nullptr) &&
+    const bool sent = (WriteFile(pipe, message.data(), static_cast<DWORD>(message.size()), &written, nullptr) != 0) &&
                       written == message.size();
     CloseHandle(pipe);
 
@@ -222,7 +230,12 @@ bool sendToApp(const std::string& message, std::chrono::milliseconds timeout)
 
 PipeServer::~PipeServer()
 {
-    stop();
+    // A destructor must not throw; stopping can only fail on memory or thread errors.
+    try {
+        stop();
+    } catch (const std::exception&) {
+        return;
+    }
 }
 
 void PipeServer::start(Handler handler)
@@ -255,7 +268,7 @@ void PipeServer::serve()
     HANDLE pipe = createInstance(name, security, FILE_FLAG_FIRST_PIPE_INSTANCE);
 
     while (!m_stopping && pipe != INVALID_HANDLE_VALUE) {
-        const bool connected = ConnectNamedPipe(pipe, nullptr) || clientAlreadyCame(GetLastError());
+        const bool connected = (ConnectNamedPipe(pipe, nullptr) != 0) || clientAlreadyCame(GetLastError());
         std::string message;
 
         if (connected) {
@@ -263,7 +276,7 @@ void PipeServer::serve()
         }
 
         // The next instance is created before this one closes: the name is never free for another process.
-        const HANDLE next = createInstance(name, security, 0);
+        HANDLE next = createInstance(name, security, 0);
         DisconnectNamedPipe(pipe);
         CloseHandle(pipe);
         pipe = next;

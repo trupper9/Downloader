@@ -137,6 +137,8 @@ private:
     FetchOutcome streamBody(HttpRequest& http, size_t index);
     FetchOutcome finishStream(size_t index);
     FetchOutcome transportFailure(const std::wstring& error);
+    void waitForWorkers();
+    void publishSpeed(double bytesPerSecond);
     void monitor();
 
     void conclude();

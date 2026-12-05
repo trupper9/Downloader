@@ -1,5 +1,6 @@
 #include "Localization.h"
 
+#include "Environment.h"
 #include "Text.h"
 
 #include <windows.h>
@@ -8,6 +9,7 @@
 #include <bit>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <shared_mutex>
 #include <unordered_map>
 
@@ -15,7 +17,7 @@ namespace dl {
 
 namespace {
 
-constexpr wchar_t RESOURCE_TYPE[] = L"LANG";
+constexpr const wchar_t* RESOURCE_TYPE = L"LANG";
 constexpr std::string_view TAG_KEY = "language.tag";
 constexpr std::string_view NAME_KEY = "language.name";
 constexpr std::string_view UTF8_BOM = "\xEF\xBB\xBF";
@@ -25,8 +27,7 @@ constexpr char COMMENT = '#';
 constexpr char ASSIGN = '=';
 constexpr char LINE_END = '\n';
 constexpr wchar_t SUBTAG_SEPARATOR = L'-';
-constexpr wchar_t LANGUAGE_VARIABLE[] = L"DOWNLOADER_LANGUAGE";
-constexpr DWORD LANGUAGE_VARIABLE_SIZE = 32;
+constexpr std::wstring_view LANGUAGE_VARIABLE = L"DOWNLOADER_LANGUAGE";
 
 using Catalog = std::unordered_map<std::string, std::wstring>;
 
@@ -107,7 +108,7 @@ Catalog parseCatalog(std::string_view text)
 
 std::string_view resourceText(HMODULE module, LPCWSTR type, LPCWSTR name)
 {
-    const HRSRC info = FindResourceW(module, name, type);
+    HRSRC info = FindResourceW(module, name, type);
 
     if (info == nullptr) {
         return {};
@@ -115,7 +116,7 @@ std::string_view resourceText(HMODULE module, LPCWSTR type, LPCWSTR name)
 
     const auto* bytes = static_cast<const char*>(LockResource(LoadResource(module, info)));
 
-    return std::string_view(bytes, SizeofResource(module, info));
+    return {bytes, SizeofResource(module, info)};
 }
 
 BOOL CALLBACK collectCatalog(HMODULE module, LPCWSTR type, LPWSTR name, LONG_PTR target)
@@ -146,7 +147,7 @@ const std::map<std::wstring, Catalog>& embeddedCatalogs()
 std::wstring lowered(std::wstring_view text)
 {
     std::wstring result(text);
-    std::transform(result.begin(), result.end(), result.begin(), [](wchar_t c) { return static_cast<wchar_t>(towlower(c)); });
+    std::ranges::transform(result, result.begin(), [](wchar_t c) { return static_cast<wchar_t>(towlower(c)); });
 
     return result;
 }
@@ -181,20 +182,25 @@ std::vector<std::wstring> preferredUiLanguages()
     ULONG count = 0;
     ULONG size = 0;
 
-    if (!GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, nullptr, &size) || size == 0) {
+    if ((GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, nullptr, &size) == 0) || size == 0) {
         return {};
     }
 
     std::wstring buffer(size, L'\0');
 
-    if (!GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, buffer.data(), &size)) {
+    if (GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, buffer.data(), &size) == 0) {
         return {};
     }
 
+    // A list of names, each one ending with a zero, and an empty name at the end.
     std::vector<std::wstring> languages;
+    size_t start = 0;
+    size_t end = buffer.find(L'\0', start);
 
-    for (const wchar_t* item = buffer.c_str(); *item != L'\0'; item += wcslen(item) + 1) {
-        languages.emplace_back(item);
+    while (end != std::wstring::npos && end > start) {
+        languages.push_back(buffer.substr(start, end - start));
+        start = end + 1;
+        end = buffer.find(L'\0', start);
     }
 
     return languages;
@@ -203,22 +209,15 @@ std::vector<std::wstring> preferredUiLanguages()
 // DOWNLOADER_LANGUAGE=es forces a language without touching the options (tests and translators).
 std::wstring forcedLanguage()
 {
-    wchar_t buffer[LANGUAGE_VARIABLE_SIZE] = {};
-    const DWORD length = GetEnvironmentVariableW(LANGUAGE_VARIABLE, buffer, LANGUAGE_VARIABLE_SIZE);
-
-    if (length == 0 || length >= LANGUAGE_VARIABLE_SIZE) {
-        return {};
-    }
-
-    return std::wstring(buffer, length);
+    return environmentValue(std::wstring(LANGUAGE_VARIABLE));
 }
 
 void loadLanguage(State& current, std::wstring tag)
 {
-    const std::wstring forced = forcedLanguage();
+    std::wstring forced = forcedLanguage();
 
     if (!forced.empty()) {
-        tag = forced;
+        tag = std::move(forced);
     }
 
     std::wstring chosen = matchLanguage(tag);
@@ -244,6 +243,25 @@ void loadLanguage(State& current, std::wstring tag)
     current.loaded = true;
 }
 
+// Text of the key once a language is loaded; empty before that.
+std::optional<std::wstring> loadedText(std::string_view key)
+{
+    State& current = state();
+    const std::shared_lock lock(current.mutex);
+
+    if (!current.loaded) {
+        return std::nullopt;
+    }
+
+    const auto found = current.texts.find(std::string(key));
+
+    if (found == current.texts.end()) {
+        return fromUtf8(key);
+    }
+
+    return found->second;
+}
+
 }  // namespace
 
 std::vector<LanguageInfo> availableLanguages()
@@ -257,7 +275,7 @@ std::vector<LanguageInfo> availableLanguages()
             name = catalog.at(std::string(NAME_KEY));
         }
 
-        languages.push_back(LanguageInfo{tag, name});
+        languages.push_back(LanguageInfo{.tag = tag, .name = name});
     }
 
     return languages;
@@ -266,7 +284,7 @@ std::vector<LanguageInfo> availableLanguages()
 std::wstring systemLanguage()
 {
     for (const std::wstring& language : preferredUiLanguages()) {
-        const std::wstring match = matchLanguage(language);
+        std::wstring match = matchLanguage(language);
 
         if (!match.empty()) {
             return match;
@@ -294,25 +312,16 @@ std::wstring currentLanguage()
 
 std::wstring tr(std::string_view key)
 {
-    State& current = state();
-    {
-        const std::shared_lock lock(current.mutex);
+    std::optional<std::wstring> text = loadedText(key);
 
-        if (current.loaded) {
-            const auto found = current.texts.find(std::string(key));
-
-            if (found == current.texts.end()) {
-                return fromUtf8(key);
-            }
-
-            return found->second;
-        }
+    if (text) {
+        return *std::move(text);
     }
 
     // Nobody chose a language yet: use the Windows one.
     useLanguage({});
 
-    return tr(key);
+    return loadedText(key).value_or(fromUtf8(key));
 }
 
 }  // namespace dl

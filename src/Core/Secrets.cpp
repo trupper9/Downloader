@@ -5,6 +5,7 @@
 #include <wincrypt.h>
 
 #include <cstring>
+#include <string_view>
 #include <vector>
 
 #pragma comment(lib, "crypt32.lib")
@@ -13,7 +14,7 @@ namespace dl {
 
 namespace {
 
-constexpr wchar_t SECRET_DESCRIPTION[] = L"Downloader";
+constexpr const wchar_t* SECRET_DESCRIPTION = L"Downloader";
 constexpr DWORD BASE64_FLAGS = CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF;
 
 std::wstring toBase64(const BYTE* data, DWORD size)
@@ -33,7 +34,7 @@ std::vector<BYTE> fromBase64(const std::wstring& text)
     CryptStringToBinaryW(text.c_str(), 0, CRYPT_STRING_BASE64, nullptr, &size, nullptr, nullptr);
     std::vector<BYTE> bytes(size);
 
-    if (!CryptStringToBinaryW(text.c_str(), 0, CRYPT_STRING_BASE64, bytes.data(), &size, nullptr, nullptr)) {
+    if (CryptStringToBinaryW(text.c_str(), 0, CRYPT_STRING_BASE64, bytes.data(), &size, nullptr, nullptr) == 0) {
         return {};
     }
 
@@ -52,13 +53,13 @@ std::wstring protectSecret(const std::wstring& plain)
 
     std::vector<BYTE> plainBytes(plain.size() * sizeof(wchar_t));
     std::memcpy(plainBytes.data(), plain.data(), plainBytes.size());
-    DATA_BLOB input{static_cast<DWORD>(plainBytes.size()), plainBytes.data()};
+    DATA_BLOB input{.cbData = static_cast<DWORD>(plainBytes.size()), .pbData = plainBytes.data()};
     DATA_BLOB output{};
     const BOOL isProtected =
         CryptProtectData(&input, SECRET_DESCRIPTION, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output);
     SecureZeroMemory(plainBytes.data(), plainBytes.size());
 
-    if (!isProtected) {
+    if (isProtected == 0) {
         return {};
     }
 
@@ -76,10 +77,10 @@ std::wstring unprotectSecret(const std::wstring& protectedBase64)
         return {};
     }
 
-    DATA_BLOB input{static_cast<DWORD>(bytes.size()), bytes.data()};
+    DATA_BLOB input{.cbData = static_cast<DWORD>(bytes.size()), .pbData = bytes.data()};
     DATA_BLOB output{};
 
-    if (!CryptUnprotectData(&input, nullptr, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output)) {
+    if (CryptUnprotectData(&input, nullptr, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output) == 0) {
         return {};
     }
 
