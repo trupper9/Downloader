@@ -51,6 +51,7 @@
     <ClCompile Include="EngineTests.cpp" />
     <ClCompile Include="SettingsTests.cpp" />
     <ClCompile Include="SecurityTests.cpp" />
+    <ClCompile Include="ReleaseNotesTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Check.h" />

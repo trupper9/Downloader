@@ -10,7 +10,9 @@ Roda todos os testes do Downloader (o CI roda este mesmo script antes de cada ve
   5. Motor de ponta a ponta (dl.exe contra um servidor local): velocidade, retomada, falhas,
      redirecionamentos, marca da web.
   6. O app abre de verdade em cada idioma e continua aberto, com a janela principal.
-  7. Memória do app: abre e cancela a captura e baixa dezenas de arquivos, e confere que memória,
+  7. Atualização: com uma versão nova simulada, a janela com as novidades abre sozinha, Enter
+     abre a de progresso e o app fecha sozinho para reiniciar.
+  8. Memória do app: abre e cancela a captura e baixa dezenas de arquivos, e confere que memória,
      handles, objetos GDI/USER e threads não crescem sem parar.
 
 A verificação de memória do Core (Debug + AddressSanitizer) fica em scripts/memory-check.ps1.
@@ -36,6 +38,7 @@ Invoke-Suite 'Extensão' { node --test (Join-Path $root 'tests\extension_tests.m
 Invoke-Suite 'Host do navegador' { python -I (Join-Path $root 'tests\host_tests.py') (Join-Path $bin 'DownloaderHost.exe') }
 Invoke-Suite 'Motor' { python -I (Join-Path $root 'tests\engine_tests.py') (Join-Path $bin 'dl.exe') }
 Invoke-Suite 'App abre' { python -I (Join-Path $root 'tests\app_smoke_test.py') (Join-Path $bin 'Downloader.exe') }
+Invoke-Suite 'Atualização' { python -I (Join-Path $root 'tests\update_window_test.py') (Join-Path $bin 'Downloader.exe') }
 Invoke-Suite 'Memória do app' { python -I (Join-Path $root 'tests\memory_test.py') (Join-Path $bin 'Downloader.exe') }
 
 if ($failed.Count -gt 0) {

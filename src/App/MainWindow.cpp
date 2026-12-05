@@ -159,6 +159,8 @@ MainWindow::~MainWindow()
     m_progressWindows.clear();
     m_progressPool.reset();
     m_settingsWindow.reset();
+    m_updateOfferWindow.reset();
+    m_updateProgressWindow.reset();
     m_manager.reset();
 }
 
@@ -376,6 +378,8 @@ void MainWindow::exitApp()
     m_progressWindows.clear();
     m_progressPool.reset();
     m_settingsWindow.reset();
+    m_updateOfferWindow.reset();
+    m_updateProgressWindow.reset();
     m_trayAnimator.reset();
     m_tray.reset();
     // Para os downloads (gravando o estado de cada um) antes de o app sair.

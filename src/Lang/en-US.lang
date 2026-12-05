@@ -18,7 +18,7 @@ main.pauseAll = Pause all
 main.clearCompleted = Clear finished
 main.settings = Options
 main.updateAvailable = Update available
-main.updateNow = Update and restart
+main.updateNow = See what is new
 main.openFile = Open file
 main.showInFolder = Show in folder
 main.copyLink = Copy link
@@ -52,7 +52,6 @@ tray.exit = Exit
 notify.failed = Download failed
 notify.completed = Download complete
 notify.updateTitle = Downloader {} available
-notify.updateBody = Open Downloader to update.
 
 # Updates
 update.onlyInstalled = Updates only work in the version installed by Setup.
@@ -68,6 +67,23 @@ update.nonePending = No pending update
 update.noneDownloaded = No downloaded update
 update.currentVersion = Current version: {}
 update.checking = Checking…
+updateOffer.windowTitle = Update available
+updateOffer.heading = Version {} is available
+updateOffer.current = You have version {}.
+updateOffer.changes = What is new
+updateOffer.noNotes = This version came without notes.
+updateOffer.restartNote = Downloader downloads, installs and restarts by itself. Downloads in progress continue afterwards.
+updateOffer.later = Later
+updateOffer.accept = Update now
+updateProgress.windowTitle = Updating Downloader
+updateProgress.heading = Updating to version {}
+updateProgress.downloading = Downloading the update…
+updateProgress.preparing = Getting the installation ready…
+updateProgress.restarting = Restarting on the new version…
+updateProgress.failed = The update failed: {}
+updateProgress.hide = Hide
+updateProgress.close = Close
+updateProgress.retry = Try again
 
 # Capture window
 capture.title = New download

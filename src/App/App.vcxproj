@@ -77,6 +77,8 @@
     <None Include="TrayIcons.rc2" />
     <None Include="Ui\DuplicateWindow.xaml" />
     <None Include="Ui\ProgressWindow.xaml" />
+    <None Include="Ui\UpdateOfferWindow.xaml" />
+    <None Include="Ui\UpdateProgressWindow.xaml" />
     <None Include="Ui\SettingsWindow.xaml" />
     <None Include="Ui\CompletedWindow.xaml" />
     <None Include="Ui\MainWindow.xaml" />
@@ -105,6 +107,8 @@
     <ClInclude Include="PerfTrace.h" />
     <ClInclude Include="DuplicateWindow.h" />
     <ClInclude Include="ProgressWindow.h" />
+    <ClInclude Include="UpdateOfferWindow.h" />
+    <ClInclude Include="UpdateProgressWindow.h" />
     <ClInclude Include="Shell.h" />
     <ClInclude Include="Sounds.h" />
     <ClInclude Include="CompletedWindow.h" />
@@ -135,6 +139,8 @@
     <ClCompile Include="PerfTrace.cpp" />
     <ClCompile Include="DuplicateWindow.cpp" />
     <ClCompile Include="ProgressWindow.cpp" />
+    <ClCompile Include="UpdateOfferWindow.cpp" />
+    <ClCompile Include="UpdateProgressWindow.cpp" />
     <ClCompile Include="Shell.cpp" />
     <ClCompile Include="Sounds.cpp" />
     <ClCompile Include="CompletedWindow.cpp" />
