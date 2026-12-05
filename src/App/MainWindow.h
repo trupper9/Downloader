@@ -33,7 +33,7 @@ struct ListFilter {
 // Closing the window only hides it: the app stays in the tray until "Exit".
 class MainWindow {
 public:
-    explicit MainWindow(std::shared_ptr<PerfTrace> trace = nullptr);
+    explicit MainWindow(const std::shared_ptr<PerfTrace>& trace = nullptr);
     ~MainWindow();
     MainWindow(const MainWindow&) = delete;
     MainWindow& operator=(const MainWindow&) = delete;
@@ -49,7 +49,8 @@ private:
 
     void bindElements();
     void bindCommands();
-    void onClick(std::wstring_view elementName, Click action);
+    void onClick(std::wstring_view elementName, const Click& action);
+    dl::DownloadManager::Listener progressListener();
     void startManager();
     void createTrayIcon();
     void createWindowPools();
@@ -96,6 +97,7 @@ private:
     winrt::fire_and_forget installUpdate();
     void showUpdateOffer(const UpdateOffer& offer, bool manual);
     void openUpdateOffer();
+    void showUpdateProgress(int percent);
     void updateFailed(const std::wstring& error);
     void reportUpdateStatus(const std::wstring& status, bool canCheck);
 

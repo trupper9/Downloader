@@ -39,7 +39,7 @@ void playSound(const dl::Settings& settings, SoundEvent event)
 
 void playSoundFile(const std::wstring& path, SoundEvent event)
 {
-    if (!path.empty() && PlaySoundW(path.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT)) {
+    if (!path.empty() && (PlaySoundW(path.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT) != 0)) {
         return;
     }
 

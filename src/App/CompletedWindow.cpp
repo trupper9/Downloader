@@ -12,14 +12,14 @@ namespace Downloader {
 
 namespace {
 
-namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
+namespace controls = winrt::Microsoft::UI::Xaml::Controls;
 
 constexpr int WINDOW_WIDTH = 600;
 constexpr int WINDOW_HEIGHT = 190;
 
 WindowShellOptions shellOptions()
 {
-    return {IDR_COMPLETED_WINDOW_XAML, dl::tr("completed.title"), L"CompletedTitleBar", WINDOW_WIDTH, WINDOW_HEIGHT, true, true};
+    return {.xamlResource = IDR_COMPLETED_WINDOW_XAML, .title = dl::tr("completed.title"), .titleBarElement = L"CompletedTitleBar", .width = WINDOW_WIDTH, .height = WINDOW_HEIGHT, .dialog = true, .fitHeight = true};
 }
 
 }  // namespace
@@ -27,21 +27,21 @@ WindowShellOptions shellOptions()
 CompletedWindow::CompletedWindow(HICON icon, const dl::Settings& settings)
     : m_shell(shellOptions(), icon, settings)
 {
-    enableMiddleTrim(m_shell.element<Controls::TextBlock>(L"CompletedName"));
-    enableMiddleTrim(m_shell.element<Controls::TextBlock>(L"CompletedPath"));
-    m_shell.element<Controls::Button>(L"CompletedOpen").Click([this](auto&&, auto&&) {
+    enableMiddleTrim(m_shell.element<controls::TextBlock>(L"CompletedName"));
+    enableMiddleTrim(m_shell.element<controls::TextBlock>(L"CompletedPath"));
+    m_shell.element<controls::Button>(L"CompletedOpen").Click([this](auto&&, auto&&) {
         openWithShell(m_filePath);
         m_shell.dismiss();
     });
 
-    m_shell.element<Controls::Button>(L"CompletedFolder").Click([this](auto&&, auto&&) {
+    m_shell.element<controls::Button>(L"CompletedFolder").Click([this](auto&&, auto&&) {
         showInExplorer(m_filePath);
         m_shell.dismiss();
     });
 
-    m_shell.element<Controls::Button>(L"CompletedClose").Click([this](auto&&, auto&&) { m_shell.dismiss(); });
+    m_shell.element<controls::Button>(L"CompletedClose").Click([this](auto&&, auto&&) { m_shell.dismiss(); });
     m_shell.onDismissed([this] {
-        const auto dontShow = m_shell.element<Controls::CheckBox>(L"CompletedDontShow").IsChecked();
+        const auto dontShow = m_shell.element<controls::CheckBox>(L"CompletedDontShow").IsChecked();
 
         if (m_closed) {
             const Closed closed = std::move(m_closed);
@@ -61,13 +61,13 @@ void CompletedWindow::open(const dl::DownloadProgress& progress, const dl::Setti
     m_filePath = progress.filePath;
     m_closed = std::move(closed);
     m_shell.applyAppearance(settings);
-    setMiddleTrimmed(m_shell.element<Controls::TextBlock>(L"CompletedName"), progress.fileName);
-    m_shell.element<Controls::FontIcon>(L"CompletedIcon").Glyph(fileTypeGlyph(progress.fileName));
-    m_shell.element<Controls::TextBlock>(L"CompletedInfo")
+    setMiddleTrimmed(m_shell.element<controls::TextBlock>(L"CompletedName"), progress.fileName);
+    m_shell.element<controls::FontIcon>(L"CompletedIcon").Glyph(fileTypeGlyph(progress.fileName));
+    m_shell.element<controls::TextBlock>(L"CompletedInfo")
         .Text(dl::formatBytes(progress.totalBytes.value_or(progress.receivedBytes)));
-    setMiddleTrimmed(m_shell.element<Controls::TextBlock>(L"CompletedPath"), progress.filePath);
-    m_shell.element<Controls::CheckBox>(L"CompletedDontShow").IsChecked(false);
-    perfMark(trace, L"dados preenchidos");
+    setMiddleTrimmed(m_shell.element<controls::TextBlock>(L"CompletedPath"), progress.filePath);
+    m_shell.element<controls::CheckBox>(L"CompletedDontShow").IsChecked(false);
+    perfMark(trace, L"data filled in");
     m_shell.present(trace);
 }
 

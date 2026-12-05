@@ -59,7 +59,7 @@ private:
     void configure(const WindowShellOptions& options, HICON icon);
     void applyCaptureScale();
     // Runs `done` after `frames` frames drawn with the content already loaded.
-    void afterFrames(int frames, const std::shared_ptr<PerfTrace>& trace, std::function<void()> done);
+    void afterFrames(int frames, const std::shared_ptr<PerfTrace>& trace, const std::function<void()>& done);
 
     winrt::Microsoft::UI::Xaml::Window m_window;
     winrt::Microsoft::UI::Xaml::FrameworkElement m_root{nullptr};

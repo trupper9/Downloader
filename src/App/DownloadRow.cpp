@@ -16,7 +16,7 @@ namespace Downloader {
 
 namespace {
 
-namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
+namespace controls = winrt::Microsoft::UI::Xaml::Controls;
 
 
 struct StatusGlyph {
@@ -26,17 +26,17 @@ struct StatusGlyph {
 
 // Segoe Fluent icons for each status.
 constexpr std::array<StatusGlyph, 6> STATUS_GLYPHS = {{
-    {dl::DownloadStatus::Queued, L"\xE823"},
-    {dl::DownloadStatus::Connecting, L"\xE895"},
-    {dl::DownloadStatus::Downloading, L"\xE896"},
-    {dl::DownloadStatus::Paused, L"\xE769"},
-    {dl::DownloadStatus::Completed, L"\xE73E"},
-    {dl::DownloadStatus::Failed, L"\xE783"},
+    {.status = dl::DownloadStatus::Queued, .glyph = L"\xE823"},
+    {.status = dl::DownloadStatus::Connecting, .glyph = L"\xE895"},
+    {.status = dl::DownloadStatus::Downloading, .glyph = L"\xE896"},
+    {.status = dl::DownloadStatus::Paused, .glyph = L"\xE769"},
+    {.status = dl::DownloadStatus::Completed, .glyph = L"\xE73E"},
+    {.status = dl::DownloadStatus::Failed, .glyph = L"\xE783"},
 }};
 
 std::wstring_view glyphFor(dl::DownloadStatus status)
 {
-    const auto found = std::find_if(STATUS_GLYPHS.begin(), STATUS_GLYPHS.end(),
+    const auto found = std::ranges::find_if(STATUS_GLYPHS,
                                     [status](const StatusGlyph& entry) { return entry.status == status; });
 
     return found->glyph;
@@ -53,11 +53,11 @@ DownloadRow::DownloadRow(uint64_t id, const dl::DownloadRequest& request)
 
     m_root = loadXaml(IDR_DOWNLOAD_ROW_XAML);
     m_root.Tag(winrt::box_value(id));
-    m_icon = findElement<Controls::FontIcon>(m_root, L"RowIcon");
-    m_name = findElement<Controls::TextBlock>(m_root, L"RowName");
-    m_status = findElement<Controls::TextBlock>(m_root, L"RowStatus");
-    m_bar = findElement<Controls::ProgressBar>(m_root, L"RowProgress");
-    m_detail = findElement<Controls::TextBlock>(m_root, L"RowDetail");
+    m_icon = findElement<controls::FontIcon>(m_root, L"RowIcon");
+    m_name = findElement<controls::TextBlock>(m_root, L"RowName");
+    m_status = findElement<controls::TextBlock>(m_root, L"RowStatus");
+    m_bar = findElement<controls::ProgressBar>(m_root, L"RowProgress");
+    m_detail = findElement<controls::TextBlock>(m_root, L"RowDetail");
     enableMiddleTrim(m_name);
     enableMiddleTrim(m_detail);
     setMiddleTrimmed(m_name, dl::tr("row.unknownName"));

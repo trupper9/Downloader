@@ -18,6 +18,7 @@ struct App : winrt::Microsoft::UI::Xaml::ApplicationT<App, winrt::Microsoft::UI:
     winrt::com_array<winrt::Microsoft::UI::Xaml::Markup::XmlnsDefinition> GetXmlnsDefinitions();
 
 private:
+    void startPipe(MainWindow* window);
     void softenFocusVisuals();
     winrt::Microsoft::UI::Xaml::XamlTypeInfo::XamlControlsXamlMetaDataProvider& controlsProvider();
 

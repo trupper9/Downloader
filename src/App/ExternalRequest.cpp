@@ -4,6 +4,7 @@
 
 #include "Text.h"
 
+#include <span>
 #include <algorithm>
 #include <array>
 #include <vector>
@@ -25,9 +26,9 @@ struct HeaderField {
 
 // JSON fields that become HTTP headers, so the server treats us like the browser.
 constexpr std::array<HeaderField, 3> HEADER_FIELDS = {{
-    {L"referrer", L"Referer"},
-    {L"cookies", L"Cookie"},
-    {L"userAgent", L"User-Agent"},
+    {.jsonKey = L"referrer", .headerName = L"Referer"},
+    {.jsonKey = L"cookies", .headerName = L"Cookie"},
+    {.jsonKey = L"userAgent", .headerName = L"User-Agent"},
 }};
 
 std::wstring stringField(const JsonObject& object, std::wstring_view key)
@@ -39,13 +40,20 @@ std::vector<std::wstring> commandLineArguments()
 {
     int count = 0;
     LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &count);
-    std::vector<std::wstring> result;
 
-    for (int i = 1; i < count; ++i) {
-        result.emplace_back(arguments[i]);
+    if (arguments == nullptr) {
+        return {};
     }
 
-    LocalFree(arguments);
+    // The first argument is the program itself.
+    const std::span<LPWSTR> all(arguments, static_cast<size_t>(count));
+    std::vector<std::wstring> result;
+
+    if (count > 1) {
+        result.assign(all.begin() + 1, all.end());
+    }
+
+    LocalFree(static_cast<HLOCAL>(arguments));
 
     return result;
 }
@@ -53,7 +61,7 @@ std::vector<std::wstring> commandLineArguments()
 std::wstring firstUrlArgument()
 {
     const std::vector<std::wstring> arguments = commandLineArguments();
-    const auto url = std::find_if(arguments.begin(), arguments.end(), isWebUrl);
+    const auto url = std::ranges::find_if(arguments, isWebUrl);
 
     if (url == arguments.end()) {
         return {};
@@ -78,7 +86,7 @@ bool isWebUrl(const std::wstring& text)
 bool hasArgument(std::wstring_view argument)
 {
     const std::vector<std::wstring> arguments = commandLineArguments();
-    return std::find(arguments.begin(), arguments.end(), argument) != arguments.end();
+    return std::ranges::find(arguments, argument) != arguments.end();
 }
 
 bool startsInTray()

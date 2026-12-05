@@ -2,6 +2,7 @@
 
 #include "PerfTrace.h"
 
+#include "Environment.h"
 #include "Paths.h"
 #include "PartFile.h"
 #include "Text.h"
@@ -15,24 +16,20 @@ namespace Downloader {
 
 namespace {
 
-constexpr wchar_t ENABLE_VARIABLE[] = L"DOWNLOADER_PERF";
-constexpr wchar_t LOG_FILE[] = L"perf.log";
+constexpr std::wstring_view ENABLE_VARIABLE = L"DOWNLOADER_PERF";
+constexpr std::wstring_view LOG_FILE = L"perf.log";
 
 bool tracingEnabled()
 {
-    static const bool enabled = [] {
-        wchar_t value[2] = {};
-        return GetEnvironmentVariableW(ENABLE_VARIABLE, value, 2) > 0 && value[0] == L'1';
-    }();
-
+    static const bool enabled = dl::isEnvironmentSwitchOn(std::wstring(ENABLE_VARIABLE));
     return enabled;
 }
 
 void writeLine(const std::wstring& line)
 {
     static std::mutex mutex;
-    const std::lock_guard lock(mutex);
-    std::ofstream file(dl::joinPath(dl::defaultDataDirectory(), LOG_FILE), std::ios::app | std::ios::binary);
+    const std::scoped_lock lock(mutex);
+    std::ofstream file(dl::joinPath(dl::defaultDataDirectory(), std::wstring(LOG_FILE)), std::ios::app | std::ios::binary);
     file << dl::toUtf8(line) << '\n';
 }
 

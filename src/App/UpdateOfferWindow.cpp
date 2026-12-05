@@ -10,8 +10,8 @@ namespace Downloader {
 
 namespace {
 
-namespace Xaml = winrt::Microsoft::UI::Xaml;
-namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
+namespace xaml = winrt::Microsoft::UI::Xaml;
+namespace controls = winrt::Microsoft::UI::Xaml::Controls;
 
 constexpr int WINDOW_WIDTH = 580;
 constexpr int WINDOW_HEIGHT = 560;
@@ -20,48 +20,48 @@ constexpr std::wstring_view BULLET = L"•";
 
 WindowShellOptions shellOptions()
 {
-    return {IDR_UPDATE_OFFER_WINDOW_XAML, dl::tr("updateOffer.windowTitle"), L"UpdateOfferTitleBar", WINDOW_WIDTH,
-            WINDOW_HEIGHT, true, false};
+    return {.xamlResource = IDR_UPDATE_OFFER_WINDOW_XAML, .title = dl::tr("updateOffer.windowTitle"), .titleBarElement = L"UpdateOfferTitleBar", .width = WINDOW_WIDTH,
+            .height = WINDOW_HEIGHT, .dialog = true, .fitHeight = false};
 }
 
-Xaml::Style namedStyle(std::wstring_view name)
+xaml::Style namedStyle(std::wstring_view name)
 {
-    return Xaml::Application::Current().Resources().Lookup(winrt::box_value(winrt::hstring(name))).as<Xaml::Style>();
+    return xaml::Application::Current().Resources().Lookup(winrt::box_value(winrt::hstring(name))).as<xaml::Style>();
 }
 
-Controls::TextBlock wrappedText(const std::wstring& text)
+controls::TextBlock wrappedText(const std::wstring& text)
 {
-    Controls::TextBlock block;
+    controls::TextBlock block;
     block.Text(text);
-    block.TextWrapping(Xaml::TextWrapping::Wrap);
+    block.TextWrapping(xaml::TextWrapping::Wrap);
     block.IsTextSelectionEnabled(true);
 
     return block;
 }
 
-Xaml::UIElement bulletRow(const std::wstring& text)
+xaml::UIElement bulletRow(const std::wstring& text)
 {
-    Controls::Grid row;
-    Controls::ColumnDefinition bulletColumn;
-    bulletColumn.Width(Xaml::GridLengthHelper::FromPixels(BULLET_COLUMN_WIDTH));
+    controls::Grid const row;
+    controls::ColumnDefinition const bulletColumn;
+    bulletColumn.Width(xaml::GridLengthHelper::FromPixels(BULLET_COLUMN_WIDTH));
     row.ColumnDefinitions().Append(bulletColumn);
-    row.ColumnDefinitions().Append(Controls::ColumnDefinition());
-    const Controls::TextBlock bullet = wrappedText(std::wstring(BULLET));
-    const Controls::TextBlock body = wrappedText(text);
-    Controls::Grid::SetColumn(body, 1);
+    row.ColumnDefinitions().Append(controls::ColumnDefinition());
+    const controls::TextBlock bullet = wrappedText(std::wstring(BULLET));
+    const controls::TextBlock body = wrappedText(text);
+    controls::Grid::SetColumn(body, 1);
     row.Children().Append(bullet);
     row.Children().Append(body);
 
     return row;
 }
 
-Xaml::UIElement noteElement(const dl::NoteLine& note)
+xaml::UIElement noteElement(const dl::NoteLine& note)
 {
     if (note.kind == dl::NoteKind::Bullet) {
         return bulletRow(note.text);
     }
 
-    Controls::TextBlock block = wrappedText(note.text);
+    controls::TextBlock const block = wrappedText(note.text);
 
     if (note.kind == dl::NoteKind::Heading) {
         block.Style(namedStyle(L"BodyStrongTextBlockStyle"));
@@ -75,8 +75,8 @@ Xaml::UIElement noteElement(const dl::NoteLine& note)
 UpdateOfferWindow::UpdateOfferWindow(HICON icon, const dl::Settings& settings)
     : m_shell(shellOptions(), icon, settings)
 {
-    m_shell.element<Controls::Button>(L"UpdateOfferLater").Click([this](auto&&, auto&&) { m_shell.dismiss(); });
-    m_shell.element<Controls::Button>(L"UpdateOfferAccept").Click([this](auto&&, auto&&) {
+    m_shell.element<controls::Button>(L"UpdateOfferLater").Click([this](auto&&, auto&&) { m_shell.dismiss(); });
+    m_shell.element<controls::Button>(L"UpdateOfferAccept").Click([this](auto&&, auto&&) {
         const std::function<void()> accepted = m_accepted;
         m_shell.dismiss();
 
@@ -91,8 +91,8 @@ void UpdateOfferWindow::open(const UpdateOffer& offer, const std::wstring& curre
 {
     m_accepted = std::move(accepted);
     m_shell.applyAppearance(settings);
-    m_shell.element<Controls::TextBlock>(L"UpdateOfferHeading").Text(dl::trf("updateOffer.heading", offer.version));
-    m_shell.element<Controls::TextBlock>(L"UpdateOfferCurrent").Text(dl::trf("updateOffer.current", currentVersion));
+    m_shell.element<controls::TextBlock>(L"UpdateOfferHeading").Text(dl::trf("updateOffer.heading", offer.version));
+    m_shell.element<controls::TextBlock>(L"UpdateOfferCurrent").Text(dl::trf("updateOffer.current", currentVersion));
     showNotes(offer.notes);
     m_shell.present();
 }
@@ -104,7 +104,7 @@ bool UpdateOfferWindow::isVisible() const
 
 void UpdateOfferWindow::showNotes(const std::wstring& markdown)
 {
-    const auto panel = m_shell.element<Controls::StackPanel>(L"UpdateOfferNotes");
+    const auto panel = m_shell.element<controls::StackPanel>(L"UpdateOfferNotes");
     panel.Children().Clear();
     const std::vector<dl::NoteLine> notes = dl::parseReleaseNotes(markdown);
 

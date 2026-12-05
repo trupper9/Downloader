@@ -2,6 +2,8 @@
 
 #include "Updater.h"
 
+#include "Environment.h"
+
 #include "BrowserIntegration.h"
 #include "ExternalRequest.h"
 #include "Localization.h"
@@ -20,21 +22,14 @@ namespace Downloader {
 
 namespace {
 
-constexpr char REPOSITORY_URL[] = "https://github.com/trupper9/Downloader";
+constexpr const char* REPOSITORY_URL = "https://github.com/trupper9/Downloader";
 // To test updates without GitHub: points to a folder (or URL) with the vpk releases.
-constexpr wchar_t SOURCE_OVERRIDE_VARIABLE[] = L"DOWNLOADER_UPDATE_SOURCE";
+constexpr std::wstring_view SOURCE_OVERRIDE_VARIABLE = L"DOWNLOADER_UPDATE_SOURCE";
 constexpr int MAX_PERCENT = 100;
 
 std::wstring sourceOverride()
 {
-    wchar_t buffer[MAX_PATH] = {};
-    const DWORD length = GetEnvironmentVariableW(SOURCE_OVERRIDE_VARIABLE, buffer, MAX_PATH);
-
-    if (length == 0 || length >= MAX_PATH) {
-        return {};
-    }
-
-    return std::wstring(buffer, length);
+    return dl::environmentValue(std::wstring(SOURCE_OVERRIDE_VARIABLE));
 }
 
 // Throws an exception (from Velopack) if the app was not installed by Setup.
@@ -63,12 +58,12 @@ void reportProgress(void* userData, size_t percent)
 }
 
 // Installer hooks: no interface and little time (15 to 30 s), so only logging.
-void onInstalled(void*, const char*)
+void onInstalled([[maybe_unused]] void* context, [[maybe_unused]] const char* version)
 {
     registerBrowserHost();
 }
 
-void onUninstalling(void*, const char*)
+void onUninstalling([[maybe_unused]] void* context, [[maybe_unused]] const char* version)
 {
     unregisterBrowserHost();
     setStartWithWindows(false);
@@ -87,7 +82,7 @@ Updater::Updater()
 
 Updater::~Updater() = default;
 
-bool Updater::isInstalled() const
+bool Updater::isInstalled()
 {
     try {
         createManager();
@@ -97,7 +92,7 @@ bool Updater::isInstalled() const
     }
 }
 
-std::wstring Updater::currentVersion() const
+std::wstring Updater::currentVersion()
 {
     try {
         return dl::fromUtf8(createManager()->GetCurrentVersion());
@@ -108,7 +103,7 @@ std::wstring Updater::currentVersion() const
 
 std::optional<UpdateOffer> Updater::check(std::wstring& error)
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
 
     try {
         const auto manager = createManager();
@@ -120,7 +115,7 @@ std::optional<UpdateOffer> Updater::check(std::wstring& error)
 
         const Velopack::VelopackAsset& release = m_state->pending->TargetFullRelease;
 
-        return UpdateOffer{dl::fromUtf8(release.Version), dl::fromUtf8(release.NotesMarkdown)};
+        return UpdateOffer{.version = dl::fromUtf8(release.Version), .notes = dl::fromUtf8(release.NotesMarkdown)};
     } catch (const std::exception& exception) {
         error = describe(exception);
         return std::nullopt;
@@ -129,7 +124,7 @@ std::optional<UpdateOffer> Updater::check(std::wstring& error)
 
 bool Updater::download(const std::function<void(int)>& progress, std::wstring& error)
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
 
     if (!m_state->pending) {
         error = dl::tr("update.nonePending");
@@ -150,7 +145,7 @@ bool Updater::download(const std::function<void(int)>& progress, std::wstring& e
 
 bool Updater::applyOnExit(bool startInTray, std::wstring& error)
 {
-    const std::lock_guard lock(m_mutex);
+    const std::scoped_lock lock(m_mutex);
 
     if (!m_state->pending) {
         error = dl::tr("update.noneDownloaded");

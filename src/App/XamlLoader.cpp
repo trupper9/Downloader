@@ -16,17 +16,17 @@ constexpr std::wstring_view KEY_CLOSE = L"]]";
 
 std::string_view resourceBytes(int resourceId)
 {
-    const HMODULE module = GetModuleHandleW(nullptr);
-    const HRSRC info = FindResourceW(module, MAKEINTRESOURCEW(resourceId), RT_RCDATA);
+    HMODULE module = GetModuleHandleW(nullptr);
+    HRSRC info = FindResourceW(module, MAKEINTRESOURCEW(resourceId), RT_RCDATA);
 
     if (info == nullptr) {
         throw std::runtime_error("Built-in XAML not found");
     }
 
-    const HGLOBAL data = LoadResource(module, info);
+    HGLOBAL data = LoadResource(module, info);
     const auto* bytes = static_cast<const char*>(LockResource(data));
 
-    return std::string_view(bytes, SizeofResource(module, info));
+    return {bytes, SizeofResource(module, info)};
 }
 
 // The text goes inside an XML attribute.

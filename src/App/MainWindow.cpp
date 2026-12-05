@@ -21,10 +21,10 @@ namespace Downloader {
 
 namespace {
 
-namespace Xaml = winrt::Microsoft::UI::Xaml;
-namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
-namespace DataTransfer = winrt::Windows::ApplicationModel::DataTransfer;
-using Controls::ContentDialogResult;
+namespace xaml = winrt::Microsoft::UI::Xaml;
+namespace controls = winrt::Microsoft::UI::Xaml::Controls;
+namespace datatransfer = winrt::Windows::ApplicationModel::DataTransfer;
+using controls::ContentDialogResult;
 
 constexpr int WINDOW_WIDTH = 1080;
 constexpr int WINDOW_HEIGHT = 680;
@@ -38,15 +38,15 @@ struct FilterLook {
 };
 
 constexpr std::array<FilterLook, 4> FILTER_GLYPHS = {{
-    {ListFilter::Kind::All, L"\xE8B7"},
-    {ListFilter::Kind::Category, L"\xE8D5"},
-    {ListFilter::Kind::Incomplete, L"\xE896"},
-    {ListFilter::Kind::Completed, L"\xE73E"},
+    {.kind = ListFilter::Kind::All, .glyph = L"\xE8B7"},
+    {.kind = ListFilter::Kind::Category, .glyph = L"\xE8D5"},
+    {.kind = ListFilter::Kind::Incomplete, .glyph = L"\xE896"},
+    {.kind = ListFilter::Kind::Completed, .glyph = L"\xE73E"},
 }};
 
 std::wstring_view glyphFor(ListFilter::Kind kind)
 {
-    const auto found = std::find_if(FILTER_GLYPHS.begin(), FILTER_GLYPHS.end(),
+    const auto found = std::ranges::find_if(FILTER_GLYPHS,
                                     [kind](const FilterLook& look) { return look.kind == kind; });
 
     return found->glyph;
@@ -69,25 +69,25 @@ std::wstring filterLabel(const ListFilter& filter)
 }
 
 // Side panel row: icon, name and counter.
-Controls::Grid categoryItem(const ListFilter& filter, Controls::TextBlock& count)
+controls::Grid categoryItem(const ListFilter& filter, controls::TextBlock& count)
 {
-    Controls::Grid row;
+    controls::Grid row;
     row.ColumnSpacing(CATEGORY_SPACING);
-    row.ColumnDefinitions().Append(Controls::ColumnDefinition());
-    row.ColumnDefinitions().GetAt(0).Width(Xaml::GridLengthHelper::Auto());
-    row.ColumnDefinitions().Append(Controls::ColumnDefinition());
-    row.ColumnDefinitions().Append(Controls::ColumnDefinition());
-    row.ColumnDefinitions().GetAt(2).Width(Xaml::GridLengthHelper::Auto());
-    Controls::FontIcon icon;
+    row.ColumnDefinitions().Append(controls::ColumnDefinition());
+    row.ColumnDefinitions().GetAt(0).Width(xaml::GridLengthHelper::Auto());
+    row.ColumnDefinitions().Append(controls::ColumnDefinition());
+    row.ColumnDefinitions().Append(controls::ColumnDefinition());
+    row.ColumnDefinitions().GetAt(2).Width(xaml::GridLengthHelper::Auto());
+    controls::FontIcon const icon;
     icon.Glyph(glyphFor(filter.kind));
     icon.FontSize(CATEGORY_ICON_SIZE);
-    Controls::TextBlock name;
+    controls::TextBlock const name;
     name.Text(filterLabel(filter));
-    name.TextWrapping(Xaml::TextWrapping::Wrap);
-    Controls::Grid::SetColumn(name, 1);
-    count = Controls::TextBlock();
+    name.TextWrapping(xaml::TextWrapping::Wrap);
+    controls::Grid::SetColumn(name, 1);
+    count = controls::TextBlock();
     count.Opacity(0.6);
-    Controls::Grid::SetColumn(count, 2);
+    controls::Grid::SetColumn(count, 2);
     row.Children().Append(icon);
     row.Children().Append(name);
     row.Children().Append(count);
@@ -97,9 +97,9 @@ Controls::Grid categoryItem(const ListFilter& filter, Controls::TextBlock& count
 
 winrt::Windows::Foundation::IAsyncOperation<winrt::hstring> urlFromClipboard()
 {
-    const DataTransfer::DataPackageView content = DataTransfer::Clipboard::GetContent();
+    const datatransfer::DataPackageView content = datatransfer::Clipboard::GetContent();
 
-    if (!content.Contains(DataTransfer::StandardDataFormats::Text())) {
+    if (!content.Contains(datatransfer::StandardDataFormats::Text())) {
         co_return winrt::hstring{};
     }
 
@@ -127,22 +127,22 @@ std::wstring quotaText(const std::optional<dl::RateLimiter::Clock::time_point>& 
 }  // namespace
 
 // Closing the main window only hides it (WindowShell already does that): the app stays in the tray.
-MainWindow::MainWindow(std::shared_ptr<PerfTrace> trace)
+MainWindow::MainWindow(const std::shared_ptr<PerfTrace>& trace)
     : m_icon(loadAppIcon()),
-      m_shell(WindowShellOptions{IDR_MAIN_WINDOW_XAML, std::wstring(WINDOW_TITLE), L"AppTitleBar", WINDOW_WIDTH,
-                                 WINDOW_HEIGHT, false},
+      m_shell(WindowShellOptions{.xamlResource = IDR_MAIN_WINDOW_XAML, .title = std::wstring(WINDOW_TITLE), .titleBarElement = L"AppTitleBar", .width = WINDOW_WIDTH,
+                                 .height = WINDOW_HEIGHT, .dialog = false},
               m_icon, dl::defaultSettings())
 {
     m_root = m_shell.root();
-    perfMark(trace, L"janela montada");
+    perfMark(trace, L"window built");
     bindElements();
     bindCommands();
     startManager();
-    perfMark(trace, L"lista carregada");
+    perfMark(trace, L"list loaded");
     createTrayIcon();
-    perfMark(trace, L"bandeja");
+    perfMark(trace, L"tray");
     applySettings(m_manager->settings());
-    perfMark(trace, L"categorias e opções");
+    perfMark(trace, L"categories and options");
     createWindowPools();
     // The other windows are built right after, one at a time and with low priority, so clicks and
     // redraws get through in between: when someone asks for a window, it already exists.
@@ -166,7 +166,7 @@ MainWindow::~MainWindow()
 
 void MainWindow::show()
 {
-    const auto trace = PerfTrace::start(L"principal");
+    const auto trace = PerfTrace::start(L"main");
     m_shell.present(trace);
 }
 
@@ -206,15 +206,8 @@ void MainWindow::prewarmWindows()
     const std::weak_ptr<bool> alive = m_alive;
 
     for (const std::function<void()>& step : steps) {
-        dispatcher().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [alive, step] {
-            const std::shared_ptr<bool> living = alive.lock();
-
-            if (!living || !*living) {
-                return;
-            }
-
-            step();
-        });
+        dispatcher().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low,
+                                [alive, step] { runIfAlive(alive, step); });
     }
 }
 
@@ -262,16 +255,16 @@ void MainWindow::handleExternal(const std::string& message)
 
 void MainWindow::bindElements()
 {
-    m_list = m_shell.element<Controls::ListView>(L"DownloadList");
-    m_categoryList = m_shell.element<Controls::ListView>(L"CategoryList");
-    m_confirmDelete = m_shell.element<Controls::ContentDialog>(L"ConfirmDeleteDialog");
-    m_confirmDeleteText = m_shell.element<Controls::TextBlock>(L"ConfirmDeleteText");
-    m_pauseButton = m_shell.element<Controls::AppBarButton>(L"PauseButton");
-    m_resumeButton = m_shell.element<Controls::AppBarButton>(L"ResumeButton");
-    m_removeButton = m_shell.element<Controls::AppBarButton>(L"RemoveButton");
-    m_clearCompletedButton = m_shell.element<Controls::AppBarButton>(L"ClearCompletedButton");
-    m_emptyState = m_shell.element<Xaml::FrameworkElement>(L"EmptyState");
-    m_footer = m_shell.element<Controls::TextBlock>(L"FooterText");
+    m_list = m_shell.element<controls::ListView>(L"DownloadList");
+    m_categoryList = m_shell.element<controls::ListView>(L"CategoryList");
+    m_confirmDelete = m_shell.element<controls::ContentDialog>(L"ConfirmDeleteDialog");
+    m_confirmDeleteText = m_shell.element<controls::TextBlock>(L"ConfirmDeleteText");
+    m_pauseButton = m_shell.element<controls::AppBarButton>(L"PauseButton");
+    m_resumeButton = m_shell.element<controls::AppBarButton>(L"ResumeButton");
+    m_removeButton = m_shell.element<controls::AppBarButton>(L"RemoveButton");
+    m_clearCompletedButton = m_shell.element<controls::AppBarButton>(L"ClearCompletedButton");
+    m_emptyState = m_shell.element<xaml::FrameworkElement>(L"EmptyState");
+    m_footer = m_shell.element<controls::TextBlock>(L"FooterText");
 }
 
 void MainWindow::bindCommands()
@@ -302,12 +295,12 @@ void MainWindow::bindCommands()
             return;
         }
 
-        m_filter = m_filters[static_cast<size_t>(index)];
+        m_filter = m_filters.at(static_cast<size_t>(index));
         rebuildList();
     });
 }
 
-void MainWindow::onClick(std::wstring_view elementName, Click action)
+void MainWindow::onClick(std::wstring_view elementName, const Click& action)
 {
     const winrt::Windows::Foundation::IInspectable element = m_root.FindName(winrt::hstring(elementName));
 
@@ -315,33 +308,34 @@ void MainWindow::onClick(std::wstring_view elementName, Click action)
         return;
     }
 
-    if (const auto button = element.try_as<Controls::Primitives::ButtonBase>()) {
+    if (const auto button = element.try_as<controls::Primitives::ButtonBase>()) {
         button.Click([action](auto&&, auto&&) { action(); });
         return;
     }
 
-    if (const auto item = element.try_as<Controls::MenuFlyoutItem>()) {
+    if (const auto item = element.try_as<controls::MenuFlyoutItem>()) {
         item.Click([action](auto&&, auto&&) { action(); });
     }
+}
+
+// Called from engine threads that must not get an exception back. Losing one notice is harmless:
+// the next one carries the whole state again.
+dl::DownloadManager::Listener MainWindow::progressListener()
+{
+    return [this, queue = dispatcher(), alive = std::weak_ptr<bool>(m_alive)](uint64_t id,
+                                                                              const dl::DownloadProgress& progress) {
+        try {
+            postIfAlive(queue, alive, std::bind_front(&MainWindow::applyProgress, this, id, progress));
+        } catch (...) {
+            return;
+        }
+    };
 }
 
 void MainWindow::startManager()
 {
     // The engine reports from its own threads; everything that touches the screen goes back to the window thread.
-    const auto queue = dispatcher();
-    const std::weak_ptr<bool> alive = m_alive;
-    m_manager = std::make_unique<dl::DownloadManager>(
-        dl::defaultDataDirectory(), [this, queue, alive](uint64_t id, const dl::DownloadProgress& progress) {
-            queue.TryEnqueue([this, alive, id, progress] {
-                const std::shared_ptr<bool> living = alive.lock();
-
-                if (!living || !*living) {
-                    return;
-                }
-
-                applyProgress(id, progress);
-            });
-        });
+    m_manager = std::make_unique<dl::DownloadManager>(dl::defaultDataDirectory(), progressListener());
 
     m_manager->load();
     m_settings = m_manager->settings();
@@ -354,15 +348,15 @@ void MainWindow::startManager()
 void MainWindow::createTrayIcon()
 {
     const std::vector<TrayIcon::MenuItem> menu = {
-        {dl::tr("tray.open"), [this] { show(); }},
-        {dl::tr("tray.addUrl"), [this] { addFromClipboard(); }},
-        {dl::tr("tray.settings"), [this] { openSettings(); }},
-        {L"", nullptr},
-        {dl::tr("main.resumeAll"), [this] { m_manager->resumeAll(); }},
-        {dl::tr("main.pauseAll"), [this] { m_manager->pauseAll(); }},
-        {L"", nullptr},
+        {.text = dl::tr("tray.open"), .action = [this] { show(); }},
+        {.text = dl::tr("tray.addUrl"), .action = [this] { addFromClipboard(); }},
+        {.text = dl::tr("tray.settings"), .action = [this] { openSettings(); }},
+        {.text = L"", .action = nullptr},
+        {.text = dl::tr("main.resumeAll"), .action = [this] { m_manager->resumeAll(); }},
+        {.text = dl::tr("main.pauseAll"), .action = [this] { m_manager->pauseAll(); }},
+        {.text = L"", .action = nullptr},
         // Exit destroys the icon itself, so it runs after the menu is done.
-        {dl::tr("tray.exit"), [this] { dispatcher().TryEnqueue([this] { exitApp(); }); }},
+        {.text = dl::tr("tray.exit"), .action = [this] { dispatcher().TryEnqueue([this] { exitApp(); }); }},
     };
 
     m_tray = std::make_unique<TrayIcon>(m_icon, std::wstring(WINDOW_TITLE), [this] { show(); }, menu);
@@ -385,12 +379,12 @@ void MainWindow::exitApp()
     // Stops the downloads (saving the state of each one) before the app exits.
     m_manager.reset();
     m_shell.destroy();
-    Xaml::Application::Current().Exit();
+    xaml::Application::Current().Exit();
 }
 
 void MainWindow::openSettings()
 {
-    const auto trace = PerfTrace::start(L"opções");
+    const auto trace = PerfTrace::start(L"options");
     createSettingsWindow();
     m_settingsWindow->open(m_settings, trace);
 }
@@ -447,20 +441,20 @@ void MainWindow::rebuildCategories()
     const int32_t previous = std::max(m_categoryList.SelectedIndex(), 0);
     m_filters.clear();
     m_filterCounts.clear();
-    m_filters.push_back(ListFilter{ListFilter::Kind::All, L""});
-    m_filters.push_back(ListFilter{ListFilter::Kind::Category, std::wstring(dl::GENERAL_CATEGORY)});
+    m_filters.push_back(ListFilter{.kind = ListFilter::Kind::All, .category = L""});
+    m_filters.push_back(ListFilter{.kind = ListFilter::Kind::Category, .category = std::wstring(dl::GENERAL_CATEGORY)});
 
     for (const dl::Category& category : m_settings.categories) {
-        m_filters.push_back(ListFilter{ListFilter::Kind::Category, category.name});
+        m_filters.push_back(ListFilter{.kind = ListFilter::Kind::Category, .category = category.name});
     }
 
-    m_filters.push_back(ListFilter{ListFilter::Kind::Incomplete, L""});
-    m_filters.push_back(ListFilter{ListFilter::Kind::Completed, L""});
+    m_filters.push_back(ListFilter{.kind = ListFilter::Kind::Incomplete, .category = L""});
+    m_filters.push_back(ListFilter{.kind = ListFilter::Kind::Completed, .category = L""});
 
     m_categoryList.Items().Clear();
 
     for (const ListFilter& filter : m_filters) {
-        Controls::TextBlock count{nullptr};
+        controls::TextBlock count{nullptr};
         m_categoryList.Items().Append(categoryItem(filter, count));
         m_filterCounts.push_back(count);
     }
@@ -504,10 +498,9 @@ void MainWindow::updateCategoryCounts()
     const ListFilter current = m_filter;
 
     for (size_t i = 0; i < m_filters.size() && i < m_filterCounts.size(); ++i) {
-        m_filter = m_filters[i];
-        const auto count = std::count_if(m_rows.begin(), m_rows.end(),
-                                         [this](const auto& entry) { return matchesFilter(*entry.second); });
-        m_filterCounts[i].Text(std::to_wstring(count));
+        m_filter = m_filters.at(i);
+        const auto count = std::ranges::count_if(m_rows, [this](const auto& entry) { return matchesFilter(*entry.second); });
+        m_filterCounts.at(i).Text(std::to_wstring(count));
     }
 
     m_filter = current;
@@ -559,7 +552,7 @@ void MainWindow::askAboutDuplicate(const dl::NewDownload& proposal)
         resolveDuplicate(proposal, *choice);
     };
 
-    m_duplicatePool->acquire().open(proposal.url, m_settings, decided, PerfTrace::start(L"duplicado"));
+    m_duplicatePool->acquire().open(proposal.url, m_settings, decided, PerfTrace::start(L"duplicate"));
 }
 
 void MainWindow::resolveDuplicate(const dl::NewDownload& proposal, dl::DuplicatePolicy choice)
@@ -608,7 +601,7 @@ void MainWindow::showCaptureWindow(const dl::NewDownload& proposal)
         }
     };
 
-    m_capturePool->acquire().open(proposal, m_settings, submit, PerfTrace::start(L"captura"));
+    m_capturePool->acquire().open(proposal, m_settings, submit, PerfTrace::start(L"capture"));
 }
 
 winrt::fire_and_forget MainWindow::confirmRemoveWithFiles()
@@ -713,7 +706,7 @@ void MainWindow::openProgressWindow(uint64_t id)
 
     ProgressWindow* open = progressWindowFor(id);
 
-    if (open) {
+    if (open != nullptr) {
         open->focus();
         return;
     }
@@ -778,9 +771,9 @@ void MainWindow::copySelectedLinks()
 
     // So the clipboard monitor does not offer one of our own links again.
     m_lastClipboardUrl = dl::trim(links);
-    DataTransfer::DataPackage package;
+    datatransfer::DataPackage const package;
     package.SetText(dl::trim(links));
-    DataTransfer::Clipboard::SetContent(package);
+    datatransfer::Clipboard::SetContent(package);
 }
 
 void MainWindow::applyProgress(uint64_t id, const dl::DownloadProgress& progress)
@@ -816,7 +809,7 @@ void MainWindow::applyProgress(uint64_t id, const dl::DownloadProgress& progress
     const dl::DownloadProgress previous = row.progress();
     ProgressWindow* progressWindow = progressWindowFor(id);
 
-    if (progressWindow) {
+    if (progressWindow != nullptr) {
         progressWindow->update(progress);
     }
 
@@ -884,7 +877,7 @@ void MainWindow::openCompletedWindow(const dl::DownloadProgress& progress)
         }
     };
 
-    m_completedPool->acquire().open(progress, m_settings, closed, PerfTrace::start(L"concluído"));
+    m_completedPool->acquire().open(progress, m_settings, closed, PerfTrace::start(L"finished"));
 }
 
 std::vector<DownloadRow*> MainWindow::selectedRows() const
@@ -907,10 +900,10 @@ std::vector<DownloadRow*> MainWindow::selectedRows() const
 void MainWindow::updateCommands()
 {
     const std::vector<DownloadRow*> rows = selectedRows();
-    m_pauseButton.IsEnabled(std::any_of(rows.begin(), rows.end(), [](const DownloadRow* row) { return row->canPause(); }));
-    m_resumeButton.IsEnabled(std::any_of(rows.begin(), rows.end(), [](const DownloadRow* row) { return row->canResume(); }));
+    m_pauseButton.IsEnabled(std::ranges::any_of(rows, [](const DownloadRow* row) { return row->canPause(); }));
+    m_resumeButton.IsEnabled(std::ranges::any_of(rows, [](const DownloadRow* row) { return row->canResume(); }));
     m_removeButton.IsEnabled(!rows.empty());
-    m_clearCompletedButton.IsEnabled(std::any_of(m_rows.begin(), m_rows.end(), [](const auto& entry) { return entry.second->isCompleted(); }));
+    m_clearCompletedButton.IsEnabled(std::ranges::any_of(m_rows, [](const auto& entry) { return entry.second->isCompleted(); }));
 }
 
 void MainWindow::updateFooter()
@@ -925,10 +918,10 @@ void MainWindow::updateFooter()
         }
     }
 
-    m_emptyState.Visibility(Xaml::Visibility::Collapsed);
+    m_emptyState.Visibility(xaml::Visibility::Collapsed);
 
     if (m_list.Items().Size() == 0) {
-        m_emptyState.Visibility(Xaml::Visibility::Visible);
+        m_emptyState.Visibility(xaml::Visibility::Visible);
     }
 
     std::wstring quota;

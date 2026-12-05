@@ -1,10 +1,20 @@
 #ifndef DOWNLOADER_APP_WINDOW_HELPERS_H
 #define DOWNLOADER_APP_WINDOW_HELPERS_H
 
+#include <functional>
+#include <memory>
 #include <string>
 #include <string_view>
 
 namespace Downloader {
+
+// Runs `action` only while the owner still lives (`alive` is the owner's flag, shared with queued work).
+void runIfAlive(const std::weak_ptr<bool>& alive, const std::function<void()>& action);
+
+// Queues `action` on the window thread, to run only while the owner still lives. The queued
+// callback holds only shared pointers, so copying it can never throw inside WinRT.
+void postIfAlive(const winrt::Microsoft::UI::Dispatching::DispatcherQueue& queue, const std::weak_ptr<bool>& alive,
+                 std::function<void()> action);
 
 HWND windowHandle(const winrt::Microsoft::UI::Xaml::Window& window);
 

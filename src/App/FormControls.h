@@ -69,7 +69,7 @@ public:
         std::function<void(std::optional<size_t>)> selected;  // empty = nothing selected
     };
 
-    ListEditor(winrt::Microsoft::UI::Xaml::Controls::ListView list, winrt::Microsoft::UI::Xaml::Controls::Button add,
+    ListEditor(winrt::Microsoft::UI::Xaml::Controls::ListView list, const winrt::Microsoft::UI::Xaml::Controls::Button& add,
                winrt::Microsoft::UI::Xaml::Controls::Button remove, Callbacks callbacks);
     // The list events keep `this`: the editor cannot be copied or moved.
     ListEditor(const ListEditor&) = delete;

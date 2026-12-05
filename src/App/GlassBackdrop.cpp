@@ -4,19 +4,20 @@
 
 #include <algorithm>
 #include <array>
+#include <utility>
 
 namespace Downloader {
 
 namespace {
 
-namespace Backdrops = winrt::Microsoft::UI::Composition::SystemBackdrops;
+namespace backdrops = winrt::Microsoft::UI::Composition::SystemBackdrops;
 using winrt::Microsoft::UI::Xaml::ElementTheme;
 using winrt::Windows::UI::Color;
 
 // Colors and strengths taken from lumenhop: glass with almost no tint, the tone comes from the top layer.
-constexpr Color DARK_BASE{255, 12, 18, 24};
-constexpr Color LIGHT_BASE{255, 244, 247, 250};
-constexpr Color DARK_FALLBACK{255, 22, 30, 38};
+constexpr Color DARK_BASE{.A = 255, .R = 12, .G = 18, .B = 24};
+constexpr Color LIGHT_BASE{.A = 255, .R = 244, .G = 247, .B = 250};
+constexpr Color DARK_FALLBACK{.A = 255, .R = 22, .G = 30, .B = 38};
 constexpr float TINT_OPACITY = 0.0F;
 constexpr float LUMINOSITY_OPACITY = 0.12F;
 constexpr int OPAQUE_PERCENT = 100;
@@ -47,17 +48,17 @@ Color withAlpha(Color color, int percent)
 
 }  // namespace
 
-GlassBackdrop::GlassBackdrop(const winrt::Microsoft::UI::Xaml::Window& window,
-                             const winrt::Microsoft::UI::Xaml::FrameworkElement& root)
-    : m_window(window), m_root(root)
+GlassBackdrop::GlassBackdrop(winrt::Microsoft::UI::Xaml::Window  window,
+                             winrt::Microsoft::UI::Xaml::FrameworkElement  root)
+    : m_window(std::move(window)), m_root(std::move(root))
 {
-    if (!Backdrops::DesktopAcrylicController::IsSupported()) {
+    if (!backdrops::DesktopAcrylicController::IsSupported()) {
         return;
     }
 
-    m_configuration = Backdrops::SystemBackdropConfiguration();
+    m_configuration = backdrops::SystemBackdropConfiguration();
     m_configuration.IsInputActive(true);
-    m_controller = Backdrops::DesktopAcrylicController();
+    m_controller = backdrops::DesktopAcrylicController();
     m_controller.TintOpacity(TINT_OPACITY);
     m_controller.LuminosityOpacity(LUMINOSITY_OPACITY);
     m_controller.AddSystemBackdropTarget(
@@ -79,7 +80,12 @@ GlassBackdrop::GlassBackdrop(const winrt::Microsoft::UI::Xaml::Window& window,
 
 GlassBackdrop::~GlassBackdrop()
 {
-    release();
+    // A destructor must not throw; the system takes the glass back when the window goes.
+    try {
+        release();
+    } catch (...) {
+        return;
+    }
 }
 
 void GlassBackdrop::release()
@@ -114,10 +120,10 @@ void GlassBackdrop::updateTheme()
     }
 
     {
-        m_configuration.Theme(Backdrops::SystemBackdropTheme::Light);
+        m_configuration.Theme(backdrops::SystemBackdropTheme::Light);
 
         if (isDark()) {
-            m_configuration.Theme(Backdrops::SystemBackdropTheme::Dark);
+            m_configuration.Theme(backdrops::SystemBackdropTheme::Dark);
         }
     }
 

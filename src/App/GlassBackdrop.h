@@ -10,7 +10,7 @@ namespace Downloader {
 // the user chose. The Windows compositor draws the glass: it costs the app nothing.
 class GlassBackdrop {
 public:
-    GlassBackdrop(const winrt::Microsoft::UI::Xaml::Window& window, const winrt::Microsoft::UI::Xaml::FrameworkElement& root);
+    GlassBackdrop(winrt::Microsoft::UI::Xaml::Window  window, winrt::Microsoft::UI::Xaml::FrameworkElement  root);
     ~GlassBackdrop();
     GlassBackdrop(const GlassBackdrop&) = delete;
     GlassBackdrop& operator=(const GlassBackdrop&) = delete;

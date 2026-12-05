@@ -16,8 +16,8 @@ namespace Downloader {
 
 namespace {
 
-constexpr wchar_t HOST_NAME[] = L"com.downloader.host";
-constexpr wchar_t HOST_EXECUTABLE[] = L"DownloaderHost.exe";
+constexpr const wchar_t* HOST_NAME = L"com.downloader.host";
+constexpr const wchar_t* HOST_EXECUTABLE = L"DownloaderHost.exe";
 constexpr std::array<std::wstring_view, 2> BROWSER_KEYS = {
     L"Software\\Google\\Chrome\\NativeMessagingHosts\\",
     L"Software\\Microsoft\\Edge\\NativeMessagingHosts\\",
@@ -33,11 +33,11 @@ bool writeManifest()
     const std::wstring hostPath = dl::joinPath(executableDirectory(), HOST_EXECUTABLE);
     std::ofstream file(manifestPath(), std::ios::binary | std::ios::trunc);
     file << "{\n"
-         << "  \"name\": \"" << dl::toUtf8(HOST_NAME) << "\",\n"
-         << "  \"description\": \"Ponte entre a extensão e o Downloader\",\n"
-         << "  \"path\": \"" << dl::jsonEscaped(hostPath) << "\",\n"
+         << R"(  "name": ")" << dl::toUtf8(HOST_NAME) << "\",\n"
+         << R"(  "description": "Bridge between the browser extension and Downloader",)" << "\n"
+         << R"(  "path": ")" << dl::jsonEscaped(hostPath) << "\",\n"
          << "  \"type\": \"stdio\",\n"
-         << "  \"allowed_origins\": [\"" << dl::jsonEscaped(dl::EXTENSION_ORIGIN) << "\"]\n"
+         << R"(  "allowed_origins": [")" << dl::jsonEscaped(dl::EXTENSION_ORIGIN) << "\"]\n"
          << "}\n";
 
     return static_cast<bool>(file);

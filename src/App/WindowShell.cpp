@@ -7,6 +7,7 @@
 
 #include <dwmapi.h>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -28,7 +29,7 @@ constexpr int FRAME_ALLOWANCE = 2;
 
 void setCloaked(HWND window, bool cloaked)
 {
-    const BOOL value = cloaked;
+    const BOOL value = static_cast<const BOOL>(cloaked);
     DwmSetWindowAttribute(window, DWMWA_CLOAK, &value, sizeof(value));
 }
 
@@ -57,7 +58,12 @@ WindowShell::WindowShell(const WindowShellOptions& options, HICON icon, const dl
 
 WindowShell::~WindowShell()
 {
-    destroy();
+    // A destructor must not throw; a window that cannot close cleanly goes with the process.
+    try {
+        destroy();
+    } catch (...) {
+        return;
+    }
 }
 
 winrt::Microsoft::UI::Xaml::Window WindowShell::window() const
@@ -134,7 +140,7 @@ void WindowShell::prewarm()
 
 void WindowShell::present(const std::shared_ptr<PerfTrace>& trace)
 {
-    const HWND handle = windowHandle(m_window);
+    HWND handle = windowHandle(m_window);
     int frames = NEXT_SHOW_FRAMES;
 
     if (!m_loaded) {
@@ -153,13 +159,13 @@ void WindowShell::present(const std::shared_ptr<PerfTrace>& trace)
 
     m_visible = true;
     bringToFront(m_window);
-    perfMark(trace, L"ativada");
+    perfMark(trace, L"activated");
     afterFrames(frames, trace, [this, trace] {
         if (m_visible) {
             setCloaked(windowHandle(m_window), false);
         }
 
-        perfMark(trace, L"VISÍVEL");
+        perfMark(trace, L"VISIBLE");
     });
 }
 
@@ -198,9 +204,7 @@ void WindowShell::fitToContent(int minimumHeight)
     m_root.Height(fixedHeight);
     int height = static_cast<int>(std::ceil(m_root.DesiredSize().Height)) + FRAME_ALLOWANCE;
 
-    if (height < minimumHeight) {
-        height = minimumHeight;
-    }
+    height = std::max(minimumHeight, height);
 
     const int limit = static_cast<int>(workAreaHeight(m_window) * MAX_SCREEN_SHARE);
 
@@ -243,7 +247,7 @@ void WindowShell::destroy()
     m_window.Close();
 }
 
-void WindowShell::afterFrames(int frames, const std::shared_ptr<PerfTrace>& trace, std::function<void()> done)
+void WindowShell::afterFrames(int frames, const std::shared_ptr<PerfTrace>& trace, const std::function<void()>& done)
 {
     using winrt::Microsoft::UI::Xaml::Media::CompositionTarget;
     CompositionTarget::Rendering(m_renderingToken);
@@ -255,7 +259,7 @@ void WindowShell::afterFrames(int frames, const std::shared_ptr<PerfTrace>& trac
         }
 
         --*remaining;
-        perfMark(trace, L"quadro desenhado");
+        perfMark(trace, L"frame drawn");
 
         if (*remaining > 0) {
             return;

@@ -17,9 +17,9 @@ namespace Downloader {
 
 namespace {
 
-namespace Xaml = winrt::Microsoft::UI::Xaml;
-namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
-namespace Shapes = winrt::Microsoft::UI::Xaml::Shapes;
+namespace xaml = winrt::Microsoft::UI::Xaml;
+namespace controls = winrt::Microsoft::UI::Xaml::Controls;
+namespace shapes = winrt::Microsoft::UI::Xaml::Shapes;
 
 constexpr int WINDOW_WIDTH = 660;
 constexpr int WINDOW_HEIGHT = 560;
@@ -34,16 +34,16 @@ constexpr double PART_BAR_HEIGHT = 6.0;
 
 WindowShellOptions shellOptions()
 {
-    return {IDR_PROGRESS_WINDOW_XAML, dl::tr("progress.windowTitle"), L"ProgressTitleBar", WINDOW_WIDTH, WINDOW_HEIGHT, false, true};
+    return {.xamlResource = IDR_PROGRESS_WINDOW_XAML, .title = dl::tr("progress.windowTitle"), .titleBarElement = L"ProgressTitleBar", .width = WINDOW_WIDTH, .height = WINDOW_HEIGHT, .dialog = false, .fitHeight = true};
 }
 
-Xaml::Visibility visibleWhen(bool visible)
+xaml::Visibility visibleWhen(bool visible)
 {
     if (visible) {
-        return Xaml::Visibility::Visible;
+        return xaml::Visibility::Visible;
     }
 
-    return Xaml::Visibility::Collapsed;
+    return xaml::Visibility::Collapsed;
 }
 
 std::wstring resumableText(bool value)
@@ -75,7 +75,7 @@ std::wstring sizeText(const dl::DownloadProgress& progress)
 
 std::wstring receivedText(const dl::DownloadProgress& progress)
 {
-    const std::wstring received = dl::formatBytes(progress.receivedBytes);
+    std::wstring received = dl::formatBytes(progress.receivedBytes);
 
     if (!progress.totalBytes) {
         return received;
@@ -107,13 +107,13 @@ std::wstring statusLine(const dl::DownloadProgress& progress)
     return dl::statusLabel(progress.status);
 }
 
-Controls::TextBlock cell(const std::wstring& text, int column)
+controls::TextBlock cell(const std::wstring& text, int column)
 {
-    Controls::TextBlock block;
+    controls::TextBlock block;
     block.Text(text);
-    block.TextWrapping(Xaml::TextWrapping::Wrap);
-    block.VerticalAlignment(Xaml::VerticalAlignment::Center);
-    Controls::Grid::SetColumn(block, column);
+    block.TextWrapping(xaml::TextWrapping::Wrap);
+    block.VerticalAlignment(xaml::VerticalAlignment::Center);
+    controls::Grid::SetColumn(block, column);
 
     return block;
 }
@@ -129,15 +129,15 @@ double partPercent(const dl::Segment& segment)
 
 // Row for one connection: number, a small bar for its part and how much came in. What the connection
 // is doing (receiving or waiting) goes in the tooltip.
-Controls::Grid partRow(size_t number, const dl::Segment& segment)
+controls::Grid partRow(size_t number, const dl::Segment& segment)
 {
-    Controls::Grid row;
+    controls::Grid row;
     row.ColumnSpacing(COLUMN_SPACING);
 
-    for (const Xaml::GridLength width : {Xaml::GridLength{NUMBER_COLUMN, Xaml::GridUnitType::Pixel},
-                                         Xaml::GridLength{1, Xaml::GridUnitType::Star},
-                                         Xaml::GridLength{RECEIVED_COLUMN, Xaml::GridUnitType::Pixel}}) {
-        Controls::ColumnDefinition column;
+    for (const xaml::GridLength width : {xaml::GridLength{.Value = NUMBER_COLUMN, .GridUnitType = xaml::GridUnitType::Pixel},
+                                         xaml::GridLength{.Value = 1, .GridUnitType = xaml::GridUnitType::Star},
+                                         xaml::GridLength{.Value = RECEIVED_COLUMN, .GridUnitType = xaml::GridUnitType::Pixel}}) {
+        controls::ColumnDefinition const column;
         column.Width(width);
         row.ColumnDefinitions().Append(column);
     }
@@ -154,52 +154,53 @@ Controls::Grid partRow(size_t number, const dl::Segment& segment)
         received = dl::trf("progress.of", received, dl::formatBytes(segment.end - segment.start));
     }
 
-    Controls::ProgressBar bar;
+    controls::ProgressBar const bar;
     bar.Maximum(PERCENT);
     bar.Value(partPercent(segment));
     bar.MinHeight(PART_BAR_HEIGHT);
-    bar.VerticalAlignment(Xaml::VerticalAlignment::Center);
-    Controls::Grid::SetColumn(bar, 1);
+    bar.VerticalAlignment(xaml::VerticalAlignment::Center);
+    controls::Grid::SetColumn(bar, 1);
 
-    Controls::TextBlock amount = cell(received, 2);
-    amount.TextAlignment(Xaml::TextAlignment::Right);
+    controls::TextBlock const amount = cell(received, 2);
+    amount.TextAlignment(xaml::TextAlignment::Right);
     amount.Opacity(0.8);
 
     row.Children().Append(cell(std::to_wstring(number), 0));
     row.Children().Append(bar);
     row.Children().Append(amount);
-    Controls::ToolTipService::SetToolTip(row, winrt::box_value(winrt::hstring(info)));
+    controls::ToolTipService::SetToolTip(row, winrt::box_value(winrt::hstring(info)));
 
     return row;
 }
 
-void addDoneRange(const Controls::Canvas& canvas, double left, double right)
+void addDoneRange(const controls::Canvas& canvas, double left, double right)
 {
     if (right <= left) {
         return;
     }
 
-    Shapes::Rectangle done;
+    shapes::Rectangle const done;
     done.Width(std::max(1.0, right - left));
     done.Height(canvas.ActualHeight());
-    done.Fill(Xaml::Application::Current().Resources().Lookup(winrt::box_value(L"AccentFillColorDefaultBrush"))
-                  .as<Xaml::Media::Brush>());
-    Controls::Canvas::SetLeft(done, left);
+    done.Fill(xaml::Application::Current().Resources().Lookup(winrt::box_value(L"AccentFillColorDefaultBrush"))
+                  .as<xaml::Media::Brush>());
+    controls::Canvas::SetLeft(done, left);
     canvas.Children().Append(done);
 }
 
 // What came in is everything outside the pending ranges (from `position` to `end` of each part):
 // paints those ranges with the accent color over the neutral background of the bar.
-void drawDoneRanges(const Controls::Canvas& canvas, const dl::DownloadProgress& progress, double width)
+void drawDoneRanges(const controls::Canvas& canvas, const dl::DownloadProgress& progress, double width)
 {
-    const double total = static_cast<double>(*progress.totalBytes);
+    const auto total = static_cast<double>(*progress.totalBytes);
     std::vector<std::pair<uint64_t, uint64_t>> missing;
+    missing.reserve(progress.segments.size());
 
     for (const dl::Segment& segment : progress.segments) {
         missing.emplace_back(segment.position, std::min<uint64_t>(segment.end, *progress.totalBytes));
     }
 
-    std::sort(missing.begin(), missing.end());
+    std::ranges::sort(missing);
     uint64_t cursor = 0;
 
     for (const auto& [start, end] : missing) {
@@ -216,8 +217,8 @@ ProgressWindow::ProgressWindow(HICON icon, const dl::Settings& settings, Actions
     : m_shell(shellOptions(), icon, settings), m_actions(std::move(actions))
 {
     bindControls();
-    enableMiddleTrim(element<Controls::TextBlock>(L"ProgressName"));
-    enableMiddleTrim(element<Controls::TextBlock>(L"ProgressUrl"));
+    enableMiddleTrim(element<controls::TextBlock>(L"ProgressName"));
+    enableMiddleTrim(element<controls::TextBlock>(L"ProgressUrl"));
 
     m_shell.onDismissed([this] {
         if (m_onClosed) {
@@ -234,11 +235,11 @@ Element ProgressWindow::element(std::wstring_view name) const
 
 void ProgressWindow::bindControls()
 {
-    element<Controls::Primitives::ButtonBase>(L"ProgressDetailsButton").Click([this](auto&&, auto&&) {
+    element<controls::Primitives::ButtonBase>(L"ProgressDetailsButton").Click([this](auto&&, auto&&) {
         setDetailsVisible(!m_detailsVisible);
     });
 
-    element<Controls::Button>(L"ProgressPauseButton").Click([this](auto&&, auto&&) {
+    element<controls::Button>(L"ProgressPauseButton").Click([this](auto&&, auto&&) {
         if (dl::isActive(m_progress.status) || m_progress.status == dl::DownloadStatus::Queued) {
             m_actions.pause(m_id);
             return;
@@ -248,13 +249,13 @@ void ProgressWindow::bindControls()
     });
 
     // Cancel stops the download (it stays in the list to resume later) and closes the window.
-    element<Controls::Button>(L"ProgressCancelButton").Click([this](auto&&, auto&&) {
+    element<controls::Button>(L"ProgressCancelButton").Click([this](auto&&, auto&&) {
         m_actions.pause(m_id);
         m_shell.dismiss();
     });
 
-    m_shell.window().Activated([this](auto&&, const Xaml::WindowActivatedEventArgs& args) {
-        if (!m_focusPending || args.WindowActivationState() == Xaml::WindowActivationState::Deactivated) {
+    m_shell.window().Activated([this](auto&&, const xaml::WindowActivatedEventArgs& args) {
+        if (!m_focusPending || args.WindowActivationState() == xaml::WindowActivationState::Deactivated) {
             return;
         }
 
@@ -262,8 +263,8 @@ void ProgressWindow::bindControls()
         focusPauseButton();
     });
 
-    element<Controls::ToggleSwitch>(L"ProgressLimitSwitch").Toggled([this](auto&&, auto&&) { applySpeedLimit(); });
-    element<Controls::NumberBox>(L"ProgressLimitBox").ValueChanged([this](auto&&, auto&&) { applySpeedLimit(); });
+    element<controls::ToggleSwitch>(L"ProgressLimitSwitch").Toggled([this](auto&&, auto&&) { applySpeedLimit(); });
+    element<controls::NumberBox>(L"ProgressLimitBox").ValueChanged([this](auto&&, auto&&) { applySpeedLimit(); });
 }
 
 void ProgressWindow::open(const dl::DownloadEntry& entry, const dl::Settings& settings)
@@ -272,18 +273,19 @@ void ProgressWindow::open(const dl::DownloadEntry& entry, const dl::Settings& se
     m_progress = {};
     m_loading = true;
     m_shell.applyAppearance(settings);
-    setMiddleTrimmed(element<Controls::TextBlock>(L"ProgressUrl"), entry.request.url);
+    setMiddleTrimmed(element<controls::TextBlock>(L"ProgressUrl"), entry.request.url);
 
     const uint64_t limit = entry.request.speedLimit;
-    element<Controls::ToggleSwitch>(L"ProgressLimitSwitch").IsOn(limit > 0);
+    element<controls::ToggleSwitch>(L"ProgressLimitSwitch").IsOn(limit > 0);
 
     if (limit > 0) {
-        element<Controls::NumberBox>(L"ProgressLimitBox").Value(static_cast<double>(limit / BYTES_PER_KILOBYTE));
+        const uint64_t limitKilobytes = limit / BYTES_PER_KILOBYTE;
+        element<controls::NumberBox>(L"ProgressLimitBox").Value(static_cast<double>(limitKilobytes));
     }
 
-    element<Controls::CheckBox>(L"ProgressOpenFile").IsChecked(false);
-    element<Controls::CheckBox>(L"ProgressOpenFolder").IsChecked(false);
-    element<Controls::CheckBox>(L"ProgressCloseWhenDone").IsChecked(true);
+    element<controls::CheckBox>(L"ProgressOpenFile").IsChecked(false);
+    element<controls::CheckBox>(L"ProgressOpenFolder").IsChecked(false);
+    element<controls::CheckBox>(L"ProgressCloseWhenDone").IsChecked(true);
     m_loading = false;
 
     setDetailsVisible(true);
@@ -296,7 +298,7 @@ void ProgressWindow::open(const dl::DownloadEntry& entry, const dl::Settings& se
 // example): the reused window always comes back with focus on Pause.
 void ProgressWindow::focusPauseButton()
 {
-    element<Controls::Button>(L"ProgressPauseButton").Focus(Xaml::FocusState::Programmatic);
+    element<controls::Button>(L"ProgressPauseButton").Focus(xaml::FocusState::Programmatic);
 }
 
 void ProgressWindow::update(const dl::DownloadProgress& progress)
@@ -342,12 +344,12 @@ void ProgressWindow::onClosed(std::function<void()> callback)
 void ProgressWindow::setDetailsVisible(bool visible)
 {
     m_detailsVisible = visible;
-    element<Xaml::UIElement>(L"ProgressDetails").Visibility(visibleWhen(visible));
-    element<Controls::Primitives::ButtonBase>(L"ProgressDetailsButton").Content(winrt::box_value(winrt::hstring(dl::tr("progress.showDetails"))));
+    element<xaml::UIElement>(L"ProgressDetails").Visibility(visibleWhen(visible));
+    element<controls::Primitives::ButtonBase>(L"ProgressDetailsButton").Content(winrt::box_value(winrt::hstring(dl::tr("progress.showDetails"))));
     m_shell.fitToContent(COMPACT_HEIGHT);
 
     if (visible) {
-        element<Controls::Primitives::ButtonBase>(L"ProgressDetailsButton").Content(winrt::box_value(winrt::hstring(dl::tr("progress.hideDetails"))));
+        element<controls::Primitives::ButtonBase>(L"ProgressDetailsButton").Content(winrt::box_value(winrt::hstring(dl::tr("progress.hideDetails"))));
         m_shell.fitToContent(WINDOW_HEIGHT);
     }
 }
@@ -358,8 +360,8 @@ void ProgressWindow::applySpeedLimit()
         return;
     }
 
-    const auto box = element<Controls::NumberBox>(L"ProgressLimitBox");
-    const bool limited = element<Controls::ToggleSwitch>(L"ProgressLimitSwitch").IsOn();
+    const auto box = element<controls::NumberBox>(L"ProgressLimitBox");
+    const bool limited = element<controls::ToggleSwitch>(L"ProgressLimitSwitch").IsOn();
     box.IsEnabled(limited);
     uint64_t bytesPerSecond = 0;
 
@@ -378,8 +380,8 @@ void ProgressWindow::showTitle(const dl::DownloadProgress& progress)
         title = std::format(L"{}% {}", std::lround(percentDone(progress)), progress.fileName);
     }
 
-    setMiddleTrimmed(element<Controls::TextBlock>(L"ProgressName"), progress.fileName);
-    element<Controls::FontIcon>(L"ProgressIcon").Glyph(fileTypeGlyph(progress.fileName));
+    setMiddleTrimmed(element<controls::TextBlock>(L"ProgressName"), progress.fileName);
+    element<controls::FontIcon>(L"ProgressIcon").Glyph(fileTypeGlyph(progress.fileName));
     m_shell.window().Title(title);
 }
 
@@ -387,38 +389,38 @@ void ProgressWindow::showNumbers(const dl::DownloadProgress& progress)
 {
     // Two lines reserved for the status; a longer error message shows in full in the tooltip.
     const std::wstring status = statusLine(progress);
-    const auto statusBlock = element<Controls::TextBlock>(L"ProgressStatus");
+    const auto statusBlock = element<controls::TextBlock>(L"ProgressStatus");
 
     if (statusBlock.Text() != status) {
         statusBlock.Text(status);
-        Controls::ToolTipService::SetToolTip(statusBlock, winrt::box_value(winrt::hstring(status)));
+        controls::ToolTipService::SetToolTip(statusBlock, winrt::box_value(winrt::hstring(status)));
     }
 
-    element<Controls::TextBlock>(L"ProgressSize").Text(sizeText(progress));
-    element<Controls::TextBlock>(L"ProgressReceived").Text(receivedText(progress));
-    element<Controls::TextBlock>(L"ProgressSpeed").Text(dl::formatBytes(static_cast<uint64_t>(progress.bytesPerSecond)) + L"/s");
-    element<Controls::TextBlock>(L"ProgressTimeLeft").Text(timeLeftText(progress));
-    element<Controls::TextBlock>(L"ProgressResumable").Text(resumableText(progress.resumable));
-    element<Controls::TextBlock>(L"ProgressPercent").Text(percentText(progress));
+    element<controls::TextBlock>(L"ProgressSize").Text(sizeText(progress));
+    element<controls::TextBlock>(L"ProgressReceived").Text(receivedText(progress));
+    element<controls::TextBlock>(L"ProgressSpeed").Text(dl::formatBytes(static_cast<uint64_t>(progress.bytesPerSecond)) + L"/s");
+    element<controls::TextBlock>(L"ProgressTimeLeft").Text(timeLeftText(progress));
+    element<controls::TextBlock>(L"ProgressResumable").Text(resumableText(progress.resumable));
+    element<controls::TextBlock>(L"ProgressPercent").Text(percentText(progress));
 
     // Without a known size the parts cannot be drawn: the bar stays indeterminate.
     const bool known = progress.totalBytes.has_value();
-    const auto bar = element<Controls::ProgressBar>(L"ProgressBarTotal");
+    const auto bar = element<controls::ProgressBar>(L"ProgressBarTotal");
     bar.Visibility(visibleWhen(!known));
     bar.IsIndeterminate(!known && dl::isActive(progress.status));
     bar.Value(percentDone(progress));
-    element<Xaml::UIElement>(L"PartsTrack").Visibility(visibleWhen(known));
+    element<xaml::UIElement>(L"PartsTrack").Visibility(visibleWhen(known));
 }
 
 // Main bar: what came in is highlighted and each pending part shows as the stretch still
 // missing, so you can see the connections "eating" the file from several points at once.
 void ProgressWindow::showParts(const dl::DownloadProgress& progress)
 {
-    const auto canvas = element<Controls::Canvas>(L"PartsCanvas");
-    const auto list = element<Controls::StackPanel>(L"PartsList");
+    const auto canvas = element<controls::Canvas>(L"PartsCanvas");
+    const auto list = element<controls::StackPanel>(L"PartsList");
     canvas.Children().Clear();
     list.Children().Clear();
-    element<Controls::TextBlock>(L"PartsCaption").Text(dl::trf("progress.parts", progress.connections));
+    element<controls::TextBlock>(L"PartsCaption").Text(dl::trf("progress.parts", progress.connections));
 
     const double width = canvas.ActualWidth();
     const bool drawable = progress.totalBytes && *progress.totalBytes > 0 && width > 0;
@@ -437,7 +439,7 @@ void ProgressWindow::showParts(const dl::DownloadProgress& progress)
 
 void ProgressWindow::showPauseButton(const dl::DownloadProgress& progress)
 {
-    const auto button = element<Controls::Button>(L"ProgressPauseButton");
+    const auto button = element<controls::Button>(L"ProgressPauseButton");
     const bool running = dl::isActive(progress.status) || progress.status == dl::DownloadStatus::Queued;
     button.Content(winrt::box_value(winrt::hstring(dl::tr("progress.resumeButton"))));
 
@@ -446,7 +448,7 @@ void ProgressWindow::showPauseButton(const dl::DownloadProgress& progress)
     }
 
     button.IsEnabled(progress.status != dl::DownloadStatus::Completed);
-    element<Controls::Button>(L"ProgressCancelButton").IsEnabled(running);
+    element<controls::Button>(L"ProgressCancelButton").IsEnabled(running);
 }
 
 void ProgressWindow::finishIfCompleted(const dl::DownloadProgress& progress)
@@ -456,7 +458,7 @@ void ProgressWindow::finishIfCompleted(const dl::DownloadProgress& progress)
     }
 
     const auto checked = [this](std::wstring_view name) {
-        const auto value = element<Controls::CheckBox>(name).IsChecked();
+        const auto value = element<controls::CheckBox>(name).IsChecked();
         return value && value.Value();
     };
 
