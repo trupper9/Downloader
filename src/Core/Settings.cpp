@@ -151,6 +151,7 @@ const std::vector<Field>& scalarFields()
          [](const Settings& s) { return s.language; }},
         intField(L"prevent-keys", &Settings::preventCaptureKeys),
         intField(L"force-keys", &Settings::forceCaptureKeys),
+        boolField(L"capture-context-menu", &Settings::captureContextMenu),
         wordsField(L"capture-types", &Settings::captureExtensions),
         wordsField(L"ignored-sites", &Settings::ignoredSites),
         textField(L"directory", &Settings::defaultDirectory),

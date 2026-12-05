@@ -190,3 +190,37 @@ test("binário sem extensão é reconhecido pelo tipo MIME", async () => {
 
   assert.deepEqual(calls.cancel, [7]);
 });
+
+test("\"Salvar como\" do menu do botão direito fica com o navegador", async () => {
+  const { chrome, calls } = load();
+  await chrome.runtime.onMessage.fire({ type: "click", keys: 0, menu: true }, { id: OUR_ID });
+  await chrome.downloads.onCreated.fire(download("https://site.com/imagem", "", "application/octet-stream"));
+  await chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+
+  assert.deepEqual(calls.cancel, []);
+});
+
+test("menu aberto e depois um clique comum volta a capturar", async () => {
+  const { chrome, calls } = load();
+  await chrome.runtime.onMessage.fire({ type: "click", keys: 0, menu: true }, { id: OUR_ID });
+  await chrome.runtime.onMessage.fire({ type: "click", keys: 0, menu: false }, { id: OUR_ID });
+  await chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+
+  assert.deepEqual(calls.cancel, [7]);
+});
+
+test("com a opção ligada o \"Salvar como\" do menu também é capturado", async () => {
+  const { chrome, calls } = load({ config: { ...DEFAULT_CONFIG, captureMenu: true } });
+  await chrome.runtime.onMessage.fire({ type: "click", keys: 0, menu: true }, { id: OUR_ID });
+  await chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+
+  assert.deepEqual(calls.cancel, [7]);
+});
+
+test("Alt+Shift no menu ainda força o app", async () => {
+  const { chrome, calls } = load();
+  await chrome.runtime.onMessage.fire({ type: "click", keys: KEY_ALT | KEY_SHIFT, menu: true }, { id: OUR_ID });
+  await chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+
+  assert.deepEqual(calls.cancel, [7]);
+});
