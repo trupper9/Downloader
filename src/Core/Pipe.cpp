@@ -150,6 +150,13 @@ HANDLE createInstance(const std::wstring& name, OwnerOnlySecurity& security, DWO
                             PIPE_BUFFER_BYTES, 0, security.attributes());
 }
 
+// A client may connect to the waiting instance before ConnectNamedPipe runs. If it already wrote
+// and closed, Windows answers ERROR_NO_DATA, but what it wrote is still in the pipe to be read.
+bool clientAlreadyCame(DWORD error)
+{
+    return error == ERROR_PIPE_CONNECTED || error == ERROR_NO_DATA;
+}
+
 std::string readAll(HANDLE pipe)
 {
     std::string message;
@@ -246,7 +253,7 @@ void PipeServer::serve()
     HANDLE pipe = createInstance(name, security, FILE_FLAG_FIRST_PIPE_INSTANCE);
 
     while (!m_stopping && pipe != INVALID_HANDLE_VALUE) {
-        const bool connected = ConnectNamedPipe(pipe, nullptr) || GetLastError() == ERROR_PIPE_CONNECTED;
+        const bool connected = ConnectNamedPipe(pipe, nullptr) || clientAlreadyCame(GetLastError());
         std::string message;
 
         if (connected) {
