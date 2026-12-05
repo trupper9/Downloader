@@ -15,7 +15,7 @@ main.pauseAll = Pausar todo
 main.clearCompleted = Quitar terminadas
 main.settings = Opciones
 main.updateAvailable = Actualización disponible
-main.updateNow = Actualizar y reiniciar
+main.updateNow = Ver novedades
 main.openFile = Abrir archivo
 main.showInFolder = Mostrar en la carpeta
 main.copyLink = Copiar enlace
@@ -49,7 +49,6 @@ tray.exit = Salir
 notify.failed = La descarga falló
 notify.completed = Descarga terminada
 notify.updateTitle = Downloader {} disponible
-notify.updateBody = Abre Downloader para actualizar.
 
 # Actualizaciones
 update.onlyInstalled = Las actualizaciones solo funcionan en la versión instalada con el Setup.
@@ -65,6 +64,23 @@ update.nonePending = No hay ninguna actualización pendiente
 update.noneDownloaded = No hay ninguna actualización descargada
 update.currentVersion = Versión actual: {}
 update.checking = Buscando…
+updateOffer.windowTitle = Actualización disponible
+updateOffer.heading = Versión {} disponible
+updateOffer.current = Tienes la versión {}.
+updateOffer.changes = Novedades
+updateOffer.noNotes = Esta versión no trajo notas.
+updateOffer.restartNote = Downloader descarga, instala y se reinicia solo. Las descargas en curso continúan después.
+updateOffer.later = Más tarde
+updateOffer.accept = Actualizar ahora
+updateProgress.windowTitle = Actualizando Downloader
+updateProgress.heading = Actualizando a la versión {}
+updateProgress.downloading = Descargando la actualización…
+updateProgress.preparing = Preparando la instalación…
+updateProgress.restarting = Reiniciando en la versión nueva…
+updateProgress.failed = La actualización falló: {}
+updateProgress.hide = Ocultar
+updateProgress.close = Cerrar
+updateProgress.retry = Intentar de nuevo
 
 # Ventana de captura
 capture.title = Nueva descarga

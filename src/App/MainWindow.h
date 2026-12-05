@@ -12,6 +12,8 @@
 #include "SettingsWindow.h"
 #include "TrayAnimator.h"
 #include "TrayIcon.h"
+#include "UpdateOfferWindow.h"
+#include "UpdateProgressWindow.h"
 #include "Updater.h"
 
 #include <list>
@@ -92,7 +94,9 @@ private:
     void startUpdateChecks();
     winrt::fire_and_forget checkForUpdates(bool manual);
     winrt::fire_and_forget installUpdate();
-    void showUpdateOffer(const UpdateOffer& offer);
+    void showUpdateOffer(const UpdateOffer& offer, bool manual);
+    void openUpdateOffer();
+    void updateFailed(const std::wstring& error);
     void reportUpdateStatus(const std::wstring& status, bool canCheck);
 
     void applyProgress(uint64_t id, const dl::DownloadProgress& progress);
@@ -128,6 +132,8 @@ private:
     std::unique_ptr<WindowPool<ProgressWindow>> m_progressPool;
     std::map<uint64_t, ProgressWindow*> m_progressWindows;  // janela aberta de cada download
     std::unique_ptr<SettingsWindow> m_settingsWindow;
+    std::unique_ptr<UpdateOfferWindow> m_updateOfferWindow;
+    std::unique_ptr<UpdateProgressWindow> m_updateProgressWindow;
     std::map<uint64_t, std::unique_ptr<DownloadRow>> m_rows;
     std::set<uint64_t> m_removedIds;
     std::vector<ListFilter> m_filters;

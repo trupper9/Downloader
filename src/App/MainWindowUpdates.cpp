@@ -1,5 +1,5 @@
-// Parte da MainWindow que cuida das atualizações: procurar no GitHub (ao abrir e a cada 6 h),
-// avisar (InfoBar e balão da bandeja), baixar e reiniciar na versão nova.
+// The part of MainWindow that handles updates: look on GitHub (at start and every 6 hours), show
+// the update window with the release notes, then download, install and restart on the new version.
 
 #include "pch.h"
 
@@ -10,6 +10,7 @@
 
 #include <chrono>
 #include <format>
+#include <thread>
 
 namespace Downloader {
 
@@ -18,7 +19,43 @@ namespace {
 namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
 
 constexpr std::chrono::seconds FIRST_CHECK_DELAY{15};
+constexpr std::chrono::seconds FAKE_FIRST_CHECK_DELAY{2};
 constexpr std::chrono::hours CHECK_INTERVAL{6};
+// Long enough for "Restarting..." to be seen before the app closes.
+constexpr std::chrono::milliseconds RESTART_PAUSE{800};
+
+// DOWNLOADER_FAKE_UPDATE=1 pretends a new version is out and simulates the download, so tests
+// and screenshots can show the update windows without a published release.
+constexpr std::wstring_view FAKE_UPDATE_VARIABLE = L"DOWNLOADER_FAKE_UPDATE";
+constexpr std::wstring_view FAKE_VERSION = L"9.9.9";
+constexpr std::wstring_view FAKE_NOTES = L"Faster windows and fewer surprises.\n\n"
+                                         L"- New update window with the release notes.\n"
+                                         L"- The update downloads and installs by itself.\n"
+                                         L"- Downloads in progress continue after the restart.";
+constexpr int FAKE_PERCENT_STEP = 4;
+constexpr int FULL_PERCENT = 100;
+constexpr std::chrono::milliseconds FAKE_STEP_TIME{80};
+
+bool isFakeUpdate()
+{
+    static const bool value = [] {
+        wchar_t text[2] = {};
+        const DWORD length = GetEnvironmentVariableW(FAKE_UPDATE_VARIABLE.data(), text, 2);
+
+        return length == 1 && text[0] == L'1';
+    }();
+
+    return value;
+}
+
+std::chrono::seconds firstCheckDelay()
+{
+    if (isFakeUpdate()) {
+        return FAKE_FIRST_CHECK_DELAY;
+    }
+
+    return FIRST_CHECK_DELAY;
+}
 
 std::wstring firstLine(const std::wstring& text)
 {
@@ -31,15 +68,31 @@ std::wstring firstLine(const std::wstring& text)
     return text.substr(start, text.find_first_of(L"\r\n", start) - start);
 }
 
+bool isAlive(const std::weak_ptr<bool>& alive)
+{
+    const std::shared_ptr<bool> living = alive.lock();
+    return living && *living;
+}
+
+bool simulateDownload(const std::function<void(int)>& progress)
+{
+    for (int percent = 0; percent <= FULL_PERCENT; percent += FAKE_PERCENT_STEP) {
+        progress(percent);
+        std::this_thread::sleep_for(FAKE_STEP_TIME);
+    }
+
+    return true;
+}
+
 }  // namespace
 
 void MainWindow::startUpdateChecks()
 {
     m_updateBar = m_shell.element<Controls::InfoBar>(L"UpdateBar");
-    m_shell.element<Controls::Button>(L"UpdateNowButton").Click([this](auto&&, auto&&) { installUpdate(); });
-    // A primeira busca espera o app assentar; depois o intervalo passa a ser de horas.
+    m_shell.element<Controls::Button>(L"UpdateNowButton").Click([this](auto&&, auto&&) { openUpdateOffer(); });
+    // The first check waits for the app to settle; after that the interval is hours.
     m_updateTimer = dispatcher().CreateTimer();
-    m_updateTimer.Interval(FIRST_CHECK_DELAY);
+    m_updateTimer.Interval(firstCheckDelay());
     m_updateTimer.Tick([this](auto&&, auto&&) {
         m_updateTimer.Interval(CHECK_INTERVAL);
 
@@ -64,26 +117,29 @@ winrt::fire_and_forget MainWindow::checkForUpdates(bool manual)
     const auto queue = dispatcher();
 
     co_await winrt::resume_background();
-    const bool installed = m_updater.isInstalled();
+    const bool fake = isFakeUpdate();
+    const bool installed = m_updater.isInstalled() || fake;
     std::wstring version = appVersion();
     std::wstring error;
     std::optional<UpdateOffer> offer;
 
-    if (installed) {
+    if (fake) {
+        offer = UpdateOffer{std::wstring(FAKE_VERSION), std::wstring(FAKE_NOTES)};
+    }
+
+    if (installed && !fake) {
         version = m_updater.currentVersion();
         offer = m_updater.check(error);
     }
 
-    // No app instalado, confere o registro do host do navegador (o caminho muda a cada versão).
-    if (installed && registerHost) {
+    // In the installed app, check the browser host registration (its path changes with each version).
+    if (installed && !fake && registerHost) {
         registerBrowserHost();
     }
 
     co_await wil::resume_foreground(queue);
 
-    const std::shared_ptr<bool> living = alive.lock();
-
-    if (!living || !*living) {
+    if (!isAlive(alive)) {
         co_return;
     }
 
@@ -105,14 +161,10 @@ winrt::fire_and_forget MainWindow::checkForUpdates(bool manual)
         co_return;
     }
 
-    showUpdateOffer(*offer);
-
-    if (manual) {
-        show();
-    }
+    showUpdateOffer(*offer, manual);
 }
 
-void MainWindow::showUpdateOffer(const UpdateOffer& offer)
+void MainWindow::showUpdateOffer(const UpdateOffer& offer, bool manual)
 {
     m_offer = offer;
     std::wstring message = firstLine(offer.notes);
@@ -128,11 +180,24 @@ void MainWindow::showUpdateOffer(const UpdateOffer& offer)
     m_shell.element<Controls::Button>(L"UpdateNowButton").IsEnabled(true);
     reportUpdateStatus(dl::trf("update.versionAvailable", offer.version), true);
 
-    // O balão da bandeja aparece uma vez por versão.
-    if (m_tray && m_announcedVersion != offer.version) {
+    // The update window opens by itself once per version; the bar stays as a reminder after "Later".
+    if (manual || m_announcedVersion != offer.version) {
         m_announcedVersion = offer.version;
-        m_tray->notify(dl::trf("notify.updateTitle", offer.version), dl::tr("notify.updateBody"));
+        openUpdateOffer();
     }
+}
+
+void MainWindow::openUpdateOffer()
+{
+    if (!m_offer || m_updateBusy) {
+        return;
+    }
+
+    if (!m_updateOfferWindow) {
+        m_updateOfferWindow = std::make_unique<UpdateOfferWindow>(m_icon, m_settings);
+    }
+
+    m_updateOfferWindow->open(*m_offer, m_installedVersion, m_settings, [this] { installUpdate(); });
 }
 
 winrt::fire_and_forget MainWindow::installUpdate()
@@ -142,50 +207,93 @@ winrt::fire_and_forget MainWindow::installUpdate()
     }
 
     m_updateBusy = true;
-    const Controls::Button button = m_shell.element<Controls::Button>(L"UpdateNowButton");
-    button.IsEnabled(false);
+    m_shell.element<Controls::Button>(L"UpdateNowButton").IsEnabled(false);
+    m_updateBar.Severity(Controls::InfoBarSeverity::Informational);
     m_updateBar.Message(dl::tr("update.downloading"));
-    // Reabre do mesmo jeito que está agora: com a janela, ou só na bandeja.
+
+    if (!m_updateProgressWindow) {
+        m_updateProgressWindow = std::make_unique<UpdateProgressWindow>(m_icon, m_settings);
+    }
+
+    m_updateProgressWindow->open(m_offer->version, m_settings, [this] { installUpdate(); });
+    // Reopens the way it is now: with the window, or only in the tray.
     const bool startInTray = !m_shell.isVisible();
+    const bool fake = isFakeUpdate();
     const std::weak_ptr<bool> alive = m_alive;
     const auto queue = dispatcher();
 
     co_await winrt::resume_background();
     const std::function<void(int)> progress = [this, alive, queue](int percent) {
         queue.TryEnqueue([this, alive, percent] {
-            const std::shared_ptr<bool> living = alive.lock();
-
-            if (!living || !*living) {
+            if (!isAlive(alive)) {
                 return;
             }
 
             m_updateBar.Message(dl::trf("update.downloadingPercent", percent));
+            m_updateProgressWindow->showDownloading(percent);
         });
     };
 
     std::wstring error;
-    const bool ready = m_updater.download(progress, error) && m_updater.applyOnExit(startInTray, error);
+    bool downloaded = fake && simulateDownload(progress);
+
+    if (!fake) {
+        downloaded = m_updater.download(progress, error);
+    }
 
     co_await wil::resume_foreground(queue);
 
-    const std::shared_ptr<bool> living = alive.lock();
+    if (!isAlive(alive)) {
+        co_return;
+    }
 
-    if (!living || !*living) {
+    if (!downloaded) {
+        updateFailed(error);
+        co_return;
+    }
+
+    m_updateProgressWindow->showPreparing();
+
+    co_await winrt::resume_background();
+    bool ready = fake;
+
+    if (!fake) {
+        ready = m_updater.applyOnExit(startInTray, error);
+    }
+
+    co_await wil::resume_foreground(queue);
+
+    if (!isAlive(alive)) {
         co_return;
     }
 
     if (!ready) {
-        m_updateBusy = false;
-        button.IsEnabled(true);
-        m_updateBar.Severity(Controls::InfoBarSeverity::Error);
-        m_updateBar.Message(dl::trf("update.failed", error));
-
+        updateFailed(error);
         co_return;
     }
 
-    // Sai normalmente (os downloads gravam o estado); o Velopack troca a versão e reabre o app.
     m_updateBar.Message(dl::tr("update.restarting"));
+    m_updateProgressWindow->showRestarting();
+
+    co_await winrt::resume_after(RESTART_PAUSE);
+
+    co_await wil::resume_foreground(queue);
+
+    if (!isAlive(alive)) {
+        co_return;
+    }
+
+    // A normal exit (downloads save their state); Velopack swaps the version and starts the app again.
     exitApp();
+}
+
+void MainWindow::updateFailed(const std::wstring& error)
+{
+    m_updateBusy = false;
+    m_shell.element<Controls::Button>(L"UpdateNowButton").IsEnabled(true);
+    m_updateBar.Severity(Controls::InfoBarSeverity::Error);
+    m_updateBar.Message(dl::trf("update.failed", error));
+    m_updateProgressWindow->showFailed(error);
 }
 
 void MainWindow::reportUpdateStatus(const std::wstring& status, bool canCheck)

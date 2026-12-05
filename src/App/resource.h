@@ -12,6 +12,8 @@
 #define IDR_COMPLETED_WINDOW_XAML 105
 #define IDR_DUPLICATE_WINDOW_XAML 106
 #define IDR_PROGRESS_WINDOW_XAML 107
+#define IDR_UPDATE_OFFER_WINDOW_XAML 108
+#define IDR_UPDATE_PROGRESS_WINDOW_XAML 109
 
 // Quadros do ícone da bandeja (gerados em TrayIcons.rc2):
 // id = base do tema + índice do quadro.

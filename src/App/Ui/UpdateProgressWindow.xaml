@@ -1,0 +1,46 @@
+<Grid
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Padding="20,12,20,20" RowSpacing="14">
+    <Grid.RowDefinitions>
+        <RowDefinition Height="32" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <StackPanel x:Name="UpdateProgressTitleBar" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <FontIcon Glyph="&#xE896;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        <TextBlock Text="[[updateProgress.windowTitle]]" Style="{StaticResource CaptionTextBlockStyle}" />
+    </StackPanel>
+
+    <Grid Grid.Row="1" ColumnSpacing="14">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Border x:Name="UpdateProgressTile" Width="52" Height="52" CornerRadius="14"
+                Background="{ThemeResource AccentFillColorDefaultBrush}">
+            <FontIcon x:Name="UpdateProgressIcon" Glyph="&#xE896;" FontSize="22"
+                      Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+            <TextBlock x:Name="UpdateProgressHeading" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+            <!-- Two lines reserved: a long error message never changes the window height. -->
+            <TextBlock x:Name="UpdateProgressStatus" Style="{StaticResource CaptionTextBlockStyle}" Height="32"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" MaxLines="2"
+                       TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <TextBlock x:Name="UpdateProgressPercent" Grid.Column="2" Style="{StaticResource TitleTextBlockStyle}"
+                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center" />
+    </Grid>
+
+    <ProgressBar x:Name="UpdateProgressBar" Grid.Row="2" Maximum="100" Height="6" IsIndeterminate="True" />
+
+    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button x:Name="UpdateProgressHide" Content="[[updateProgress.hide]]" MinWidth="96" TabIndex="2" />
+        <Button x:Name="UpdateProgressRetry" Content="[[updateProgress.retry]]" Style="{StaticResource AccentButtonStyle}"
+                MinWidth="120" TabIndex="1" Visibility="Collapsed" />
+    </StackPanel>
+</Grid>

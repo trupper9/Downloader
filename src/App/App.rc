@@ -10,5 +10,7 @@ IDR_SETTINGS_WINDOW_XAML RCDATA "Ui\\SettingsWindow.xaml"
 IDR_COMPLETED_WINDOW_XAML RCDATA "Ui\\CompletedWindow.xaml"
 IDR_DUPLICATE_WINDOW_XAML RCDATA "Ui\\DuplicateWindow.xaml"
 IDR_PROGRESS_WINDOW_XAML RCDATA "Ui\\ProgressWindow.xaml"
+IDR_UPDATE_OFFER_WINDOW_XAML RCDATA "Ui\\UpdateOfferWindow.xaml"
+IDR_UPDATE_PROGRESS_WINDOW_XAML RCDATA "Ui\\UpdateProgressWindow.xaml"
 
 #include "..\\Lang\\Languages.rc"
