@@ -59,6 +59,12 @@ jobs:
         shell: pwsh
         run: pwsh scripts/test.ps1
 
+      - name: Verificar memória (Debug + AddressSanitizer)
+        shell: pwsh
+        env:
+          CPP_TOOLSET: ${{ steps.toolset.outputs.toolset }}
+        run: pwsh scripts/memory-check.ps1 -Toolset $env:CPP_TOOLSET
+
       - name: Guardar o build testado
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
