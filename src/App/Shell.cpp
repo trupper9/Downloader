@@ -58,8 +58,8 @@ void setStartWithWindows(bool enabled)
     }
 
     const std::wstring command = L"\"" + executablePath() + L"\" " + std::wstring(TRAY_ARGUMENT);
-    RegSetValueExW(key, RUN_VALUE, 0, REG_SZ, reinterpret_cast<const BYTE*>(command.c_str()),
-                   static_cast<DWORD>((command.size() + 1) * sizeof(wchar_t)));
+    RegSetKeyValueW(key, nullptr, RUN_VALUE, REG_SZ, command.c_str(),
+                    static_cast<DWORD>((command.size() + 1) * sizeof(wchar_t)));
     RegCloseKey(key);
 }
 

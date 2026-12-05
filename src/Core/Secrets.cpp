@@ -4,6 +4,7 @@
 #include <dpapi.h>
 #include <wincrypt.h>
 
+#include <cstring>
 #include <vector>
 
 #pragma comment(lib, "crypt32.lib")
@@ -49,11 +50,15 @@ std::wstring protectSecret(const std::wstring& plain)
         return {};
     }
 
-    DATA_BLOB input{static_cast<DWORD>(plain.size() * sizeof(wchar_t)),
-                    reinterpret_cast<BYTE*>(const_cast<wchar_t*>(plain.data()))};
+    std::vector<BYTE> plainBytes(plain.size() * sizeof(wchar_t));
+    std::memcpy(plainBytes.data(), plain.data(), plainBytes.size());
+    DATA_BLOB input{static_cast<DWORD>(plainBytes.size()), plainBytes.data()};
     DATA_BLOB output{};
+    const BOOL isProtected =
+        CryptProtectData(&input, SECRET_DESCRIPTION, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output);
+    SecureZeroMemory(plainBytes.data(), plainBytes.size());
 
-    if (!CryptProtectData(&input, SECRET_DESCRIPTION, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output)) {
+    if (!isProtected) {
         return {};
     }
 
@@ -78,7 +83,8 @@ std::wstring unprotectSecret(const std::wstring& protectedBase64)
         return {};
     }
 
-    std::wstring plain(reinterpret_cast<const wchar_t*>(output.pbData), output.cbData / sizeof(wchar_t));
+    std::wstring plain(output.cbData / sizeof(wchar_t), L'\0');
+    std::memcpy(plain.data(), output.pbData, plain.size() * sizeof(wchar_t));
     SecureZeroMemory(output.pbData, output.cbData);
     LocalFree(output.pbData);
 

@@ -45,15 +45,17 @@ std::wstring tokenUserSid(HANDLE token)
         return {};
     }
 
-    std::vector<BYTE> buffer(size);
+    // Room for the TOKEN_USER plus the SID that follows it, in whole TOKEN_USER elements.
+    std::vector<TOKEN_USER> buffer((size + sizeof(TOKEN_USER) - 1) / sizeof(TOKEN_USER));
+    const DWORD capacity = static_cast<DWORD>(buffer.size() * sizeof(TOKEN_USER));
 
-    if (!GetTokenInformation(token, TokenUser, buffer.data(), size, &size)) {
+    if (!GetTokenInformation(token, TokenUser, buffer.data(), capacity, &size)) {
         return {};
     }
 
     wchar_t* text = nullptr;
 
-    if (!ConvertSidToStringSidW(reinterpret_cast<TOKEN_USER*>(buffer.data())->User.Sid, &text)) {
+    if (!ConvertSidToStringSidW(buffer.front().User.Sid, &text)) {
         return {};
     }
 

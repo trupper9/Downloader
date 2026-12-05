@@ -187,7 +187,14 @@ double captureScale()
             return 1.0;
         }
 
-        return std::clamp(_wtof(text), 1.0, MAX_CAPTURE_SCALE);
+        wchar_t* end = nullptr;
+        const double parsed = std::wcstod(text, &end);
+
+        if (end == text || *end != L'\0') {
+            return 1.0;
+        }
+
+        return std::clamp(parsed, 1.0, MAX_CAPTURE_SCALE);
     }();
 
     return value;

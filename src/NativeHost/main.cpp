@@ -13,6 +13,7 @@
 
 #pragma comment(lib, "shell32.lib")
 
+#include <bit>
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
@@ -93,7 +94,7 @@ bool launchApp()
     const std::wstring path = appPath();
     const HINSTANCE result = ShellExecuteW(nullptr, L"open", path.c_str(), APP_ARGUMENTS, nullptr, SW_SHOWNORMAL);
 
-    return reinterpret_cast<INT_PTR>(result) > SHELL_EXECUTE_OK_ABOVE;
+    return std::bit_cast<INT_PTR>(result) > SHELL_EXECUTE_OK_ABOVE;
 }
 
 bool deliver(const std::string& message)

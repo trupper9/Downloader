@@ -5,6 +5,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <bit>
 #include <map>
 #include <mutex>
 #include <shared_mutex>
@@ -122,7 +123,7 @@ BOOL CALLBACK collectCatalog(HMODULE module, LPCWSTR type, LPWSTR name, LONG_PTR
     Catalog catalog = parseCatalog(resourceText(module, type, name));
 
     if (catalog.contains(std::string(TAG_KEY))) {
-        auto& catalogs = *reinterpret_cast<std::map<std::wstring, Catalog>*>(target);
+        auto& catalogs = *std::bit_cast<std::map<std::wstring, Catalog>*>(target);
         catalogs[catalog.at(std::string(TAG_KEY))] = std::move(catalog);
     }
 
@@ -134,7 +135,7 @@ const std::map<std::wstring, Catalog>& embeddedCatalogs()
 {
     static const std::map<std::wstring, Catalog> catalogs = [] {
         std::map<std::wstring, Catalog> found;
-        EnumResourceNamesW(nullptr, RESOURCE_TYPE, collectCatalog, reinterpret_cast<LONG_PTR>(&found));
+        EnumResourceNamesW(nullptr, RESOURCE_TYPE, collectCatalog, std::bit_cast<LONG_PTR>(&found));
 
         return found;
     }();

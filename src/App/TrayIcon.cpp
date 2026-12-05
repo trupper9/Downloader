@@ -3,6 +3,7 @@
 #include "TrayIcon.h"
 
 #include <algorithm>
+#include <bit>
 #include <iterator>
 
 #pragma comment(lib, "shell32.lib")
@@ -35,7 +36,7 @@ NOTIFYICONDATAW baseData(HWND window)
 
 void registerWindowClass()
 {
-    static const bool registered = [] {
+    [[maybe_unused]] static const bool registered = [] {
         WNDCLASSEXW windowClass{};
         windowClass.cbSize = sizeof(windowClass);
         windowClass.lpfnWndProc = DefWindowProcW;
@@ -44,7 +45,6 @@ void registerWindowClass()
 
         return RegisterClassExW(&windowClass) != 0;
     }();
-    (void)registered;
 }
 
 }  // namespace
@@ -59,8 +59,8 @@ TrayIcon::TrayIcon(HICON balloonIcon, const std::wstring& tooltip, std::function
     // o aviso de troca de tema (WM_SETTINGCHANGE), que é enviado só a janelas de nível superior.
     m_window = CreateWindowExW(WS_EX_TOOLWINDOW, WINDOW_CLASS, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                GetModuleHandleW(nullptr), nullptr);
-    SetWindowLongPtrW(m_window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
-    SetWindowLongPtrW(m_window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&TrayIcon::windowProc));
+    SetWindowLongPtrW(m_window, GWLP_USERDATA, std::bit_cast<LONG_PTR>(this));
+    SetWindowLongPtrW(m_window, GWLP_WNDPROC, std::bit_cast<LONG_PTR>(&TrayIcon::windowProc));
     m_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
     addIcon();
 }
@@ -128,7 +128,7 @@ void TrayIcon::notify(const std::wstring& title, const std::wstring& text)
 
 LRESULT CALLBACK TrayIcon::windowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
 {
-    auto* self = reinterpret_cast<TrayIcon*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+    auto* self = std::bit_cast<TrayIcon*>(GetWindowLongPtrW(window, GWLP_USERDATA));
 
     if (self == nullptr) {
         return DefWindowProcW(window, message, wParam, lParam);
