@@ -19,12 +19,12 @@ constexpr std::chrono::milliseconds HANDOFF_TIMEOUT{300};
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 {
-    // Tira a pasta atual da busca de DLLs: uma DLL plantada nela (ex.: Downloads) não é carregada.
-    // SetDefaultDllDirectories não serve aqui: o WinUI carrega componentes próprios por caminho
-    // relativo e o app fecha ao abrir (o teste de abertura em tests/app_smoke_test.py confere).
+    // Removes the current folder from the DLL search: a DLL planted there (e.g. Downloads) is not loaded.
+    // SetDefaultDllDirectories does not work here: WinUI loads its own components by relative
+    // path and the app closes on start (the start test in tests/app_smoke_test.py checks it).
     SetDllDirectoryW(L"");
 
-    // Instalar, atualizar e desinstalar chamam o exe com argumentos próprios: trata e sai aqui.
+    // Install, update and uninstall call the exe with their own arguments: handle them and exit here.
     Downloader::runInstallerHooks();
 
     if (Downloader::hasArgument(Downloader::REGISTER_BROWSER_ARGUMENT)) {
@@ -37,11 +37,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         return 0;
     }
 
-    // O idioma vem antes de qualquer tela: os textos entram no XAML na hora de montar.
+    // The language comes before any screen: the texts go into the XAML when it is built.
     dl::useLanguage(dl::loadSettings(dl::settingsFilePath()).language);
     winrt::init_apartment(winrt::apartment_type::single_threaded);
 
-    // Se o app já está aberto, entrega o pedido (ou "mostrar a janela") a ele e sai.
+    // If the app is already open, hand it the request (or "show the window") and exit.
     if (dl::sendToApp(Downloader::commandLineRequest(), HANDOFF_TIMEOUT)) {
         return 0;
     }

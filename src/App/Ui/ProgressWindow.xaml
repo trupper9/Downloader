@@ -30,13 +30,13 @@
         </Style>
     </Grid.Resources>
 
-    <!-- Barra de título própria. O título da janela (barra de tarefas) leva a porcentagem e o nome. -->
+    <!-- Custom title bar. The window title (taskbar) carries the percentage and the name. -->
     <StackPanel x:Name="ProgressTitleBar" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <FontIcon Glyph="&#xE896;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
         <TextBlock Text="[[progress.windowTitle]]" Style="{StaticResource CaptionTextBlockStyle}" />
     </StackPanel>
 
-    <!-- Cabeçalho: arquivo, estado e a porcentagem em destaque. -->
+    <!-- Header: file, status and the percentage in front. -->
     <Grid Grid.Row="1" ColumnSpacing="16">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -47,8 +47,8 @@
             <FontIcon x:Name="ProgressIcon" Glyph="&#xE8A5;" FontSize="22"
                       Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
         </Border>
-        <!-- Nome e link numa linha só (cortam no meio, texto inteiro na dica); duas linhas reservadas
-             para o estado, que pode trazer uma mensagem de erro. A janela nunca muda de tamanho por isso. -->
+        <!-- Name and link on one line (cut in the middle, full text in the tooltip); two lines reserved
+             for the status, which may carry an error message. The window never changes size because of it. -->
         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
             <TextBlock x:Name="ProgressName" Style="{StaticResource BodyStrongTextBlockStyle}" />
             <TextBlock x:Name="ProgressStatus" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
@@ -60,8 +60,8 @@
                    VerticalAlignment="Center" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
     </Grid>
 
-    <!-- Barra única: o que já veio aparece em destaque, de vários pontos do arquivo ao mesmo tempo
-         (uma frente por conexão). Sem tamanho conhecido, vira uma barra indeterminada. -->
+    <!-- Single bar: what came in is highlighted, from several points of the file at the same time
+         (one front per connection). Without a known size, it becomes an indeterminate bar. -->
     <Grid Grid.Row="2">
         <Border x:Name="PartsTrack" Height="10" CornerRadius="5" Background="{ThemeResource ControlStrongFillColorDisabledBrush}">
             <Canvas x:Name="PartsCanvas" />
@@ -69,7 +69,7 @@
         <ProgressBar x:Name="ProgressBarTotal" Maximum="100" Height="10" Visibility="Collapsed" />
     </Grid>
 
-    <!-- Números em blocos. -->
+    <!-- Numbers in blocks. -->
     <Border Grid.Row="3" Style="{StaticResource Card}" Padding="16,12">
         <Grid ColumnSpacing="12">
             <Grid.ColumnDefinitions>
@@ -97,7 +97,7 @@
         </Grid>
     </Border>
 
-    <!-- Conexões: uma barrinha por parte do arquivo, com quanto já veio. -->
+    <!-- Connections: a small bar per part of the file, with how much came in. -->
     <Grid x:Name="ProgressDetails" Grid.Row="4" RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -112,14 +112,15 @@
             <TextBlock x:Name="ProgressResumable" Grid.Column="1" Style="{StaticResource Hint}" />
         </Grid>
         <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,10">
-            <!-- Altura fixa: cabem as 8 conexões padrão, com mais a lista rola, e a janela não muda de tamanho. -->
+            <!-- Fixed height: the 8 default connections fit; with more, the list scrolls and the window
+                 does not change size. -->
             <ScrollViewer Height="236">
                 <StackPanel x:Name="PartsList" Spacing="8" />
             </ScrollViewer>
         </Border>
     </Grid>
 
-    <!-- Limite e o que fazer ao terminar, sempre à mão. -->
+    <!-- Speed limit and what to do when done, always at hand. -->
     <Border Grid.Row="5" Style="{StaticResource Card}" Padding="16,8">
         <Grid RowSpacing="4">
             <Grid.ColumnDefinitions>
@@ -139,7 +140,7 @@
                 <TextBlock Text="[[progress.limitValue]]" VerticalAlignment="Center"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
-            <!-- Ao terminar: uma coluna por opção; texto comprido quebra linha em vez de sumir. -->
+            <!-- When done: one column per option; long text wraps instead of disappearing. -->
             <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="[[progress.whenDone]]" Margin="0,4,0,0"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnSpacing="8">

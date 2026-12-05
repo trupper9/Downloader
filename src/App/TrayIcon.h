@@ -7,16 +7,16 @@
 
 namespace Downloader {
 
-// Ícone na área de notificação (bandeja) com menu de contexto e balões de aviso.
-// Precisa ser criado na thread da janela: é o loop de mensagens dela que entrega os cliques.
+// Icon in the notification area (tray) with a context menu and balloon notices.
+// Must be created on the window thread: its message loop delivers the clicks.
 class TrayIcon {
 public:
     struct MenuItem {
         std::wstring text;
-        std::function<void()> action;  // vazio = separador
+        std::function<void()> action;  // empty = separator
     };
 
-    // `balloonIcon` aparece nos avisos; o ícone da bandeja em si é trocado com setIcon().
+    // `balloonIcon` shows in the notices; the tray icon itself is changed with setIcon().
     TrayIcon(HICON balloonIcon, const std::wstring& tooltip, std::function<void()> onOpen, std::vector<MenuItem> menu);
     ~TrayIcon();
     TrayIcon(const TrayIcon&) = delete;
@@ -25,8 +25,8 @@ public:
     void setIcon(HICON icon);
     void setTooltip(const std::wstring& tooltip);
     void notify(const std::wstring& title, const std::wstring& text);
-    void onThemeChanged(std::function<void()> callback);  // tema claro/escuro ou DPI mudou
-    void watchClipboard(std::function<void()> callback);  // vazio = parar de observar
+    void onThemeChanged(std::function<void()> callback);  // light/dark theme or DPI changed
+    void watchClipboard(std::function<void()> callback);  // empty = stop watching
 
 private:
     static LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);

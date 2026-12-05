@@ -13,7 +13,7 @@
         <TextBlock Text="[[completed.title]]" Style="{StaticResource CaptionTextBlockStyle}" />
     </StackPanel>
 
-    <!-- O arquivo pronto em um cartão: ícone do tipo com o selo de concluído, nome, tamanho e pasta. -->
+    <!-- The finished file in a card: type icon with the done badge, name, size and folder. -->
     <Border Grid.Row="1" CornerRadius="10" Padding="14" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" VerticalAlignment="Top">
         <Grid ColumnSpacing="14">
@@ -31,7 +31,7 @@
                 </Border>
             </Grid>
             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <!-- Nome e caminho numa linha só: cortam no meio e o texto inteiro fica na dica. -->
+                <!-- Name and path on one line: cut in the middle, with the full text in the tooltip. -->
                 <TextBlock x:Name="CompletedName" Style="{StaticResource BodyStrongTextBlockStyle}" />
                 <TextBlock x:Name="CompletedInfo" Style="{StaticResource CaptionTextBlockStyle}"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
@@ -48,7 +48,7 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <!-- "Abrir" vem primeiro na tabulação: a janela abre com o foco nele e Enter já abre o arquivo. -->
+        <!-- "Open" comes first in the tab order: the window opens focused on it and Enter opens the file. -->
         <CheckBox x:Name="CompletedDontShow" VerticalAlignment="Center" TabIndex="4">
             <TextBlock Text="[[completed.dontShow]]" TextWrapping="Wrap" />
         </CheckBox>

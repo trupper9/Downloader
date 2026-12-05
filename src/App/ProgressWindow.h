@@ -10,9 +10,9 @@
 
 namespace Downloader {
 
-// Janela de um download em andamento: estado, tamanho, velocidade, tempo restante, onde cada
-// conexão está no arquivo, limite de velocidade só dele e o que fazer ao concluir.
-// Uma por download; reaproveitada pelo WindowPool.
+// Window for a running download: status, size, speed, time left, where each
+// connection is in the file, its own speed limit and what to do when done.
+// One per download; reused by WindowPool.
 class ProgressWindow {
 public:
     struct Actions {
@@ -51,7 +51,7 @@ private:
     uint64_t m_id = 0;
     bool m_detailsVisible = true;
     bool m_loading = false;
-    bool m_focusPending = false;  // ao ativar, o foco volta para Pausar
+    bool m_focusPending = false;  // on activation, focus goes back to Pause
     dl::DownloadProgress m_progress;
     std::function<void()> m_onClosed;
 };

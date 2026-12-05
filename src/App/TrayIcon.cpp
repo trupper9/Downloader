@@ -55,8 +55,8 @@ TrayIcon::TrayIcon(HICON balloonIcon, const std::wstring& tooltip, std::function
       m_menu(std::move(menu))
 {
     registerWindowClass();
-    // Janela oculta que recebe os cliques do ícone. Não pode ser HWND_MESSAGE: essas não recebem
-    // o aviso de troca de tema (WM_SETTINGCHANGE), que é enviado só a janelas de nível superior.
+    // Hidden window that receives the icon clicks. It cannot be HWND_MESSAGE: those do not receive
+    // the theme change notice (WM_SETTINGCHANGE), which is only sent to top-level windows.
     m_window = CreateWindowExW(WS_EX_TOOLWINDOW, WINDOW_CLASS, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                GetModuleHandleW(nullptr), nullptr);
     SetWindowLongPtrW(m_window, GWLP_USERDATA, std::bit_cast<LONG_PTR>(this));
@@ -139,7 +139,7 @@ LRESULT CALLBACK TrayIcon::windowProc(HWND window, UINT message, WPARAM wParam, 
 
 LRESULT TrayIcon::handle(UINT message, WPARAM wParam, LPARAM lParam)
 {
-    // O Explorer reiniciou: o ícone sumiu e precisa ser recolocado.
+    // Explorer restarted: the icon is gone and must be added again.
     if (message == m_taskbarCreated) {
         addIcon();
         return 0;
@@ -198,7 +198,7 @@ void TrayIcon::showMenu()
 
     POINT cursor{};
     GetCursorPos(&cursor);
-    // Sem isso o menu não fecha ao clicar fora dele (comportamento documentado do Windows).
+    // Without this the menu does not close when clicking outside it (documented Windows behavior).
     SetForegroundWindow(m_window);
     const UINT command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, cursor.x, cursor.y, 0,
                                         m_window, nullptr);

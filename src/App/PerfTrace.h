@@ -7,8 +7,8 @@
 
 namespace Downloader {
 
-// Cronômetro de abertura de janelas. Só grava (em %LOCALAPPDATA%\Downloader\perf.log) quando a
-// variável de ambiente DOWNLOADER_PERF=1 está ligada; fora disso não custa nada.
+// Stopwatch for window openings. It only writes (to %LOCALAPPDATA%\Downloader\perf.log) when the
+// environment variable DOWNLOADER_PERF=1 is set; otherwise it costs nothing.
 class PerfTrace {
 public:
     using Clock = std::chrono::steady_clock;
@@ -16,8 +16,8 @@ public:
     PerfTrace(std::wstring name, Clock::time_point start);
     void mark(const wchar_t* stage);
 
-    static std::shared_ptr<PerfTrace> start(const wchar_t* name);  // nullptr se desligado
-    // Começa a contar do instante em que o processo foi criado (inclui a partida do runtime).
+    static std::shared_ptr<PerfTrace> start(const wchar_t* name);  // nullptr when off
+    // Starts counting from the moment the process was created (includes the runtime start).
     static std::shared_ptr<PerfTrace> startAtProcessCreation(const wchar_t* name);
 
 private:
@@ -26,7 +26,7 @@ private:
     Clock::time_point m_last;
 };
 
-// Marca uma etapa se o cronômetro existir (atalho para não espalhar `if` pelo código).
+// Marks a step if the stopwatch exists (a shortcut so `if` is not spread over the code).
 void perfMark(const std::shared_ptr<PerfTrace>& trace, const wchar_t* stage);
 
 }  // namespace Downloader

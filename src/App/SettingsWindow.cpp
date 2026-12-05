@@ -41,7 +41,7 @@ std::vector<std::pair<std::wstring, int>> keyOptions()
             {L"Ctrl + Shift", dl::KEY_CTRL | dl::KEY_SHIFT}};
 }
 
-// "O mesmo do Windows (English)" primeiro, depois cada idioma embutido no próprio nome dele.
+// "Same as Windows (English)" first, then each built-in language in its own name.
 std::vector<std::pair<std::wstring, std::wstring>> languageOptions()
 {
     const std::vector<dl::LanguageInfo> languages = dl::availableLanguages();
@@ -111,7 +111,7 @@ SettingsWindow::SettingsWindow(HICON icon, const dl::Settings& settings, Callbac
     bindLists();
     bindButtons();
     bindAppearance();
-    // Fechou sem salvar: a aparência volta a ser a de antes da prévia.
+    // Closed without saving: the appearance goes back to how it was before the preview.
     m_shell.onDismissed([this] {
         if (!m_saved) {
             m_callbacks.preview(m_original);
@@ -231,7 +231,7 @@ void SettingsWindow::bindLists()
          [this](size_t i) { m_draft.logins.erase(m_draft.logins.begin() + static_cast<ptrdiff_t>(i)); },
          [this](std::optional<size_t> i) { loadLoginForm(i); }});
 
-    // O formulário ao lado escreve de volta no item selecionado.
+    // The form next to it writes back into the selected item.
     const auto onCategoryEdit = [this](auto&&, auto&&) {
         const std::optional<size_t> index = m_categories->selected();
 
@@ -310,7 +310,7 @@ void SettingsWindow::bindButtons()
     });
 
     element<Controls::Button>(L"SettingsDefaults").Click([this](auto&&, auto&&) {
-        // Logins são do usuário: restaurar padrões não apaga senhas guardadas.
+        // Logins belong to the user: restoring defaults does not delete saved passwords.
         dl::Settings defaults = dl::defaultSettings();
         defaults.logins = m_draft.logins;
         m_draft = defaults;

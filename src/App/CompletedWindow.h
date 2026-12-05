@@ -9,7 +9,7 @@
 
 namespace Downloader {
 
-// Aviso de "download concluído" com Abrir / Abrir pasta / Fechar. Reaproveitada.
+// "Download finished" notice with Open / Open folder / Close. Reused.
 class CompletedWindow {
 public:
     using Closed = std::function<void(bool dontShowAgain)>;

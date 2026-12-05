@@ -35,13 +35,13 @@
         </Border>
         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
             <TextBlock Text="[[duplicate.text]]" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
-            <!-- Link numa linha só: comprido demais, corta no meio e o texto inteiro fica na dica. -->
+            <!-- Link on one line: when too long, it is cut in the middle and the full text goes in the tooltip. -->
             <TextBlock x:Name="DuplicateUrl" Style="{StaticResource CaptionTextBlockStyle}"
                        Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
         </StackPanel>
     </Grid>
 
-    <!-- Uma opção por cartão, com o efeito explicado embaixo. -->
+    <!-- One option per card, with its effect explained below. -->
     <Border Grid.Row="2" CornerRadius="10" Padding="14,6" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
         <StackPanel Spacing="2">
@@ -71,7 +71,7 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <!-- "Continuar" vem primeiro na tabulação: a janela abre com o foco nele e Enter confirma. -->
+        <!-- "Continue" comes first in the tab order: the window opens focused on it and Enter confirms. -->
         <CheckBox x:Name="DuplicateRemember" VerticalAlignment="Center" TabIndex="6">
             <TextBlock Text="[[duplicate.remember]]" TextWrapping="Wrap" />
         </CheckBox>

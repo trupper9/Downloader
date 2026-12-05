@@ -6,7 +6,7 @@
 
 namespace Downloader {
 
-// Diálogos nativos do Windows (modais à janela `owner`).
+// Native Windows dialogs (modal to the `owner` window).
 std::optional<std::wstring> pickFolder(HWND owner, const std::wstring& initialFolder);
 std::optional<std::wstring> pickSaveFile(HWND owner, const std::wstring& initialPath);
 std::optional<std::wstring> pickOpenFile(HWND owner, const std::wstring& initialPath, const wchar_t* filterName,

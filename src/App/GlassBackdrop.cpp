@@ -13,7 +13,7 @@ namespace Backdrops = winrt::Microsoft::UI::Composition::SystemBackdrops;
 using winrt::Microsoft::UI::Xaml::ElementTheme;
 using winrt::Windows::UI::Color;
 
-// Cores e intensidades tiradas do lumenhop: vidro quase sem tinta, o tom vem da camada de cima.
+// Colors and strengths taken from lumenhop: glass with almost no tint, the tone comes from the top layer.
 constexpr Color DARK_BASE{255, 12, 18, 24};
 constexpr Color LIGHT_BASE{255, 244, 247, 250};
 constexpr Color DARK_FALLBACK{255, 22, 30, 38};
@@ -64,15 +64,15 @@ GlassBackdrop::GlassBackdrop(const winrt::Microsoft::UI::Xaml::Window& window,
         m_window.as<winrt::Microsoft::UI::Composition::ICompositionSupportsSystemBackdrop>());
     m_controller.SetSystemBackdropConfiguration(m_configuration);
 
-    // Fora de foco o Windows trocaria o vidro por cor sólida; a opção "manter o vidro" impede.
+    // When not focused, Windows would swap the glass for a solid color; the "keep the glass" option stops it.
     m_activatedToken = m_window.Activated([this](auto&&, const winrt::Microsoft::UI::Xaml::WindowActivatedEventArgs& args) {
         const bool focused = args.WindowActivationState() != winrt::Microsoft::UI::Xaml::WindowActivationState::Deactivated;
         m_configuration.IsInputActive(focused || m_keepWhenInactive);
     });
 
     m_themeToken = m_root.ActualThemeChanged([this](auto&&, auto&&) { updateTheme(); });
-    // O vidro tem de ser solto enquanto a janela ainda existe (dentro do Closed); soltar depois
-    // que ela foi destruída derruba o XAML.
+    // The glass must be released while the window still exists (inside Closed); releasing it after
+    // the window was destroyed crashes XAML.
     m_closedToken = m_window.Closed([this](auto&&, auto&&) { release(); });
     updateTheme();
 }

@@ -5,8 +5,8 @@
 
 namespace Downloader {
 
-// Uma linha da lista: monta os elementos a partir de Ui/DownloadRow.xaml e os atualiza
-// direto a cada aviso do motor (sem binding).
+// One row of the list: builds the elements from Ui/DownloadRow.xaml and updates them
+// directly on every engine notice (no binding).
 class DownloadRow {
 public:
     DownloadRow(uint64_t id, const dl::DownloadRequest& request);
@@ -38,7 +38,7 @@ private:
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_detail{nullptr};
 };
 
-// Id do download guardado no Tag do elemento da linha (para mapear a seleção da lista).
+// Download id kept in the Tag of the row element (to map the list selection).
 std::optional<uint64_t> rowIdOf(const winrt::Windows::Foundation::IInspectable& element);
 
 }  // namespace Downloader

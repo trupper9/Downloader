@@ -14,17 +14,17 @@ namespace Downloader {
 struct WindowShellOptions {
     int xamlResource = 0;
     std::wstring title;
-    std::wstring titleBarElement;  // x:Name da área arrastável
-    int width = 0;                 // em pixels lógicos (96 DPI)
+    std::wstring titleBarElement;  // x:Name of the drag area
+    int width = 0;                 // in logical pixels (96 DPI)
     int height = 0;
-    bool dialog = false;           // tamanho fixo, sem maximizar/minimizar, sempre por cima
-    bool fitHeight = false;        // altura pelos rótulos do idioma (dados longos não mudam o tamanho)
+    bool dialog = false;           // fixed size, no maximize/minimize, always on top
+    bool fitHeight = false;        // height from the language labels (long data does not change the size)
 };
 
-// Casca reaproveitável de janela: cria a janela uma vez (barra de título própria, presenter,
-// ícone, vidro) e depois só mostra e esconde. Montar a moldura de uma janela WinUI custa ~100 ms
-// (estender a barra de título e mudar o presenter são chamadas síncronas ao DWM); reaproveitando,
-// esse custo é pago uma vez só, de preferência antes de alguém pedir a janela (prewarm).
+// Reusable window shell: creates the window once (own title bar, presenter,
+// icon, glass) and then only shows and hides it. Building the frame of a WinUI window costs ~100 ms
+// (extending the title bar and changing the presenter are synchronous calls to DWM); by reusing it,
+// that cost is paid only once, ideally before anyone asks for the window (prewarm).
 class WindowShell {
 public:
     WindowShell(const WindowShellOptions& options, HICON icon, const dl::Settings& settings);
@@ -38,27 +38,27 @@ public:
     template <typename Element>
     Element element(std::wstring_view name) const;
 
-    // Desenha a janela uma vez sem mostrar nem roubar o foco (deixa o primeiro layout pronto).
+    // Draws the window once without showing it or stealing focus (gets the first layout ready).
     void prewarm();
-    // Mostra na frente; o cloak só sai depois que o conteúdo novo foi desenhado.
+    // Shows in front; the cloak only comes off after the new content was drawn.
     void present(const std::shared_ptr<PerfTrace>& trace = nullptr);
-    // Esconde (não destrói). Fechar pelo X também chega aqui.
+    // Hides (does not destroy). Closing with X also ends up here.
     void dismiss();
     void resize(int width, int height);
-    // Ajusta a altura ao que o conteúdo pede na largura atual: nunca menos que `minimumHeight` nem
-    // mais que 85% da área de trabalho (passando disso, quem rola são os campos de dados).
+    // Fits the height to what the content asks for at the current width: never less than `minimumHeight` nor
+    // more than 85% of the work area (past that, the data fields scroll).
     void fitToContent(int minimumHeight);
     void applyAppearance(const dl::Settings& settings);
     void onDismissed(std::function<void()> callback);
     bool isVisible() const;
 
-    // Fecha de verdade (saída do app).
+    // Really closes (app exit).
     void destroy();
 
 private:
     void configure(const WindowShellOptions& options, HICON icon);
     void applyCaptureScale();
-    // Roda `done` depois de `frames` quadros desenhados com o conteúdo já carregado.
+    // Runs `done` after `frames` frames drawn with the content already loaded.
     void afterFrames(int frames, const std::shared_ptr<PerfTrace>& trace, std::function<void()> done);
 
     winrt::Microsoft::UI::Xaml::Window m_window;

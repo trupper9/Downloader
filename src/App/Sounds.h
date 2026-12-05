@@ -9,7 +9,7 @@ namespace Downloader {
 
 enum class SoundEvent { Completed, Failed };
 
-// Toca o som do evento (arquivo .wav escolhido ou o som padrão do Windows), sem bloquear.
+// Plays the event sound (the chosen .wav file or the default Windows sound), without blocking.
 void playSound(const dl::Settings& settings, SoundEvent event);
 void playSoundFile(const std::wstring& path, SoundEvent event);
 

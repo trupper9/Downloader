@@ -68,7 +68,7 @@ std::wstring filterLabel(const ListFilter& filter)
     return {};
 }
 
-// Linha do painel lateral: ícone, nome e contador.
+// Side panel row: icon, name and counter.
 Controls::Grid categoryItem(const ListFilter& filter, Controls::TextBlock& count)
 {
     Controls::Grid row;
@@ -126,7 +126,7 @@ std::wstring quotaText(const std::optional<dl::RateLimiter::Clock::time_point>& 
 
 }  // namespace
 
-// Fechar a janela principal só a esconde (o WindowShell já faz isso): o app segue na bandeja.
+// Closing the main window only hides it (WindowShell already does that): the app stays in the tray.
 MainWindow::MainWindow(std::shared_ptr<PerfTrace> trace)
     : m_icon(loadAppIcon()),
       m_shell(WindowShellOptions{IDR_MAIN_WINDOW_XAML, std::wstring(WINDOW_TITLE), L"AppTitleBar", WINDOW_WIDTH,
@@ -144,8 +144,8 @@ MainWindow::MainWindow(std::shared_ptr<PerfTrace> trace)
     applySettings(m_manager->settings());
     perfMark(trace, L"categorias e opções");
     createWindowPools();
-    // As outras janelas são montadas logo depois, uma por vez e com prioridade baixa, para cliques e
-    // redesenhos passarem no meio: quando alguém pedir uma janela, ela já existe.
+    // The other windows are built right after, one at a time and with low priority, so clicks and
+    // redraws get through in between: when someone asks for a window, it already exists.
     prewarmWindows();
     startUpdateChecks();
 }
@@ -327,7 +327,7 @@ void MainWindow::onClick(std::wstring_view elementName, Click action)
 
 void MainWindow::startManager()
 {
-    // O motor avisa de threads próprias; tudo que mexe na tela volta para a thread da janela.
+    // The engine reports from its own threads; everything that touches the screen goes back to the window thread.
     const auto queue = dispatcher();
     const std::weak_ptr<bool> alive = m_alive;
     m_manager = std::make_unique<dl::DownloadManager>(
@@ -361,7 +361,7 @@ void MainWindow::createTrayIcon()
         {dl::tr("main.resumeAll"), [this] { m_manager->resumeAll(); }},
         {dl::tr("main.pauseAll"), [this] { m_manager->pauseAll(); }},
         {L"", nullptr},
-        // Sair destrói o próprio ícone; por isso roda depois que o menu terminar.
+        // Exit destroys the icon itself, so it runs after the menu is done.
         {dl::tr("tray.exit"), [this] { dispatcher().TryEnqueue([this] { exitApp(); }); }},
     };
 
@@ -382,7 +382,7 @@ void MainWindow::exitApp()
     m_updateProgressWindow.reset();
     m_trayAnimator.reset();
     m_tray.reset();
-    // Para os downloads (gravando o estado de cada um) antes de o app sair.
+    // Stops the downloads (saving the state of each one) before the app exits.
     m_manager.reset();
     m_shell.destroy();
     Xaml::Application::Current().Exit();
@@ -422,7 +422,7 @@ void MainWindow::applyClipboardWatch()
     }
 }
 
-// Copiou um link de arquivo dos tipos capturados: oferece baixar (uma vez por link).
+// A link to a file of a captured type was copied: offer to download it (once per link).
 void MainWindow::onClipboardChanged()
 {
     const std::wstring text = dl::trim(clipboardText());
@@ -520,7 +520,7 @@ winrt::fire_and_forget MainWindow::addFromClipboard()
     openCaptureWindow(proposal);
 }
 
-// Link que já está na lista: pergunta ou aplica a escolha gravada nas Opções.
+// A link already in the list: ask, or apply the choice saved in the Options.
 void MainWindow::openCaptureWindow(const dl::NewDownload& proposal)
 {
     if (!m_manager) {
@@ -576,7 +576,7 @@ void MainWindow::resolveDuplicate(const dl::NewDownload& proposal, dl::Duplicate
     showCaptureWindow(next);
 }
 
-// "Mostrar o concluído, ou então retomá-lo".
+// "Show the finished one, or else resume it".
 void MainWindow::showExisting(uint64_t id)
 {
     const std::optional<dl::DownloadEntry> entry = m_manager->entry(id);
@@ -729,7 +729,7 @@ void MainWindow::openProgressWindow(uint64_t id)
     m_progressWindows[id] = &window;
 }
 
-// A janela volta para o estoque ao fechar e pode estar mostrando outro download depois.
+// The window goes back to the pool when closed and may show another download later.
 ProgressWindow* MainWindow::progressWindowFor(uint64_t id)
 {
     const auto found = m_progressWindows.find(id);
@@ -776,7 +776,7 @@ void MainWindow::copySelectedLinks()
         return;
     }
 
-    // Para o monitor da área de transferência não oferecer de novo um link nosso.
+    // So the clipboard monitor does not offer one of our own links again.
     m_lastClipboardUrl = dl::trim(links);
     DataTransfer::DataPackage package;
     package.SetText(dl::trim(links));

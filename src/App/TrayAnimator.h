@@ -9,11 +9,11 @@
 
 namespace Downloader {
 
-// Aviso rápido que o ícone mostra por alguns segundos antes de voltar ao normal.
+// Short notice the icon shows for a few seconds before going back to normal.
 enum class TrayFlash { Completed, Paused, Failed };
 
-// Decide qual quadro o ícone da bandeja mostra: parado, animação de "baixando" ou um aviso
-// (concluído, pausado, falhou). Usa a versão preta ou branca conforme o tema da barra de tarefas.
+// Decides which frame the tray icon shows: idle, the "downloading" animation or a notice
+// (finished, paused, failed). Uses the black or white version depending on the taskbar theme.
 class TrayAnimator {
 public:
     explicit TrayAnimator(TrayIcon& tray);

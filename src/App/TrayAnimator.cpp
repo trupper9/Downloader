@@ -13,7 +13,7 @@ namespace Downloader {
 
 namespace {
 
-// Índices dos quadros, na mesma ordem em que o gerador de ícones os grava.
+// Frame indexes, in the same order the icon generator writes them.
 constexpr int FRAME_IDLE = 0;
 constexpr int FRAME_FIRST_DOWNLOADING = 1;
 constexpr int DOWNLOADING_FRAMES = 8;
@@ -33,7 +33,7 @@ constexpr std::array<std::pair<TrayFlash, int>, 3> FLASH_FRAMES = {{
 constexpr wchar_t PERSONALIZE_KEY[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
 constexpr wchar_t TASKBAR_LIGHT_VALUE[] = L"SystemUsesLightTheme";
 
-// A barra de tarefas segue "SystemUsesLightTheme" (não o tema dos apps).
+// The taskbar follows "SystemUsesLightTheme" (not the apps theme).
 bool taskbarUsesLightTheme()
 {
     DWORD value = 0;

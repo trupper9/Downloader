@@ -64,7 +64,7 @@ std::wstring categoryFromName(const dl::Settings& settings, const std::wstring& 
     return category->name;
 }
 
-// O item mostra o nome traduzido e guarda o nome interno no Tag.
+// The item shows the translated name and keeps the internal name in Tag.
 void appendCategory(const Controls::ComboBox& box, const std::wstring& name)
 {
     const Controls::ComboBoxItem item;
@@ -149,8 +149,8 @@ void CaptureWindow::bindElements()
     m_start.Click([this](auto&&, auto&&) { submit(true); });
     m_shell.element<Controls::Button>(L"CaptureLater").Click([this](auto&&, auto&&) { submit(false); });
     m_shell.element<Controls::Button>(L"CaptureCancel").Click([this](auto&&, auto&&) { close(); });
-    // A janela é reaproveitada e, ao reaparecer, o WinUI devolve o foco ao último botão usado: sem
-    // isto, depois de um "Baixar mais tarde" o Enter da captura seguinte adiaria em vez de iniciar.
+    // The window is reused and, when it shows again, WinUI gives focus back to the last button used:
+    // without this, after "Download later" the Enter of the next capture would postpone instead of start.
     m_shell.window().Activated([this](auto&&, const winrt::Microsoft::UI::Xaml::WindowActivatedEventArgs& args) {
         if (!m_focusStart || args.WindowActivationState() == winrt::Microsoft::UI::Xaml::WindowActivationState::Deactivated) {
             return;
@@ -161,7 +161,7 @@ void CaptureWindow::bindElements()
     });
 
     m_shell.element<Controls::Button>(L"CaptureBrowse").Click([this](auto&&, auto&&) { browse(); });
-    // Trocar a categoria leva o arquivo para a pasta dela.
+    // Changing the category moves the file to its folder.
     m_category.SelectionChanged([this](auto&&, auto&&) {
         if (m_updating) {
             return;
@@ -185,7 +185,7 @@ void CaptureWindow::fillCategories()
     m_updating = false;
 }
 
-// A consulta ao servidor roda fora da thread da janela e volta para ela só para mostrar o resultado.
+// The server query runs off the window thread and comes back to it only to show the result.
 winrt::fire_and_forget CaptureWindow::probeServer(uint64_t generation)
 {
     const std::weak_ptr<bool> alive = m_alive;
@@ -219,7 +219,7 @@ void CaptureWindow::showRemoteInfo(const dl::ProbeResult& result)
 
     showInfo(sizeDescription(*result.file));
 
-    // O nome sugerido pelo servidor vale mais que o tirado da URL, a não ser que você já tenha mexido.
+    // The name the server suggests wins over the one taken from the URL, unless you already changed it.
     if (m_pathEdited || !m_proposal.fileName.empty()) {
         return;
     }
@@ -269,7 +269,7 @@ std::wstring CaptureWindow::currentFileName() const
     return std::filesystem::path(m_pathValue).filename().wstring();
 }
 
-// O cabeçalho acompanha o destino: nome do arquivo e ícone do tipo.
+// The header follows the destination: file name and type icon.
 void CaptureWindow::setPath(const std::wstring& path)
 {
     m_updating = true;
@@ -284,7 +284,7 @@ void CaptureWindow::setPath(const std::wstring& path)
 
 void CaptureWindow::submit(bool startNow)
 {
-    // O link é só leitura: vale o que chegou do navegador, com os cookies e cabeçalhos dele.
+    // The link is read-only: what came from the browser counts, with its cookies and headers.
     const std::filesystem::path path(dl::trim(m_pathValue));
 
     if (!isWebUrl(m_proposal.url) || path.filename().empty()) {
@@ -301,7 +301,7 @@ void CaptureWindow::submit(bool startNow)
     close();
 }
 
-// Até duas linhas reservadas; uma mensagem maior que isso aparece inteira na dica.
+// Up to two lines reserved; a longer message shows in full in the tooltip.
 void CaptureWindow::showInfo(const std::wstring& text)
 {
     m_info.Text(text);
@@ -313,7 +313,7 @@ void CaptureWindow::focusStart()
     m_start.Focus(winrt::Microsoft::UI::Xaml::FocusState::Programmatic);
 }
 
-// Devolve o foco ao "Iniciar download" antes de esconder: é ele que o WinUI restaura na próxima vez.
+// Gives focus back to "Start download" before hiding: that is what WinUI restores next time.
 void CaptureWindow::close()
 {
     focusStart();

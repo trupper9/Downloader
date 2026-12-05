@@ -8,7 +8,7 @@
 #include <shellapi.h>
 #include <shobjidl_core.h>
 
-// Win32 define GetCurrentTime como macro, o que quebra Storyboard::GetCurrentTime.
+// Win32 defines GetCurrentTime as a macro, which breaks Storyboard::GetCurrentTime.
 #undef GetCurrentTime
 
 #include <winrt/Windows.ApplicationModel.Activation.h>

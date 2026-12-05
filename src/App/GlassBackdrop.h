@@ -5,9 +5,9 @@
 
 namespace Downloader {
 
-// Fundo de vidro no estilo do Windows Terminal (o mesmo do OctoWatch e do lumenhop):
-// acrílico do sistema bem claro por baixo e, por cima, uma camada sólida com a opacidade
-// escolhida pelo usuário. O compositor do Windows desenha o vidro: não custa nada ao app.
+// Glass background in the Windows Terminal style (the same as OctoWatch and lumenhop):
+// very light system acrylic below and, on top, a solid layer with the opacity
+// the user chose. The Windows compositor draws the glass: it costs the app nothing.
 class GlassBackdrop {
 public:
     GlassBackdrop(const winrt::Microsoft::UI::Xaml::Window& window, const winrt::Microsoft::UI::Xaml::FrameworkElement& root);

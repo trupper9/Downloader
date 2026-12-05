@@ -13,7 +13,7 @@
         <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
 
-    <!-- Barra de título própria: a janela estende o conteúdo até aqui. -->
+    <!-- Custom title bar: the window extends the content up to here. -->
     <Grid x:Name="AppTitleBar" Grid.ColumnSpan="2" Padding="16,0,0,0">
         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
             <FontIcon Glyph="&#xE896;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
@@ -23,7 +23,7 @@
 
     <CommandBar Grid.Row="1" Grid.ColumnSpan="2" DefaultLabelPosition="Right" HorizontalAlignment="Left"
                 Margin="8,0,0,0" Background="Transparent">
-        <!-- Sem fundo nem borda, nem fechada nem aberta: o vidro da janela aparece por trás. -->
+        <!-- No background or border, closed or open: the window glass shows behind it. -->
         <CommandBar.Resources>
             <SolidColorBrush x:Key="CommandBarBackground" Color="Transparent" />
             <SolidColorBrush x:Key="CommandBarBackgroundOpen" Color="Transparent" />
@@ -54,7 +54,7 @@
             </AppBarButton.Icon>
         </AppBarButton>
         <AppBarSeparator />
-        <!-- Tira da lista o que já terminou; os arquivos ficam no disco. -->
+        <!-- Removes finished items from the list; the files stay on disk. -->
         <AppBarButton x:Name="ClearCompletedButton" Label="[[main.clearCompleted]]" IsEnabled="False">
             <AppBarButton.Icon>
                 <FontIcon Glyph="&#xE894;" />
@@ -64,7 +64,7 @@
         <AppBarButton x:Name="SettingsButton" Icon="Setting" Label="[[main.settings]]" />
     </CommandBar>
 
-    <!-- Aparece quando há uma versão nova no GitHub. -->
+    <!-- Shows when there is a new version on GitHub. -->
     <InfoBar x:Name="UpdateBar" Grid.Row="2" Grid.ColumnSpan="2" Margin="16,4,16,4" Severity="Informational"
              IsOpen="False" Title="[[main.updateAvailable]]">
         <InfoBar.ActionButton>
@@ -72,7 +72,7 @@
         </InfoBar.ActionButton>
     </InfoBar>
 
-    <!-- Categorias no painel lateral. Os itens são montados no código. -->
+    <!-- Categories in the side panel. The items are built in code. -->
     <ListView x:Name="CategoryList" Grid.Row="3" Margin="8,4,0,0" SelectionMode="Single" />
 
     <ListView x:Name="DownloadList" Grid.Row="3" Grid.Column="1" Margin="8,4,8,0" SelectionMode="Extended">

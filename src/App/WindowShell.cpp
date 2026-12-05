@@ -16,14 +16,14 @@ namespace Downloader {
 
 namespace {
 
-// O evento Rendering vem ANTES de o quadro ser apresentado: tirar o cloak no primeiro deixaria
-// aparecer a superfície antiga da janela (preta enquanto ela esteve escondida). Por isso sempre
-// espera um quadro a mais do que parece necessário. Na primeira exibição o vidro ainda precisa de
-// mais um quadro para entrar.
+// The Rendering event comes BEFORE the frame is presented: removing the cloak on the first one would
+// show the old surface of the window (black while it was hidden). So it always
+// waits one frame more than seems needed. On the first showing the glass still needs
+// one more frame to come in.
 constexpr int FIRST_SHOW_FRAMES = 3;
 constexpr int NEXT_SHOW_FRAMES = 2;
 constexpr double MAX_SCREEN_SHARE = 0.85;
-// Folga para arredondamento da medida.
+// Slack for rounding the measure.
 constexpr int FRAME_ALLOWANCE = 2;
 
 void setCloaked(HWND window, bool cloaked)
@@ -44,7 +44,7 @@ WindowShell::WindowShell(const WindowShellOptions& options, HICON icon, const dl
     m_glass = std::make_unique<GlassBackdrop>(m_window, m_root);
     m_glass->apply(settings);
     m_root.Loaded([this](auto&&, auto&&) { m_loaded = true; });
-    // O X esconde a janela para ela ser reaproveitada; só a saída do app fecha de verdade.
+    // The X hides the window so it can be reused; only the app exit really closes it.
     m_window.AppWindow().Closing([this](auto&&, const winrt::Microsoft::UI::Windowing::AppWindowClosingEventArgs& args) {
         if (m_destroying) {
             return;
@@ -70,8 +70,8 @@ winrt::Microsoft::UI::Xaml::FrameworkElement WindowShell::root() const
     return m_root;
 }
 
-// Só para as imagens do README: o conteúdo vai dentro de um Viewbox, que desenha tudo ampliado (texto
-// nítido, não é uma imagem esticada) e acompanha o tamanho da janela.
+// Only for the README images: the content goes inside a Viewbox, which draws everything enlarged (sharp
+// text, not a stretched image) and follows the window size.
 void WindowShell::applyCaptureScale()
 {
     const double factor = captureScale();
@@ -105,7 +105,7 @@ void WindowShell::configure(const WindowShellOptions& options, HICON icon)
         presenter.IsAlwaysOnTop(true);
     }
 
-    // Nas imagens ampliadas, os botões de minimizar/fechar (desenhados pelo Windows) crescem junto.
+    // In the enlarged images, the minimize/close buttons (drawn by Windows) grow too.
     if (captureScale() > 1.0) {
         m_window.AppWindow().TitleBar().PreferredHeightOption(winrt::Microsoft::UI::Windowing::TitleBarHeightOption::Tall);
     }
@@ -122,8 +122,8 @@ void WindowShell::prewarm()
         return;
     }
 
-    // Mostra coberta (cloak) e sem ativar: o XAML faz o primeiro layout e desenho agora, longe do
-    // clique; depois do primeiro quadro ela volta a ficar escondida.
+    // Shows covered (cloak) and without activating: XAML does the first layout and drawing now, away from
+    // the click; after the first frame it goes back to hidden.
     m_window.AppWindow().Show(false);
     afterFrames(NEXT_SHOW_FRAMES, nullptr, [this] {
         if (!m_visible) {
@@ -170,7 +170,7 @@ void WindowShell::dismiss()
     }
 
     m_visible = false;
-    // Some primeiro (cloak) e só então esconde: assim o Windows não pinta o fundo vazio.
+    // Disappears first (cloak) and only then hides: this way Windows does not paint the empty background.
     setCloaked(windowHandle(m_window), true);
     m_window.AppWindow().Hide();
 
@@ -191,7 +191,7 @@ void WindowShell::fitToContent(int minimumHeight)
 {
     m_minimumHeight = minimumHeight;
 
-    // Nas imagens ampliadas a altura do conteúdo é fixada pela janela; mede sem ela e devolve depois.
+    // In the enlarged images the content height is fixed by the window; measure without it and put it back.
     const double fixedHeight = m_root.Height();
     m_root.Height(std::numeric_limits<double>::quiet_NaN());
     m_root.Measure({static_cast<float>(m_width), std::numeric_limits<float>::infinity()});
@@ -204,7 +204,7 @@ void WindowShell::fitToContent(int minimumHeight)
 
     const int limit = static_cast<int>(workAreaHeight(m_window) * MAX_SCREEN_SHARE);
 
-    // Nas imagens ampliadas do README a janela pode passar da tela (ela é capturada inteira).
+    // In the enlarged README images the window may go past the screen (it is captured whole).
     if (height > limit && captureScale() <= 1.0) {
         height = limit;
     }
@@ -249,7 +249,7 @@ void WindowShell::afterFrames(int frames, const std::shared_ptr<PerfTrace>& trac
     CompositionTarget::Rendering(m_renderingToken);
     auto remaining = std::make_shared<int>(frames);
     m_renderingToken = CompositionTarget::Rendering([this, remaining, trace, done](auto&&, auto&&) {
-        // Antes do primeiro layout o quadro ainda está vazio: não conta.
+        // Before the first layout the frame is still empty: it does not count.
         if (!m_loaded) {
             return;
         }
