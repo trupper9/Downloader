@@ -29,7 +29,7 @@ std::string_view resourceBytes(int resourceId)
     return std::string_view(bytes, SizeofResource(module, info));
 }
 
-// O texto vai dentro de um atributo XML.
+// The text goes inside an XML attribute.
 std::wstring escapedForXml(const std::wstring& text)
 {
     std::wstring result;
@@ -61,7 +61,7 @@ std::wstring escapedForXml(const std::wstring& text)
     return result;
 }
 
-// Troca cada [[chave]] pelo texto no idioma atual.
+// Replaces each [[key]] with the text in the current language.
 std::wstring translated(std::wstring markup)
 {
     size_t open = markup.find(KEY_OPEN);

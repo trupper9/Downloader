@@ -10,13 +10,13 @@
         <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- Barra de título própria. -->
+    <!-- Custom title bar. -->
     <StackPanel x:Name="CaptureTitleBar" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <FontIcon Glyph="&#xE896;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
         <TextBlock Text="[[capture.title]]" Style="{StaticResource CaptionTextBlockStyle}" />
     </StackPanel>
 
-    <!-- Cabeçalho: o arquivo em destaque, com o tipo, o tamanho e de onde vem. -->
+    <!-- Header: the file in front, with its type, size and where it comes from. -->
     <Grid Grid.Row="1" ColumnSpacing="16">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -26,28 +26,28 @@
             <FontIcon x:Name="CaptureIcon" Glyph="&#xE8A5;" FontSize="24"
                       Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
         </Border>
-        <!-- Nome e link numa linha só: comprido demais, corta no meio (a extensão continua visível) e o
-             texto inteiro fica na dica. A janela nunca muda de tamanho. -->
+        <!-- Name and link on one line: when too long, they are cut in the middle (the extension stays visible) and the
+             full text goes in the tooltip. The window never changes size. -->
         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
             <TextBlock x:Name="CaptureName" Style="{StaticResource SubtitleTextBlockStyle}" />
-            <!-- Duas linhas reservadas para o tamanho ou o aviso do servidor. -->
+            <!-- Two lines reserved for the size or the server notice. -->
             <Grid Height="32">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <!-- Sem espaçamento na grade: o círculo some ao terminar e o texto volta para a margem. -->
+                <!-- No spacing in the grid: the ring disappears when done and the text goes back to the edge. -->
                 <ProgressRing x:Name="CaptureBusy" Width="14" Height="14" IsActive="True" VerticalAlignment="Top" Margin="0,1,8,0" />
                 <TextBlock x:Name="CaptureInfo" Grid.Column="1" Text="[[capture.querying]]" Style="{StaticResource CaptionTextBlockStyle}"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
             </Grid>
-            <!-- Só leitura: o link vem do navegador ou da área de transferência e não é editado aqui. -->
+            <!-- Read-only: the link comes from the browser or the clipboard and is not edited here. -->
             <TextBlock x:Name="CaptureUrl" Style="{StaticResource CaptionTextBlockStyle}"
                        Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
         </StackPanel>
     </Grid>
 
-    <!-- Destino: pasta e categoria, cada uma na largura toda, com o rótulo em cima. -->
+    <!-- Destination: folder and category, each one full width, with the label on top. -->
     <Border Grid.Row="2" CornerRadius="10" Padding="14" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
         <Grid ColumnSpacing="10" RowSpacing="8">
@@ -61,8 +61,8 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock Grid.ColumnSpan="2" Text="[[capture.saveAs]]" TextWrapping="Wrap" />
-            <!-- Só leitura: o destino muda pela categoria ou pelo botão da pasta (Salvar como do Windows).
-                 Caminho comprido corta no meio, com o nome do arquivo sempre visível. -->
+            <!-- Read-only: the destination changes through the category or the folder button (Windows Save As).
+                 A long path is cut in the middle, with the file name always visible. -->
             <Border Grid.Row="1" MinHeight="32" Padding="11,0" CornerRadius="4" BorderThickness="1"
                     Background="{ThemeResource ControlFillColorDefaultBrush}" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}">
                 <TextBlock x:Name="CapturePath" VerticalAlignment="Center" />
@@ -76,7 +76,7 @@
         </Grid>
     </Border>
 
-    <!-- "Baixar" vem primeiro na ordem de tabulação: a janela abre com o foco nele e Enter já confirma. -->
+    <!-- "Download" comes first in the tab order: the window opens focused on it and Enter confirms. -->
     <Grid Grid.Row="4" ColumnSpacing="8">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />

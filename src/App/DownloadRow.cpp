@@ -24,7 +24,7 @@ struct StatusGlyph {
     std::wstring_view glyph;
 };
 
-// Ícones Segoe Fluent de cada estado.
+// Segoe Fluent icons for each status.
 constexpr std::array<StatusGlyph, 6> STATUS_GLYPHS = {{
     {dl::DownloadStatus::Queued, L"\xE823"},
     {dl::DownloadStatus::Connecting, L"\xE895"},

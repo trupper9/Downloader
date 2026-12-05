@@ -10,7 +10,7 @@ namespace Downloader {
 
 namespace {
 
-// Sons do esquema do Windows usados quando nenhum arquivo foi escolhido.
+// Windows sound scheme sounds used when no file was chosen.
 const wchar_t* systemAlias(SoundEvent event)
 {
     if (event == SoundEvent::Failed) {

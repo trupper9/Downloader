@@ -81,7 +81,7 @@ std::shared_ptr<PerfTrace> PerfTrace::startAtProcessCreation(const wchar_t* name
         return (static_cast<uint64_t>(time.dwHighDateTime) << DWORD_BITS) | time.dwLowDateTime;
     };
 
-    // FILETIME conta em unidades de 100 ns.
+    // FILETIME counts in units of 100 ns.
     constexpr uint64_t TICKS_PER_MICROSECOND = 10;
     const std::chrono::microseconds alive((ticks(now) - ticks(created)) / TICKS_PER_MICROSECOND);
     auto trace = std::make_shared<PerfTrace>(name, Clock::now() - alive);

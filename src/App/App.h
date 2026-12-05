@@ -8,8 +8,8 @@
 
 namespace Downloader {
 
-// Application do WinUI sem compilador de XAML. O provedor de metadados repassa para o
-// dos controles do WinUI, que é o que o XamlReader precisa para montar as telas.
+// WinUI Application without the XAML compiler. The metadata provider forwards to the
+// WinUI controls provider, which is what XamlReader needs to build the screens.
 struct App : winrt::Microsoft::UI::Xaml::ApplicationT<App, winrt::Microsoft::UI::Xaml::Markup::IXamlMetadataProvider> {
     void OnLaunched(const winrt::Microsoft::UI::Xaml::LaunchActivatedEventArgs& args);
 

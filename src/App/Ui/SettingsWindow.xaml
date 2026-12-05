@@ -70,7 +70,7 @@
         <ScrollViewer Padding="24,8,24,24">
             <Grid MaxWidth="760" HorizontalAlignment="Left">
 
-                <!-- Geral -->
+                <!-- General -->
                 <StackPanel x:Name="PageGeneral" Spacing="12">
                     <TextBlock Text="[[settings.nav.general]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
@@ -107,7 +107,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Tipos de arquivo -->
+                <!-- File types -->
                 <StackPanel x:Name="PageTypes" Spacing="12" Visibility="Collapsed">
                     <TextBlock Text="[[settings.nav.types]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
@@ -126,7 +126,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Salvar e categorias -->
+                <!-- Saving and categories -->
                 <StackPanel x:Name="PageSave" Spacing="12" Visibility="Collapsed">
                     <TextBlock Text="[[settings.nav.save]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
@@ -206,7 +206,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Conexão -->
+                <!-- Connection -->
                 <StackPanel x:Name="PageConnection" Spacing="12" Visibility="Collapsed">
                     <TextBlock Text="[[settings.nav.connection]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
@@ -245,7 +245,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Sites e usuários -->
+                <!-- Sites and users -->
                 <StackPanel x:Name="PageLogins" Spacing="12" Visibility="Collapsed">
                     <TextBlock Text="[[settings.nav.logins]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
@@ -286,7 +286,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Sons -->
+                <!-- Sounds -->
                 <StackPanel x:Name="PageSounds" Spacing="12" Visibility="Collapsed">
                     <TextBlock Text="[[settings.nav.sounds]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">
@@ -316,7 +316,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Aparência -->
+                <!-- Appearance -->
                 <StackPanel x:Name="PageAppearance" Spacing="12" Visibility="Collapsed">
                     <TextBlock Text="[[settings.nav.appearance]]" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource Card}">

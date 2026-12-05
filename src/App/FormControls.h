@@ -9,7 +9,7 @@
 
 namespace Downloader {
 
-// ComboBox com valores tipados: mostra rótulos e devolve o valor escolhido.
+// ComboBox with typed values: shows labels and returns the chosen value.
 template <typename Value>
 class Choice {
 public:
@@ -57,8 +57,8 @@ private:
     std::vector<Option> m_options;
 };
 
-// Lista editável (Novo / Apagar) ligada a um vetor do chamador: a seleção alimenta um
-// formulário ao lado, e o formulário escreve de volta no item selecionado.
+// Editable list (New / Delete) tied to a vector of the caller: the selection feeds a
+// form next to it, and the form writes back into the selected item.
 class ListEditor {
 public:
     struct Callbacks {
@@ -66,17 +66,17 @@ public:
         std::function<std::wstring(size_t)> label;
         std::function<void()> add;
         std::function<void(size_t)> remove;
-        std::function<void(std::optional<size_t>)> selected;  // vazio = nada selecionado
+        std::function<void(std::optional<size_t>)> selected;  // empty = nothing selected
     };
 
     ListEditor(winrt::Microsoft::UI::Xaml::Controls::ListView list, winrt::Microsoft::UI::Xaml::Controls::Button add,
                winrt::Microsoft::UI::Xaml::Controls::Button remove, Callbacks callbacks);
-    // Os eventos da lista guardam `this`: o editor não pode ser copiado nem movido.
+    // The list events keep `this`: the editor cannot be copied or moved.
     ListEditor(const ListEditor&) = delete;
     ListEditor& operator=(const ListEditor&) = delete;
 
-    void reload();                   // recria a lista inteira
-    void refreshLabel(size_t index);  // atualiza só o texto de um item
+    void reload();                   // rebuilds the whole list
+    void refreshLabel(size_t index);  // updates only the text of one item
     std::optional<size_t> selected() const;
 
 private:

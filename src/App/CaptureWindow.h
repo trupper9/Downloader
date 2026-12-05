@@ -9,8 +9,8 @@
 
 namespace Downloader {
 
-// Janelinha que aparece quando um download é capturado: URL, categoria, onde salvar e tamanho; iniciar agora ou depois.
-// É criada uma vez e reaproveitada: open() preenche os dados de um novo pedido.
+// Small window shown when a download is captured: URL, category, where to save and size; start now or later.
+// Created once and reused: open() fills in the data of a new request.
 class CaptureWindow {
 public:
     using Submit = std::function<void(const dl::NewDownload& download)>;
@@ -42,11 +42,11 @@ private:
     dl::NewDownload m_proposal;
     dl::Settings m_settings;
     Submit m_submit;
-    uint64_t m_generation = 0;  // ignora respostas de servidor de uma abertura anterior
+    uint64_t m_generation = 0;  // ignores server answers from an earlier opening
     bool m_pathEdited = false;
     bool m_categoryPicked = false;
     bool m_updating = false;
-    bool m_focusStart = false;  // ao ativar, o foco volta para "Iniciar download"
+    bool m_focusStart = false;  // on activation, focus goes back to "Start download"
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
 
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_url{nullptr};
@@ -54,7 +54,7 @@ private:
     winrt::Microsoft::UI::Xaml::Controls::FontIcon m_icon{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::ComboBox m_category{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_path{nullptr};
-    std::wstring m_pathValue;  // caminho inteiro (o campo pode mostrar cortado no meio)
+    std::wstring m_pathValue;  // the full path (the field may show it cut in the middle)
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_info{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::ProgressRing m_busy{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::Button m_start{nullptr};

@@ -23,7 +23,7 @@ struct HeaderField {
     std::wstring_view headerName;
 };
 
-// Campos do JSON que viram cabeçalhos HTTP, para o servidor nos tratar como o navegador.
+// JSON fields that become HTTP headers, so the server treats us like the browser.
 constexpr std::array<HeaderField, 3> HEADER_FIELDS = {{
     {L"referrer", L"Referer"},
     {L"cookies", L"Cookie"},
@@ -138,7 +138,7 @@ std::optional<ExternalRequest> parseExternalRequest(const std::string& message)
         }
     }
 
-    // Só a extensão manda o User-Agent: é o sinal de que o pedido veio do navegador.
+    // Only the extension sends the User-Agent: it is the sign that the request came from the browser.
     download.fromBrowser = !stringField(object, L"userAgent").empty();
     request.download = download;
 

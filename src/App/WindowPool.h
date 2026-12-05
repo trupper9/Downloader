@@ -8,9 +8,9 @@
 
 namespace Downloader {
 
-// Estoque de janelas reaproveitáveis de um tipo. acquire() devolve uma livre (ou cria);
-// quando a janela é fechada ela volta para o estoque. Sempre há uma livre pré-aquecida,
-// então a próxima abertura não paga a montagem da janela.
+// Pool of reusable windows of one type. acquire() returns a free one (or creates one);
+// when the window is closed it goes back to the pool. There is always a free one warmed up,
+// so the next opening does not pay for building the window.
 template <typename Window>
 class WindowPool {
 public:
@@ -33,7 +33,7 @@ public:
         return *window;
     }
 
-    // Deixa uma janela livre já desenhada uma vez, pronta para a próxima abertura.
+    // Leaves a free window already drawn once, ready for the next opening.
     void prewarm()
     {
         if (!m_idle.empty()) {

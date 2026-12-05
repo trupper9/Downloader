@@ -22,15 +22,15 @@
 
 namespace Downloader {
 
-// Filtro do painel lateral: todos, uma categoria, incompletos ou completos.
+// Side panel filter: all, one category, unfinished or finished.
 struct ListFilter {
     enum class Kind { All, Category, Incomplete, Completed };
     Kind kind = Kind::All;
     std::wstring category;
 };
 
-// Janela principal. A tela vem de Ui/MainWindow.xaml; aqui ficam os eventos e o estado.
-// Fechar a janela só a esconde: o app continua na bandeja até "Sair".
+// Main window. The screen comes from Ui/MainWindow.xaml; the events and state live here.
+// Closing the window only hides it: the app stays in the tray until "Exit".
 class MainWindow {
 public:
     explicit MainWindow(std::shared_ptr<PerfTrace> trace = nullptr);
@@ -41,7 +41,7 @@ public:
     void show();
     winrt::Microsoft::UI::Dispatching::DispatcherQueue dispatcher() const;
 
-    // Pedido externo em JSON (linha de comando, outra instância, extensão do navegador).
+    // External request in JSON (command line, another instance, browser extension).
     void handleExternal(const std::string& message);
 
 private:
@@ -57,20 +57,20 @@ private:
     void createSettingsWindow();
     void exitApp();
 
-    // Configurações
+    // Settings
     void openSettings();
     void applySettings(const dl::Settings& settings);
     void applyAppearance(const dl::Settings& settings);
     void applyClipboardWatch();
     void onClipboardChanged();
 
-    // Painel de categorias
+    // Category panel
     void rebuildCategories();
     void rebuildList();
     bool matchesFilter(const DownloadRow& row) const;
     void updateCategoryCounts();
 
-    // Ações
+    // Actions
     winrt::fire_and_forget addFromClipboard();
     void openCaptureWindow(const dl::NewDownload& proposal);
     void askAboutDuplicate(const dl::NewDownload& proposal);
@@ -82,15 +82,15 @@ private:
     void resumeSelected();
     void removeSelected(bool deleteFiles);
     void removeRows(const std::vector<uint64_t>& ids, bool deleteFiles);
-    void clearCompleted();  // tira os concluídos da lista, sem apagar os arquivos
+    void clearCompleted();  // removes finished items from the list, without deleting the files
     void openSelectedFiles();
-    void openSelectedDetails();  // duplo clique: concluído abre o arquivo, o resto mostra o progresso
+    void openSelectedDetails();  // double click: a finished item opens the file, the others show the progress
     void openProgressWindow(uint64_t id);
     ProgressWindow* progressWindowFor(uint64_t id);
     void showSelectedInFolder();
     void copySelectedLinks();
 
-    // Atualizações (MainWindowUpdates.cpp)
+    // Updates (MainWindowUpdates.cpp)
     void startUpdateChecks();
     winrt::fire_and_forget checkForUpdates(bool manual);
     winrt::fire_and_forget installUpdate();
@@ -124,13 +124,13 @@ private:
 
     std::unique_ptr<dl::DownloadManager> m_manager;
     std::unique_ptr<TrayIcon> m_tray;
-    std::unique_ptr<TrayAnimator> m_trayAnimator;  // depois de m_tray: é destruído antes dele
-    // Janelas reaproveitadas (criar uma janela WinUI na hora custa ~100 ms).
+    std::unique_ptr<TrayAnimator> m_trayAnimator;  // after m_tray: destroyed before it
+    // Reused windows (creating a WinUI window on demand costs ~100 ms).
     std::unique_ptr<WindowPool<CaptureWindow>> m_capturePool;
     std::unique_ptr<WindowPool<DuplicateWindow>> m_duplicatePool;
     std::unique_ptr<WindowPool<CompletedWindow>> m_completedPool;
     std::unique_ptr<WindowPool<ProgressWindow>> m_progressPool;
-    std::map<uint64_t, ProgressWindow*> m_progressWindows;  // janela aberta de cada download
+    std::map<uint64_t, ProgressWindow*> m_progressWindows;  // the open window of each download
     std::unique_ptr<SettingsWindow> m_settingsWindow;
     std::unique_ptr<UpdateOfferWindow> m_updateOfferWindow;
     std::unique_ptr<UpdateProgressWindow> m_updateProgressWindow;

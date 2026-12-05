@@ -127,8 +127,8 @@ double partPercent(const dl::Segment& segment)
     return PERCENT * static_cast<double>(segment.position - segment.start) / static_cast<double>(segment.end - segment.start);
 }
 
-// Linha de uma conexão: número, uma barrinha da parte dela e quanto já veio. O que a conexão está
-// fazendo (recebendo ou esperando) fica na dica.
+// Row for one connection: number, a small bar for its part and how much came in. What the connection
+// is doing (receiving or waiting) goes in the tooltip.
 Controls::Grid partRow(size_t number, const dl::Segment& segment)
 {
     Controls::Grid row;
@@ -188,8 +188,8 @@ void addDoneRange(const Controls::Canvas& canvas, double left, double right)
     canvas.Children().Append(done);
 }
 
-// O que já veio é tudo que fica fora dos trechos pendentes (de `position` até `end` de cada parte):
-// pinta esses intervalos com a cor de destaque sobre o fundo neutro da barra.
+// What came in is everything outside the pending ranges (from `position` to `end` of each part):
+// paints those ranges with the accent color over the neutral background of the bar.
 void drawDoneRanges(const Controls::Canvas& canvas, const dl::DownloadProgress& progress, double width)
 {
     const double total = static_cast<double>(*progress.totalBytes);
@@ -247,7 +247,7 @@ void ProgressWindow::bindControls()
         m_actions.resume(m_id);
     });
 
-    // Cancelar para o download (ele continua na lista para retomar depois) e fecha a janela.
+    // Cancel stops the download (it stays in the list to resume later) and closes the window.
     element<Controls::Button>(L"ProgressCancelButton").Click([this](auto&&, auto&&) {
         m_actions.pause(m_id);
         m_shell.dismiss();
@@ -292,8 +292,8 @@ void ProgressWindow::open(const dl::DownloadEntry& entry, const dl::Settings& se
     m_shell.present();
 }
 
-// Ao reaparecer, o WinUI devolve o foco ao último elemento focado (o limite de velocidade, por
-// exemplo): a janela reaproveitada sempre volta com o foco em Pausar.
+// When it shows again, WinUI gives focus back to the last focused element (the speed limit, for
+// example): the reused window always comes back with focus on Pause.
 void ProgressWindow::focusPauseButton()
 {
     element<Controls::Button>(L"ProgressPauseButton").Focus(Xaml::FocusState::Programmatic);
@@ -338,7 +338,7 @@ void ProgressWindow::onClosed(std::function<void()> callback)
     m_onClosed = std::move(callback);
 }
 
-// Sem as conexões a janela fica só com os números e a barra, mais baixa.
+// Without the connections the window keeps only the numbers and the bar, and is shorter.
 void ProgressWindow::setDetailsVisible(bool visible)
 {
     m_detailsVisible = visible;
@@ -385,7 +385,7 @@ void ProgressWindow::showTitle(const dl::DownloadProgress& progress)
 
 void ProgressWindow::showNumbers(const dl::DownloadProgress& progress)
 {
-    // Duas linhas reservadas para o estado; uma mensagem de erro maior que isso aparece inteira na dica.
+    // Two lines reserved for the status; a longer error message shows in full in the tooltip.
     const std::wstring status = statusLine(progress);
     const auto statusBlock = element<Controls::TextBlock>(L"ProgressStatus");
 
@@ -401,7 +401,7 @@ void ProgressWindow::showNumbers(const dl::DownloadProgress& progress)
     element<Controls::TextBlock>(L"ProgressResumable").Text(resumableText(progress.resumable));
     element<Controls::TextBlock>(L"ProgressPercent").Text(percentText(progress));
 
-    // Sem tamanho conhecido não dá para desenhar as partes: fica a barra indeterminada.
+    // Without a known size the parts cannot be drawn: the bar stays indeterminate.
     const bool known = progress.totalBytes.has_value();
     const auto bar = element<Controls::ProgressBar>(L"ProgressBarTotal");
     bar.Visibility(visibleWhen(!known));
@@ -410,8 +410,8 @@ void ProgressWindow::showNumbers(const dl::DownloadProgress& progress)
     element<Xaml::UIElement>(L"PartsTrack").Visibility(visibleWhen(known));
 }
 
-// Barra principal: o que já veio fica em destaque e cada parte pendente aparece como o trecho que
-// ainda falta, então dá para ver as conexões "comendo" o arquivo de vários pontos ao mesmo tempo.
+// Main bar: what came in is highlighted and each pending part shows as the stretch still
+// missing, so you can see the connections "eating" the file from several points at once.
 void ProgressWindow::showParts(const dl::DownloadProgress& progress)
 {
     const auto canvas = element<Controls::Canvas>(L"PartsCanvas");

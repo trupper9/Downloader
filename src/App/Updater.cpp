@@ -21,7 +21,7 @@ namespace Downloader {
 namespace {
 
 constexpr char REPOSITORY_URL[] = "https://github.com/trupper9/Downloader";
-// Para testar updates sem GitHub: aponta para uma pasta (ou URL) com as releases do vpk.
+// To test updates without GitHub: points to a folder (or URL) with the vpk releases.
 constexpr wchar_t SOURCE_OVERRIDE_VARIABLE[] = L"DOWNLOADER_UPDATE_SOURCE";
 constexpr int MAX_PERCENT = 100;
 
@@ -37,7 +37,7 @@ std::wstring sourceOverride()
     return std::wstring(buffer, length);
 }
 
-// Lança exceção (do Velopack) se o app não foi instalado pelo Setup.
+// Throws an exception (from Velopack) if the app was not installed by Setup.
 std::unique_ptr<Velopack::UpdateManager> createManager()
 {
     const std::wstring local = sourceOverride();
@@ -62,7 +62,7 @@ void reportProgress(void* userData, size_t percent)
     (*progress)(static_cast<int>(std::min<size_t>(percent, MAX_PERCENT)));
 }
 
-// Hooks do instalador: sem interface e com tempo curto (15 a 30 s), então só registro.
+// Installer hooks: no interface and little time (15 to 30 s), so only logging.
 void onInstalled(void*, const char*)
 {
     registerBrowserHost();

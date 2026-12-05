@@ -48,7 +48,7 @@ void ListEditor::refreshLabel(size_t index)
         return;
     }
 
-    // Trocar o item faria a ListView perder a seleção; por isso ela é restaurada logo depois.
+    // Replacing the item would make the ListView lose the selection, so it is restored right after.
     m_list.Items().SetAt(static_cast<uint32_t>(index), winrt::box_value(winrt::hstring(m_callbacks.label(index))));
     m_list.SelectedIndex(static_cast<int32_t>(index));
 }

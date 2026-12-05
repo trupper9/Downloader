@@ -31,7 +31,7 @@ struct TypeGlyph {
 };
 
 constexpr std::wstring_view ELLIPSIS = L"\x2026";
-// Folga para arredondamento entre a medida e o desenho.
+// Slack for rounding between the measure and the drawing.
 constexpr double SLOT_SAFETY = 1.0;
 
 constexpr std::wstring_view DOCUMENT_GLYPH = L"\xE8A5";
@@ -41,7 +41,7 @@ constexpr std::wstring_view VIDEO_GLYPH = L"\xE714";
 constexpr std::wstring_view AUDIO_GLYPH = L"\xE8D6";
 constexpr std::wstring_view IMAGE_GLYPH = L"\xE91B";
 
-// Ícones Segoe Fluent por tipo de arquivo: compactado, programa, vídeo, áudio e imagem.
+// Segoe Fluent icons per file type: archive, program, video, audio and image.
 constexpr std::array<TypeGlyph, 22> TYPE_GLYPHS = {{
     {L".zip", ARCHIVE_GLYPH}, {L".rar", ARCHIVE_GLYPH}, {L".7z", ARCHIVE_GLYPH}, {L".gz", ARCHIVE_GLYPH},
     {L".iso", ARCHIVE_GLYPH}, {L".exe", PROGRAM_GLYPH}, {L".msi", PROGRAM_GLYPH}, {L".msix", PROGRAM_GLYPH},
@@ -67,7 +67,7 @@ double textWidth(const Controls::TextBlock& model, const std::wstring& text)
     return probe.DesiredSize().Width;
 }
 
-// Fica com `keep` caracteres: metade do começo e metade do fim (o fim leva o que sobrar).
+// Keeps `keep` characters: half from the start and half from the end (the end gets what is left).
 std::wstring cutMiddle(const std::wstring& text, size_t keep)
 {
     const size_t tail = keep - keep / 2;
@@ -76,7 +76,7 @@ std::wstring cutMiddle(const std::wstring& text, size_t keep)
     return text.substr(0, head) + std::wstring(ELLIPSIS) + text.substr(text.size() - tail);
 }
 
-// Busca binária pelo maior corte que cabe na largura.
+// Binary search for the biggest cut that fits the width.
 std::wstring fitted(const Controls::TextBlock& block, const std::wstring& text, double width)
 {
     if (width <= 0 || textWidth(block, text) <= width) {
@@ -111,8 +111,8 @@ std::wstring fullTextOf(const Controls::TextBlock& block)
     return std::wstring(winrt::unbox_value<winrt::hstring>(tag));
 }
 
-// Largura do espaço que o layout deu ao campo, que não depende do texto que está nele (a largura do
-// próprio TextBlock acompanha o texto e encolheria a cada corte).
+// Width of the space the layout gave the field, which does not depend on the text in it (the width
+// of the TextBlock itself follows the text and would shrink with every cut).
 double slotWidth(const Controls::TextBlock& block)
 {
     const auto slot = winrt::Microsoft::UI::Xaml::Controls::Primitives::LayoutInformation::GetLayoutSlot(block);
@@ -136,7 +136,7 @@ HWND windowHandle(const winrt::Microsoft::UI::Xaml::Window& window)
 void resizeForDpi(const winrt::Microsoft::UI::Xaml::Window& window, int width, int height)
 {
     const UINT dpi = GetDpiForWindow(windowHandle(window));
-    // Tamanho da área do conteúdo (sem a borda): é ela que o XAML ocupa e que o ajuste de altura mede.
+    // Size of the content area (without the border): that is what the XAML fills and what the height fit measures.
     window.AppWindow().ResizeClient({scale(width, dpi), scale(height, dpi)});
 }
 
@@ -225,8 +225,8 @@ void enableMiddleTrim(const Controls::TextBlock& block)
 {
     block.TextWrapping(winrt::Microsoft::UI::Xaml::TextWrapping::NoWrap);
     block.TextTrimming(winrt::Microsoft::UI::Xaml::TextTrimming::None);
-    // Refaz o corte quando o espaço muda (janela redimensionada, coluna mais larga). Referência fraca:
-    // o evento é do próprio campo e não pode mantê-lo vivo.
+    // Redoes the cut when the space changes (window resized, wider column). Weak reference:
+    // the event belongs to the field itself and must not keep it alive.
     const winrt::weak_ref<Controls::TextBlock> weak = block;
     const auto lastWidth = std::make_shared<double>(-1.0);
     block.LayoutUpdated([weak, lastWidth](auto&&, auto&&) {

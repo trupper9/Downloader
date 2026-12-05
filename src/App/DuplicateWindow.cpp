@@ -35,7 +35,7 @@ DuplicateWindow::DuplicateWindow(HICON icon, const dl::Settings& settings)
     enableMiddleTrim(m_shell.element<Controls::TextBlock>(L"DuplicateUrl"));
     m_shell.element<Controls::Button>(L"DuplicateOk").Click([this](auto&&, auto&&) { decide(selected()); });
     m_shell.element<Controls::Button>(L"DuplicateCancel").Click([this](auto&&, auto&&) { decide(std::nullopt); });
-    // Fechar pelo X (ou Esc) conta como Cancelar.
+    // Closing with X (or Esc) counts as Cancel.
     m_shell.onDismissed([this] {
         decide(std::nullopt);
 
@@ -51,7 +51,7 @@ void DuplicateWindow::open(const std::wstring& url, const dl::Settings& settings
     m_decided = std::move(decided);
     m_shell.applyAppearance(settings);
     setMiddleTrimmed(m_shell.element<Controls::TextBlock>(L"DuplicateUrl"), url);
-    // A opção sugerida é sobrepor o arquivo existente.
+    // The suggested option is to overwrite the existing file.
     m_shell.element<Controls::RadioButton>(L"DuplicateOverwrite").IsChecked(true);
     m_shell.element<Controls::CheckBox>(L"DuplicateRemember").IsChecked(false);
     perfMark(trace, L"dados preenchidos");
@@ -68,7 +68,7 @@ void DuplicateWindow::onClosed(std::function<void()> callback)
     m_onClosed = std::move(callback);
 }
 
-// Entrega a escolha uma única vez por abertura e esconde a janela.
+// Hands over the choice only once per opening and hides the window.
 void DuplicateWindow::decide(std::optional<dl::DuplicatePolicy> choice)
 {
     if (!m_decided) {

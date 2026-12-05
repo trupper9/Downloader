@@ -8,19 +8,19 @@
 
 namespace Downloader {
 
-// Pedido que chega de fora da janela: linha de comando, segunda instância ou extensão.
-// Formato JSON: {"action":"add","url":"...","fileName":"...","referrer":"...",
-//               "cookies":"...","userAgent":"..."}, {"action":"show"} ou {"action":"tray"}
+// A request that comes from outside the window: command line, second instance or extension.
+// JSON format: {"action":"add","url":"...","fileName":"...","referrer":"...",
+//               "cookies":"...","userAgent":"..."}, {"action":"show"} or {"action":"tray"}
 struct ExternalRequest {
     std::optional<dl::NewDownload> download;
     bool showWindow = false;
 };
 
-// Argumento com que o host da extensão abre o app: começa escondido na bandeja.
+// Argument the extension host uses to open the app: it starts hidden in the tray.
 constexpr std::wstring_view TRAY_ARGUMENT = L"--tray";
 bool startsInTray();
 
-// Build de desenvolvimento (sem o Setup): registra ou remove o host da extensão e sai.
+// Development build (without Setup): registers or removes the extension host and exits.
 constexpr std::wstring_view REGISTER_BROWSER_ARGUMENT = L"--register-browser";
 constexpr std::wstring_view UNREGISTER_BROWSER_ARGUMENT = L"--unregister-browser";
 bool hasArgument(std::wstring_view argument);

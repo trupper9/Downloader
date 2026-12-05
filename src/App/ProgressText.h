@@ -7,9 +7,9 @@
 
 namespace Downloader {
 
-// Textos de uma linha da lista, a partir do progresso do motor.
-std::wstring statusText(const dl::DownloadProgress& progress);  // "Baixando 42%"
-std::wstring detailText(const dl::DownloadProgress& progress);  // "12 MB de 50 MB · 4 MB/s · ..."
+// Texts of a list row, from the engine progress.
+std::wstring statusText(const dl::DownloadProgress& progress);  // "Downloading 42%"
+std::wstring detailText(const dl::DownloadProgress& progress);  // "12 MB of 50 MB · 4 MB/s · ..."
 double percentDone(const dl::DownloadProgress& progress);
 std::wstring speedLimitText(uint64_t bytesPerSecond);
 

@@ -15,19 +15,19 @@ void App::OnLaunched(const winrt::Microsoft::UI::Xaml::LaunchActivatedEventArgs&
     m_window = std::make_unique<MainWindow>(trace);
     perfMark(trace, L"construída");
 
-    // Pedidos de outras instâncias e do navegador chegam pela thread do pipe.
+    // Requests from other instances and from the browser arrive on the pipe thread.
     MainWindow* window = m_window.get();
     const auto queue = window->dispatcher();
     m_pipe.start([window, queue](const std::string& message) {
         queue.TryEnqueue([window, message] { window->handleExternal(message); });
     });
 
-    // "show" abre a janela; "tray" (aberto pelo navegador) fica só na bandeja; "add" abre a captura.
+    // "show" opens the window; "tray" (opened by the browser) stays in the tray only; "add" opens the capture.
     window->handleExternal(commandLineRequest());
 }
 
-// O contorno de foco padrão (branco e grosso) chama atenção demais sobre o vidro. Ele continua
-// existindo para quem navega pelo teclado, só que fino e translúcido.
+// The default focus outline (white and thick) draws too much attention on the glass. It is still
+// there for keyboard users, only thin and see-through.
 void App::softenFocusVisuals()
 {
     using winrt::Microsoft::UI::Xaml::Media::SolidColorBrush;

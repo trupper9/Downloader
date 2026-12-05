@@ -3,9 +3,9 @@
 
 namespace Downloader {
 
-// Registra o host de native messaging (DownloaderHost.exe ao lado do app) no Chrome e no Edge,
-// só para o usuário atual (HKCU). Feito pelo instalador e a cada atualização, já que o caminho
-// do app muda de versão para versão.
+// Registers the native messaging host (DownloaderHost.exe next to the app) in Chrome and Edge,
+// for the current user only (HKCU). Done by the installer and on every update, since the app
+// path changes from version to version.
 void registerBrowserHost();
 void unregisterBrowserHost();
 

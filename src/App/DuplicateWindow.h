@@ -10,11 +10,11 @@
 
 namespace Downloader {
 
-// "Link de download duplicado": numerar, sobrepor ou mostrar/retomar o existente.
-// Reaproveitada: open() mostra para um novo link.
+// "Duplicate download link": number, overwrite or show/resume the existing one.
+// Reused: open() shows it for a new link.
 class DuplicateWindow {
 public:
-    // Escolha vazia = Cancelar. `remember` = gravar a escolha como padrão nas Opções.
+    // Empty choice = Cancel. `remember` = save the choice as the default in the Options.
     using Decided = std::function<void(std::optional<dl::DuplicatePolicy> choice, bool remember)>;
 
     DuplicateWindow(HICON icon, const dl::Settings& settings);

@@ -8,26 +8,27 @@ namespace Downloader {
 
 HWND windowHandle(const winrt::Microsoft::UI::Xaml::Window& window);
 
-// Tamanho em pixels "lógicos" (96 DPI), convertido para a escala do monitor.
+// Size in "logical" pixels (96 DPI), converted to the monitor scale.
 void resizeForDpi(const winrt::Microsoft::UI::Xaml::Window& window, int width, int height);
 void centerOnScreen(const winrt::Microsoft::UI::Xaml::Window& window);
-// Altura da área de trabalho do monitor da janela, em pixels lógicos (96 DPI).
+// Height of the work area of the window's monitor, in logical pixels (96 DPI).
 int workAreaHeight(const winrt::Microsoft::UI::Xaml::Window& window);
 void setWindowIcon(const winrt::Microsoft::UI::Xaml::Window& window, HICON icon);
 void bringToFront(const winrt::Microsoft::UI::Xaml::Window& window);
 
 HICON loadAppIcon();
 
-// Escala extra para gerar as imagens do README em alta resolução (DOWNLOADER_UI_SCALE, entre 1 e 3).
-// Fora disso é sempre 1: o uso normal nunca passa por aqui.
+// Extra scale to make the README images in high resolution (DOWNLOADER_UI_SCALE, between 1 and 3).
+// Otherwise it is always 1: normal use never goes through here.
 double captureScale();
 
-// Ícone (glifo Segoe Fluent) do tipo do arquivo, pela extensão.
+// Icon (Segoe Fluent glyph) of the file type, from the extension.
 std::wstring_view fileTypeGlyph(const std::wstring& fileName);
 
-// Nome, link e caminho de qualquer tamanho numa linha só, sem mudar o tamanho da janela: se não
-// couber, corta no meio (começo…fim) e o fim (a extensão) continua visível. O texto inteiro fica na
-// dica. `enableMiddleTrim` liga o recálculo quando a largura muda; chame uma vez por TextBlock.
+// Name, link and path of any length on one line, without changing the window size: if it does
+// not fit, it is cut in the middle (start…end) and the end (the extension) stays visible. The full text
+// goes in the tooltip. `enableMiddleTrim` turns on the recalculation when the width changes; call it
+// once per TextBlock.
 void enableMiddleTrim(const winrt::Microsoft::UI::Xaml::Controls::TextBlock& block);
 void setMiddleTrimmed(const winrt::Microsoft::UI::Xaml::Controls::TextBlock& block, const std::wstring& text);
 

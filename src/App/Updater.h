@@ -11,12 +11,12 @@ namespace Downloader {
 
 struct UpdateOffer {
     std::wstring version;
-    std::wstring notes;  // markdown da release
+    std::wstring notes;  // release notes in markdown
 };
 
-// Instalador e atualizações via Velopack (releases do GitHub). Só funciona no app instalado pelo
-// Setup; na build de desenvolvimento isInstalled() é falso e nada é tentado.
-// check/download/apply bloqueiam (rede e disco): chame fora da thread da janela.
+// Installer and updates through Velopack (GitHub releases). Only works in the app installed by
+// Setup; in the development build isInstalled() is false and nothing is tried.
+// check/download/apply block (network and disk): call them off the window thread.
 class Updater {
 public:
     Updater();
@@ -29,8 +29,8 @@ public:
 
     std::optional<UpdateOffer> check(std::wstring& error);
     bool download(const std::function<void(int percent)>& progress, std::wstring& error);
-    // Agenda a troca de versão para quando o app fechar e reabre em seguida. Depois disso,
-    // o chamador precisa sair do app (o Velopack espera até 60 s).
+    // Schedules the version swap for when the app closes and starts it again afterwards. After that,
+    // the caller must exit the app (Velopack waits up to 60 s).
     bool applyOnExit(bool startInTray, std::wstring& error);
 
 private:
@@ -39,11 +39,11 @@ private:
     mutable std::mutex m_mutex;
 };
 
-// Versão desta build ("0.0.0-dev" fora do pacote).
+// Version of this build ("0.0.0-dev" outside the package).
 std::wstring appVersion();
 
-// Primeira coisa do wWinMain: trata os hooks do instalador (--veloapp-install, -updated,
-// -uninstall). Nesses casos o processo faz o serviço e termina aqui mesmo.
+// First thing in wWinMain: handles the installer hooks (--veloapp-install, -updated,
+// -uninstall). In those cases the process does the job and ends right here.
 void runInstallerHooks();
 
 }  // namespace Downloader

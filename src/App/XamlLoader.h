@@ -5,8 +5,8 @@
 
 namespace Downloader {
 
-// Lê um XAML embutido (RCDATA) e monta a árvore de elementos com XamlReader.
-// Não precisa do compilador de XAML do Visual Studio: os eventos são ligados no código.
+// Reads a built-in XAML (RCDATA) and builds the element tree with XamlReader.
+// Does not need the Visual Studio XAML compiler: the events are wired in code.
 winrt::Microsoft::UI::Xaml::FrameworkElement loadXaml(int resourceId);
 
 template <typename Element>
