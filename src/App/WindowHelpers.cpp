@@ -4,12 +4,17 @@
 
 #include "resource.h"
 
+#include <algorithm>
+#include <cstdlib>
+
 
 namespace Downloader {
 
 namespace {
 
 constexpr UINT BASE_DPI = 96;
+constexpr double MAX_CAPTURE_SCALE = 3.0;
+
 int scale(int logical, UINT dpi)
 {
     return MulDiv(logical, static_cast<int>(dpi), static_cast<int>(BASE_DPI));
@@ -54,6 +59,22 @@ void bringToFront(const winrt::Microsoft::UI::Xaml::Window& window)
 
     window.Activate();
     SetForegroundWindow(handle);
+}
+
+double captureScale()
+{
+    static const double value = [] {
+        wchar_t text[16] = {};
+        const DWORD length = GetEnvironmentVariableW(L"DOWNLOADER_UI_SCALE", text, 16);
+
+        if (length == 0 || length >= 16) {
+            return 1.0;
+        }
+
+        return std::clamp(_wtof(text), 1.0, MAX_CAPTURE_SCALE);
+    }();
+
+    return value;
 }
 
 HICON loadAppIcon()

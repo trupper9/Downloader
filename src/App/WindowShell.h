@@ -53,6 +53,7 @@ public:
 
 private:
     void configure(const WindowShellOptions& options, HICON icon);
+    void applyCaptureScale();
     // Roda `done` depois de `frames` quadros desenhados com o conteúdo já carregado.
     void afterFrames(int frames, const std::shared_ptr<PerfTrace>& trace, std::function<void()> done);
 

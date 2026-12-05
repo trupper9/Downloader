@@ -32,6 +32,7 @@ WindowShell::WindowShell(const WindowShellOptions& options, HICON icon, const dl
 {
     m_root = loadXaml(options.xamlResource);
     m_window.Content(m_root);
+    applyCaptureScale();
     setCloaked(windowHandle(m_window), true);
     configure(options, icon);
     m_glass = std::make_unique<GlassBackdrop>(m_window, m_root);
@@ -63,6 +64,26 @@ winrt::Microsoft::UI::Xaml::FrameworkElement WindowShell::root() const
     return m_root;
 }
 
+// Só para as imagens do README: o conteúdo vai dentro de um Viewbox, que desenha tudo ampliado (texto
+// nítido, não é uma imagem esticada) e acompanha o tamanho da janela.
+void WindowShell::applyCaptureScale()
+{
+    const double factor = captureScale();
+
+    if (factor <= 1.0) {
+        return;
+    }
+
+    const winrt::Microsoft::UI::Xaml::Controls::Viewbox box;
+    m_window.Content(nullptr);
+    box.Child(m_root);
+    m_window.Content(box);
+    m_window.SizeChanged([this, factor](auto&&, const winrt::Microsoft::UI::Xaml::WindowSizeChangedEventArgs& args) {
+        m_root.Width(args.Size().Width / factor);
+        m_root.Height(args.Size().Height / factor);
+    });
+}
+
 void WindowShell::configure(const WindowShellOptions& options, HICON icon)
 {
     using winrt::Microsoft::UI::Windowing::OverlappedPresenter;
@@ -76,6 +97,11 @@ void WindowShell::configure(const WindowShellOptions& options, HICON icon)
         presenter.IsMaximizable(false);
         presenter.IsMinimizable(false);
         presenter.IsAlwaysOnTop(true);
+    }
+
+    // Nas imagens ampliadas, os botões de minimizar/fechar (desenhados pelo Windows) crescem junto.
+    if (captureScale() > 1.0) {
+        m_window.AppWindow().TitleBar().PreferredHeightOption(winrt::Microsoft::UI::Windowing::TitleBarHeightOption::Tall);
     }
 
     setWindowIcon(m_window, icon);
@@ -142,7 +168,8 @@ void WindowShell::dismiss()
 
 void WindowShell::resize(int width, int height)
 {
-    resizeForDpi(m_window, width, height);
+    const double factor = captureScale();
+    resizeForDpi(m_window, static_cast<int>(width * factor), static_cast<int>(height * factor));
 }
 
 void WindowShell::applyAppearance(const dl::Settings& settings)

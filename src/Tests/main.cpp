@@ -11,6 +11,8 @@
 #include <fcntl.h>
 #include <io.h>
 
+#include <crtdbg.h>
+
 #include <cstdio>
 #include <format>
 
@@ -108,6 +110,67 @@ std::string describe(double value)
     return std::format("{}", value);
 }
 
+namespace {
+
+// Cada teste roda duas vezes: a primeira aquece caches e estáticos, e a segunda tem que devolver tudo
+// o que pegou. Handles são medidos sempre; memória do heap só em Debug (heap de depuração do CRT).
+struct ResourceSnapshot {
+#ifdef _DEBUG
+    _CrtMemState heap{};
+#endif
+    DWORD handles = 0;
+};
+
+ResourceSnapshot snapshot()
+{
+    ResourceSnapshot result;
+#ifdef _DEBUG
+    _CrtMemCheckpoint(&result.heap);
+#endif
+    GetProcessHandleCount(GetCurrentProcess(), &result.handles);
+
+    return result;
+}
+
+// Folga para handles que o próprio Windows abre e fecha em segundo plano (pool de threads, WinHTTP).
+constexpr long HANDLE_SLACK = 8;
+
+bool leaked(const char* name, const ResourceSnapshot& before, const ResourceSnapshot& after)
+{
+    bool found = false;
+#ifdef _DEBUG
+    _CrtMemState difference{};
+
+    if (_CrtMemDifference(&difference, &before.heap, &after.heap) && difference.lCounts[_NORMAL_BLOCK] > 0) {
+        std::printf("    VAZOU %s: %zu blocos, %zu bytes\n", name, difference.lCounts[_NORMAL_BLOCK],
+                    difference.lSizes[_NORMAL_BLOCK]);
+        found = true;
+    }
+#endif
+    const long extraHandles = static_cast<long>(after.handles) - static_cast<long>(before.handles);
+
+    if (extraHandles > HANDLE_SLACK) {
+        std::printf("    VAZOU %s: %ld handles\n", name, extraHandles);
+        found = true;
+    }
+
+    return found;
+}
+
+// A primeira rodada aquece o que o Windows abre uma vez só (sessão WinHTTP, bibliotecas de
+// criptografia); só a segunda é medida.
+bool runChecked(const test::Case& testCase)
+{
+    testCase.run();
+    const ResourceSnapshot before = snapshot();
+    testCase.run();
+    const ResourceSnapshot after = snapshot();
+
+    return !leaked(testCase.name, before, after);
+}
+
+}  // namespace
+
 }  // namespace test
 
 int main()
@@ -128,9 +191,9 @@ int main()
 
     for (const test::Case& testCase : test::registry()) {
         test::g_currentFailed = false;
-        testCase.run();
+        const bool clean = test::runChecked(testCase);
 
-        if (test::g_currentFailed) {
+        if (test::g_currentFailed || !clean) {
             ++failedCases;
             std::printf("[FALHA] %s\n", testCase.name);
             continue;

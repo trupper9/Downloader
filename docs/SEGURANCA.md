@@ -50,6 +50,26 @@ Esta página lista cada ponto de ataque, o que o app faz contra ele e o teste qu
   pacote. O build publicado é exatamente o que passou nos testes do CI.
 - **CI**: actions fixadas por commit, permissões mínimas (só o job que publica escreve no repositório).
 
+## Memória
+
+Vazamento e uso errado de memória são vigiados por testes, no CI, antes de cada versão:
+
+- **Cada teste unitário roda duas vezes**: a segunda rodada não pode deixar handles abertos nem, em
+  Debug, blocos do heap (heap de depuração do CRT). Um vazamento de propósito é pego na hora.
+- **AddressSanitizer**: os testes unitários e o motor de ponta a ponta (`dl.exe` baixando de um
+  servidor local, com conexões caindo, retomada e redirecionamentos) rodam com cada acesso à memória
+  vigiado: uso depois de liberar, escrita fora do limite, liberar duas vezes.
+- **App sob estresse** (`tests/memory_test.py`): abre e cancela a captura 120 vezes e baixa 60
+  arquivos, medindo memória, handles, objetos GDI/USER e threads. Medido em 200 downloads: handles e
+  threads ficam estáveis, e a memória sobe só os poucos KB da linha nova de cada download na lista.
+- **No código**: sem `new`/`delete` soltos (RAII, `unique_ptr`/`shared_ptr`, `wil`), threads sempre
+  esperadas (`join`), janelas criadas uma vez e reaproveitadas (fechar janela WinUI tem vazamentos
+  conhecidos), respostas de rede que chegam depois de a janela sumir são descartadas (`weak_ptr`),
+  mensagens do navegador e do canal local limitadas a 1 MB.
+
+Já corrigido por esses testes: cada download concluído deixava o handle da sua thread aberto até
+sair da lista.
+
 ## Ainda falta
 
 - **Assinatura de código**: o instalador e os executáveis não são assinados, então o SmartScreen avisa

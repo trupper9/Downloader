@@ -87,6 +87,9 @@ public:
     void start();
     void pause();
     void stop();  // pausa e espera as threads terminarem
+    // Espera a thread de um download que já terminou, devolvendo o handle dela ao sistema. Sem
+    // isso cada download concluído deixava um handle de thread aberto até sair da lista.
+    void reapFinishedThread();
     void markQueued();
     void restoreIdleStatus(DownloadStatus status, const std::wstring& error);  // Paused ou Failed salvos
     void markCompleted(const std::wstring& filePath, uint64_t size);  // restaura o histórico
@@ -191,6 +194,7 @@ private:
 
     std::mutex m_wakeMutex;
     std::condition_variable m_wake;
+    std::mutex m_threadMutex;  // protege m_thread: iniciar, esperar e recolher
     std::thread m_thread;
 };
 

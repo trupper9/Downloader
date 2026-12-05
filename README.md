@@ -13,7 +13,7 @@ C++20 + WinUI 3 · em português, inglês e espanhol
 
 <br>
 
-<img src="docs/media/principal.gif" alt="Janela principal com downloads concluídos, pausados e em andamento" width="860">
+<img src="docs/media/principal.webp" alt="Janela principal com downloads concluídos, pausados e em andamento" width="860">
 
 </div>
 
@@ -37,7 +37,7 @@ antes de começar.
 
 **Cada download na sua janela**
 
-<img src="docs/media/progresso.gif" alt="Janela de progresso com oito conexões baixando">
+<img src="docs/media/progresso.webp" alt="Janela de progresso com oito conexões baixando">
 
 Velocidade, tempo restante e onde cada uma das conexões está no arquivo, em tempo real.
 
@@ -130,6 +130,9 @@ pwsh scripts/test.ps1
 | Extensão | decisão de capturar, teclas, sites ignorados, cookies, volta ao navegador |
 | Host do navegador | origem permitida, tamanho e formato das mensagens |
 | Motor de ponta a ponta | velocidade com várias conexões, pausa/retomada, kill no meio, servidor sem Range, conexões caindo, 503, arquivo alterado, redirecionamentos e cookies |
+| App abre | o app de verdade abre em cada idioma e continua aberto |
+| Memória do app | captura e downloads em série sem memória, handles, GDI/USER ou threads crescendo |
+| Memória do Core (`scripts/memory-check.ps1`) | unitários sem vazamentos em Debug, unitários e motor com AddressSanitizer |
 
 O GitHub Actions roda tudo em cada push e antes de cada versão.
 

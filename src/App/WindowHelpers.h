@@ -13,6 +13,10 @@ void bringToFront(const winrt::Microsoft::UI::Xaml::Window& window);
 
 HICON loadAppIcon();
 
+// Escala extra para gerar as imagens do README em alta resolução (DOWNLOADER_UI_SCALE, entre 1 e 3).
+// Fora disso é sempre 1: o uso normal nunca passa por aqui.
+double captureScale();
+
 }  // namespace Downloader
 
 #endif  // DOWNLOADER_APP_WINDOW_HELPERS_H

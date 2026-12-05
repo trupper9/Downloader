@@ -154,6 +154,7 @@ void Download::setTuning(const DownloadTuning& tuning)
 Download::~Download()
 {
     requestStop();
+    const std::lock_guard threadLock(m_threadMutex);
     joinThread();
 }
 
@@ -163,6 +164,7 @@ void Download::start()
         return;
     }
 
+    const std::lock_guard threadLock(m_threadMutex);
     joinThread();
     m_stopFlag = false;
     m_pauseRequested = false;
@@ -194,7 +196,24 @@ void Download::pause()
 void Download::stop()
 {
     pause();
+    const std::lock_guard threadLock(m_threadMutex);
     joinThread();
+}
+
+// Só tenta: se outra thread está iniciando ou parando este download, ela mesma cuida da thread.
+void Download::reapFinishedThread()
+{
+    const std::unique_lock threadLock(m_threadMutex, std::try_to_lock);
+
+    if (!threadLock.owns_lock() || m_running || !m_thread.joinable()) {
+        return;
+    }
+
+    if (m_thread.get_id() == std::this_thread::get_id()) {
+        return;
+    }
+
+    m_thread.join();
 }
 
 void Download::restoreIdleStatus(DownloadStatus status, const std::wstring& error)

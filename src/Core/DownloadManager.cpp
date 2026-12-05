@@ -622,6 +622,10 @@ void DownloadManager::scheduleOnce()
         download->setTuning(tuningFor(download->request()));
         download->start();
     }
+
+    for (const std::shared_ptr<Download>& download : all()) {
+        download->reapFinishedThread();
+    }
 }
 
 void DownloadManager::saveList() const

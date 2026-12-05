@@ -25,7 +25,9 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CHUNK = 64 * 1024
-FLAKY_DROP_PROBABILITY = 0.35
+# Uma em cada FLAKY_DROP_EVERY respostas do modo flaky cai no meio, começando pela primeira: sorteio
+# deixava o teste instável (às vezes nenhuma caía).
+FLAKY_DROP_EVERY = 3
 SECONDS_PER_TICK = 0.05
 
 # Redirecionamentos para os testes de segurança: modo -> Location (porta, nome do arquivo).
@@ -38,7 +40,7 @@ REDIRECTS = {
 }
 
 stats_lock = threading.Lock()
-stats = {"requests": 0, "ranged": 0, "active": 0, "peak": 0, "rejected": 0, "dropped": 0}
+stats = {"requests": 0, "ranged": 0, "active": 0, "peak": 0, "rejected": 0, "dropped": 0, "flaky": 0}
 
 
 def bump(key, amount=1):
@@ -177,8 +179,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def stream(self, source, remaining, flaky):
         drop_at = -1
-        if flaky and random.random() < FLAKY_DROP_PROBABILITY:
-            drop_at = random.randint(0, remaining // 2)
+        if flaky:
+            with stats_lock:
+                turn = stats["flaky"]
+                stats["flaky"] += 1
+            if turn % FLAKY_DROP_EVERY == 0:
+                drop_at = random.randint(0, remaining // 2)
         sent = 0
         while remaining > 0:
             block = source.read(min(CHUNK, remaining))
