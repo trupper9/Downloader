@@ -17,7 +17,8 @@ constexpr std::chrono::milliseconds HANDOFF_TIMEOUT{300};
 
 }  // namespace
 
-int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
+int WINAPI wWinMain([[maybe_unused]] HINSTANCE hInstance, [[maybe_unused]] HINSTANCE hPrevInstance,
+                   [[maybe_unused]] PWSTR lpCmdLine, [[maybe_unused]] int nShowCmd)
 {
     // Removes the current folder from the DLL search: a DLL planted there (e.g. Downloads) is not loaded.
     // SetDefaultDllDirectories does not work here: WinUI loads its own components by relative

@@ -5,7 +5,10 @@
 
 #include "MainWindow.h"
 
+#include "WindowHelpers.h"
+
 #include "BrowserIntegration.h"
+#include "Environment.h"
 #include "Localization.h"
 
 #include <chrono>
@@ -16,7 +19,7 @@ namespace Downloader {
 
 namespace {
 
-namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
+namespace controls = winrt::Microsoft::UI::Xaml::Controls;
 
 constexpr std::chrono::seconds FIRST_CHECK_DELAY{15};
 constexpr std::chrono::seconds FAKE_FIRST_CHECK_DELAY{2};
@@ -38,13 +41,7 @@ constexpr std::chrono::milliseconds FAKE_STEP_TIME{80};
 
 bool isFakeUpdate()
 {
-    static const bool value = [] {
-        wchar_t text[2] = {};
-        const DWORD length = GetEnvironmentVariableW(FAKE_UPDATE_VARIABLE.data(), text, 2);
-
-        return length == 1 && text[0] == L'1';
-    }();
-
+    static const bool value = dl::isEnvironmentSwitchOn(std::wstring(FAKE_UPDATE_VARIABLE));
     return value;
 }
 
@@ -88,8 +85,8 @@ bool simulateDownload(const std::function<void(int)>& progress)
 
 void MainWindow::startUpdateChecks()
 {
-    m_updateBar = m_shell.element<Controls::InfoBar>(L"UpdateBar");
-    m_shell.element<Controls::Button>(L"UpdateNowButton").Click([this](auto&&, auto&&) { openUpdateOffer(); });
+    m_updateBar = m_shell.element<controls::InfoBar>(L"UpdateBar");
+    m_shell.element<controls::Button>(L"UpdateNowButton").Click([this](auto&&, auto&&) { openUpdateOffer(); });
     // The first check waits for the app to settle; after that the interval is hours.
     m_updateTimer = dispatcher().CreateTimer();
     m_updateTimer.Interval(firstCheckDelay());
@@ -118,17 +115,17 @@ winrt::fire_and_forget MainWindow::checkForUpdates(bool manual)
 
     co_await winrt::resume_background();
     const bool fake = isFakeUpdate();
-    const bool installed = m_updater.isInstalled() || fake;
+    const bool installed = Updater::isInstalled() || fake;
     std::wstring version = appVersion();
     std::wstring error;
     std::optional<UpdateOffer> offer;
 
     if (fake) {
-        offer = UpdateOffer{std::wstring(FAKE_VERSION), std::wstring(FAKE_NOTES)};
+        offer = UpdateOffer{.version = std::wstring(FAKE_VERSION), .notes = std::wstring(FAKE_NOTES)};
     }
 
     if (installed && !fake) {
-        version = m_updater.currentVersion();
+        version = Updater::currentVersion();
         offer = m_updater.check(error);
     }
 
@@ -175,9 +172,9 @@ void MainWindow::showUpdateOffer(const UpdateOffer& offer, bool manual)
 
     m_updateBar.Title(dl::trf("notify.updateTitle", offer.version));
     m_updateBar.Message(message);
-    m_updateBar.Severity(Controls::InfoBarSeverity::Informational);
+    m_updateBar.Severity(controls::InfoBarSeverity::Informational);
     m_updateBar.IsOpen(true);
-    m_shell.element<Controls::Button>(L"UpdateNowButton").IsEnabled(true);
+    m_shell.element<controls::Button>(L"UpdateNowButton").IsEnabled(true);
     reportUpdateStatus(dl::trf("update.versionAvailable", offer.version), true);
 
     // The update window opens by itself once per version; the bar stays as a reminder after "Later".
@@ -207,8 +204,8 @@ winrt::fire_and_forget MainWindow::installUpdate()
     }
 
     m_updateBusy = true;
-    m_shell.element<Controls::Button>(L"UpdateNowButton").IsEnabled(false);
-    m_updateBar.Severity(Controls::InfoBarSeverity::Informational);
+    m_shell.element<controls::Button>(L"UpdateNowButton").IsEnabled(false);
+    m_updateBar.Severity(controls::InfoBarSeverity::Informational);
     m_updateBar.Message(dl::tr("update.downloading"));
 
     if (!m_updateProgressWindow) {
@@ -224,14 +221,7 @@ winrt::fire_and_forget MainWindow::installUpdate()
 
     co_await winrt::resume_background();
     const std::function<void(int)> progress = [this, alive, queue](int percent) {
-        queue.TryEnqueue([this, alive, percent] {
-            if (!isAlive(alive)) {
-                return;
-            }
-
-            m_updateBar.Message(dl::trf("update.downloadingPercent", percent));
-            m_updateProgressWindow->showDownloading(percent);
-        });
+        postIfAlive(queue, alive, std::bind_front(&MainWindow::showUpdateProgress, this, percent));
     };
 
     std::wstring error;
@@ -287,11 +277,17 @@ winrt::fire_and_forget MainWindow::installUpdate()
     exitApp();
 }
 
+void MainWindow::showUpdateProgress(int percent)
+{
+    m_updateBar.Message(dl::trf("update.downloadingPercent", percent));
+    m_updateProgressWindow->showDownloading(percent);
+}
+
 void MainWindow::updateFailed(const std::wstring& error)
 {
     m_updateBusy = false;
-    m_shell.element<Controls::Button>(L"UpdateNowButton").IsEnabled(true);
-    m_updateBar.Severity(Controls::InfoBarSeverity::Error);
+    m_shell.element<controls::Button>(L"UpdateNowButton").IsEnabled(true);
+    m_updateBar.Severity(controls::InfoBarSeverity::Error);
     m_updateBar.Message(dl::trf("update.failed", error));
     m_updateProgressWindow->showFailed(error);
 }

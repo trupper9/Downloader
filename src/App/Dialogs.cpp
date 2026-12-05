@@ -71,7 +71,7 @@ std::optional<std::wstring> pickOpenFile(HWND owner, const std::wstring& initial
     FILEOPENDIALOGOPTIONS options = 0;
     dialog->GetOptions(&options);
     dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST);
-    const COMDLG_FILTERSPEC filter{filterName, filterPattern};
+    const COMDLG_FILTERSPEC filter{.pszName = filterName, .pszSpec = filterPattern};
     dialog->SetFileTypes(1, &filter);
     startIn(*dialog, std::filesystem::path(initialPath).parent_path().wstring());
 

@@ -24,8 +24,8 @@ public:
     Updater(const Updater&) = delete;
     Updater& operator=(const Updater&) = delete;
 
-    bool isInstalled() const;
-    std::wstring currentVersion() const;
+    static bool isInstalled();
+    static std::wstring currentVersion();
 
     std::optional<UpdateOffer> check(std::wstring& error);
     bool download(const std::function<void(int percent)>& progress, std::wstring& error);

@@ -11,8 +11,8 @@ namespace Downloader {
 
 namespace {
 
-constexpr wchar_t RUN_KEY[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-constexpr wchar_t RUN_VALUE[] = L"Downloader";
+constexpr const wchar_t* RUN_KEY = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+constexpr const wchar_t* RUN_VALUE = L"Downloader";
 
 }  // namespace
 
@@ -65,12 +65,12 @@ void setStartWithWindows(bool enabled)
 
 std::wstring clipboardText()
 {
-    if (!IsClipboardFormatAvailable(CF_UNICODETEXT) || !OpenClipboard(nullptr)) {
+    if ((IsClipboardFormatAvailable(CF_UNICODETEXT) == 0) || (OpenClipboard(nullptr) == 0)) {
         return {};
     }
 
     std::wstring text;
-    const HANDLE data = GetClipboardData(CF_UNICODETEXT);
+    HANDLE data = GetClipboardData(CF_UNICODETEXT);
     const auto* chars = static_cast<const wchar_t*>(GlobalLock(data));
 
     if (chars != nullptr) {

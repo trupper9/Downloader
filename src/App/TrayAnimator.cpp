@@ -30,8 +30,8 @@ constexpr std::array<std::pair<TrayFlash, int>, 3> FLASH_FRAMES = {{
     {TrayFlash::Failed, FRAME_FAILED},
 }};
 
-constexpr wchar_t PERSONALIZE_KEY[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
-constexpr wchar_t TASKBAR_LIGHT_VALUE[] = L"SystemUsesLightTheme";
+constexpr const wchar_t* PERSONALIZE_KEY = L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
+constexpr const wchar_t* TASKBAR_LIGHT_VALUE = L"SystemUsesLightTheme";
 
 // The taskbar follows "SystemUsesLightTheme" (not the apps theme).
 bool taskbarUsesLightTheme()
@@ -74,9 +74,14 @@ TrayAnimator::TrayAnimator(TrayIcon& tray)
 
 TrayAnimator::~TrayAnimator()
 {
-    m_timer.Stop();
-    m_tray.onThemeChanged(nullptr);
-    clearCache();
+    // A destructor must not throw; the icons are freed with the process anyway.
+    try {
+        m_timer.Stop();
+        m_tray.onThemeChanged(nullptr);
+        clearCache();
+    } catch (...) {
+        return;
+    }
 }
 
 void TrayAnimator::setDownloading(bool downloading)
@@ -159,7 +164,7 @@ HICON TrayAnimator::iconFor(int frame)
         base = IDI_TRAY_LIGHT_BASE;
     }
 
-    const auto icon = static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(base + frame),
+    auto *const icon = static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(base + frame),
                                                     IMAGE_ICON, m_iconSize, m_iconSize, 0));
     m_icons.emplace(frame, icon);
 

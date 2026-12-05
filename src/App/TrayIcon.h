@@ -17,7 +17,7 @@ public:
     };
 
     // `balloonIcon` shows in the notices; the tray icon itself is changed with setIcon().
-    TrayIcon(HICON balloonIcon, const std::wstring& tooltip, std::function<void()> onOpen, std::vector<MenuItem> menu);
+    TrayIcon(HICON balloonIcon, std::wstring tooltip, std::function<void()> onOpen, std::vector<MenuItem> menu);
     ~TrayIcon();
     TrayIcon(const TrayIcon&) = delete;
     TrayIcon& operator=(const TrayIcon&) = delete;

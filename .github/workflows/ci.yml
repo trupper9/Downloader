@@ -42,7 +42,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           python -I scripts/style/spacing.py --check src
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          # clang-tidy on the folders already cleaned up; the others join as they get fixed.
+          # clang-tidy on everything that builds without the App generated headers.
           python -I scripts/style/tidy.py src/Core src/NativeHost src/Cli src/Tests
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
@@ -66,6 +66,13 @@ jobs:
           RELEASE_TAG: ${{ inputs.version || '0.0.0-ci' }}
           CPP_TOOLSET: ${{ steps.toolset.outputs.toolset }}
         run: pwsh scripts/pack.ps1 -Version $env:RELEASE_TAG.TrimStart('v') -Toolset $env:CPP_TOOLSET -BuildOnly
+
+      - name: Run clang-tidy on the App
+        shell: pwsh
+        # The App needs the C++/WinRT headers the build generates, so it runs after the build.
+        run: |
+          python -I scripts/style/tidy.py src/App
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Run all tests
         shell: pwsh

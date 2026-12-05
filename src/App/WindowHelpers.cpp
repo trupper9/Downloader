@@ -2,6 +2,8 @@
 
 #include "WindowHelpers.h"
 
+#include "Environment.h"
+
 #include "resource.h"
 
 #include <algorithm>
@@ -43,19 +45,19 @@ constexpr std::wstring_view IMAGE_GLYPH = L"\xE91B";
 
 // Segoe Fluent icons per file type: archive, program, video, audio and image.
 constexpr std::array<TypeGlyph, 22> TYPE_GLYPHS = {{
-    {L".zip", ARCHIVE_GLYPH}, {L".rar", ARCHIVE_GLYPH}, {L".7z", ARCHIVE_GLYPH}, {L".gz", ARCHIVE_GLYPH},
-    {L".iso", ARCHIVE_GLYPH}, {L".exe", PROGRAM_GLYPH}, {L".msi", PROGRAM_GLYPH}, {L".msix", PROGRAM_GLYPH},
-    {L".mp4", VIDEO_GLYPH}, {L".mkv", VIDEO_GLYPH}, {L".avi", VIDEO_GLYPH}, {L".mov", VIDEO_GLYPH},
-    {L".webm", VIDEO_GLYPH}, {L".mp3", AUDIO_GLYPH}, {L".flac", AUDIO_GLYPH}, {L".wav", AUDIO_GLYPH},
-    {L".ogg", AUDIO_GLYPH}, {L".m4a", AUDIO_GLYPH}, {L".jpg", IMAGE_GLYPH}, {L".png", IMAGE_GLYPH},
-    {L".gif", IMAGE_GLYPH}, {L".webp", IMAGE_GLYPH},
+    {.extension = L".zip", .glyph = ARCHIVE_GLYPH}, {.extension = L".rar", .glyph = ARCHIVE_GLYPH}, {.extension = L".7z", .glyph = ARCHIVE_GLYPH}, {.extension = L".gz", .glyph = ARCHIVE_GLYPH},
+    {.extension = L".iso", .glyph = ARCHIVE_GLYPH}, {.extension = L".exe", .glyph = PROGRAM_GLYPH}, {.extension = L".msi", .glyph = PROGRAM_GLYPH}, {.extension = L".msix", .glyph = PROGRAM_GLYPH},
+    {.extension = L".mp4", .glyph = VIDEO_GLYPH}, {.extension = L".mkv", .glyph = VIDEO_GLYPH}, {.extension = L".avi", .glyph = VIDEO_GLYPH}, {.extension = L".mov", .glyph = VIDEO_GLYPH},
+    {.extension = L".webm", .glyph = VIDEO_GLYPH}, {.extension = L".mp3", .glyph = AUDIO_GLYPH}, {.extension = L".flac", .glyph = AUDIO_GLYPH}, {.extension = L".wav", .glyph = AUDIO_GLYPH},
+    {.extension = L".ogg", .glyph = AUDIO_GLYPH}, {.extension = L".m4a", .glyph = AUDIO_GLYPH}, {.extension = L".jpg", .glyph = IMAGE_GLYPH}, {.extension = L".png", .glyph = IMAGE_GLYPH},
+    {.extension = L".gif", .glyph = IMAGE_GLYPH}, {.extension = L".webp", .glyph = IMAGE_GLYPH},
 }};
 
-namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
+namespace controls = winrt::Microsoft::UI::Xaml::Controls;
 
-double textWidth(const Controls::TextBlock& model, const std::wstring& text)
+double textWidth(const controls::TextBlock& model, const std::wstring& text)
 {
-    Controls::TextBlock probe;
+    controls::TextBlock const probe;
     probe.FontSize(model.FontSize());
     probe.FontFamily(model.FontFamily());
     probe.FontWeight(model.FontWeight());
@@ -70,14 +72,14 @@ double textWidth(const Controls::TextBlock& model, const std::wstring& text)
 // Keeps `keep` characters: half from the start and half from the end (the end gets what is left).
 std::wstring cutMiddle(const std::wstring& text, size_t keep)
 {
-    const size_t tail = keep - keep / 2;
+    const size_t tail = keep - (keep / 2);
     const size_t head = keep - tail;
 
     return text.substr(0, head) + std::wstring(ELLIPSIS) + text.substr(text.size() - tail);
 }
 
 // Binary search for the biggest cut that fits the width.
-std::wstring fitted(const Controls::TextBlock& block, const std::wstring& text, double width)
+std::wstring fitted(const controls::TextBlock& block, const std::wstring& text, double width)
 {
     if (width <= 0 || textWidth(block, text) <= width) {
         return text;
@@ -100,7 +102,7 @@ std::wstring fitted(const Controls::TextBlock& block, const std::wstring& text, 
     return cutMiddle(text, low);
 }
 
-std::wstring fullTextOf(const Controls::TextBlock& block)
+std::wstring fullTextOf(const controls::TextBlock& block)
 {
     const auto tag = block.Tag();
 
@@ -113,7 +115,7 @@ std::wstring fullTextOf(const Controls::TextBlock& block)
 
 // Width of the space the layout gave the field, which does not depend on the text in it (the width
 // of the TextBlock itself follows the text and would shrink with every cut).
-double slotWidth(const Controls::TextBlock& block)
+double slotWidth(const controls::TextBlock& block)
 {
     const auto slot = winrt::Microsoft::UI::Xaml::Controls::Primitives::LayoutInformation::GetLayoutSlot(block);
     const auto margin = block.Margin();
@@ -121,12 +123,30 @@ double slotWidth(const Controls::TextBlock& block)
     return slot.Width - margin.Left - margin.Right - SLOT_SAFETY;
 }
 
-void retrim(const Controls::TextBlock& block)
+void retrim(const controls::TextBlock& block)
 {
     block.Text(fitted(block, fullTextOf(block), slotWidth(block)));
 }
 
 }  // namespace
+
+void runIfAlive(const std::weak_ptr<bool>& alive, const std::function<void()>& action)
+{
+    const std::shared_ptr<bool> living = alive.lock();
+
+    if (!living || !*living) {
+        return;
+    }
+
+    action();
+}
+
+void postIfAlive(const winrt::Microsoft::UI::Dispatching::DispatcherQueue& queue, const std::weak_ptr<bool>& alive,
+                 std::function<void()> action)
+{
+    const auto shared = std::make_shared<const std::function<void()>>(std::move(action));
+    queue.TryEnqueue([alive, shared] { runIfAlive(alive, *shared); });
+}
 
 HWND windowHandle(const winrt::Microsoft::UI::Xaml::Window& window)
 {
@@ -137,7 +157,7 @@ void resizeForDpi(const winrt::Microsoft::UI::Xaml::Window& window, int width, i
 {
     const UINT dpi = GetDpiForWindow(windowHandle(window));
     // Size of the content area (without the border): that is what the XAML fills and what the height fit measures.
-    window.AppWindow().ResizeClient({scale(width, dpi), scale(height, dpi)});
+    window.AppWindow().ResizeClient({.Width = scale(width, dpi), .Height = scale(height, dpi)});
 }
 
 void centerOnScreen(const winrt::Microsoft::UI::Xaml::Window& window)
@@ -147,7 +167,7 @@ void centerOnScreen(const winrt::Microsoft::UI::Xaml::Window& window)
     const auto appWindow = window.AppWindow();
     const auto area = DisplayArea::GetFromWindowId(appWindow.Id(), DisplayAreaFallback::Nearest).WorkArea();
     const auto size = appWindow.Size();
-    appWindow.Move({area.X + (area.Width - size.Width) / 2, area.Y + (area.Height - size.Height) / 2});
+    appWindow.Move({.X = area.X + ((area.Width - size.Width) / 2), .Y = area.Y + ((area.Height - size.Height) / 2)});
 }
 
 int workAreaHeight(const winrt::Microsoft::UI::Xaml::Window& window)
@@ -166,10 +186,10 @@ void setWindowIcon(const winrt::Microsoft::UI::Xaml::Window& window, HICON icon)
 
 void bringToFront(const winrt::Microsoft::UI::Xaml::Window& window)
 {
-    const HWND handle = windowHandle(window);
+    HWND handle = windowHandle(window);
     window.AppWindow().Show();
 
-    if (IsIconic(handle)) {
+    if (IsIconic(handle) != 0) {
         ShowWindow(handle, SW_RESTORE);
     }
 
@@ -180,17 +200,16 @@ void bringToFront(const winrt::Microsoft::UI::Xaml::Window& window)
 double captureScale()
 {
     static const double value = [] {
-        wchar_t text[16] = {};
-        const DWORD length = GetEnvironmentVariableW(L"DOWNLOADER_UI_SCALE", text, 16);
+        const std::wstring text = dl::environmentValue(L"DOWNLOADER_UI_SCALE");
 
-        if (length == 0 || length >= 16) {
+        if (text.empty()) {
             return 1.0;
         }
 
         wchar_t* end = nullptr;
-        const double parsed = std::wcstod(text, &end);
+        const double parsed = std::wcstod(text.c_str(), &end);
 
-        if (end == text || *end != L'\0') {
+        if (end != std::to_address(text.end())) {
             return 1.0;
         }
 
@@ -209,9 +228,9 @@ HICON loadAppIcon()
 std::wstring_view fileTypeGlyph(const std::wstring& fileName)
 {
     std::wstring extension = std::filesystem::path(fileName).extension().wstring();
-    std::transform(extension.begin(), extension.end(), extension.begin(),
+    std::ranges::transform(extension, extension.begin(),
                    [](wchar_t letter) { return static_cast<wchar_t>(std::towlower(letter)); });
-    const auto found = std::find_if(TYPE_GLYPHS.begin(), TYPE_GLYPHS.end(),
+    const auto found = std::ranges::find_if(TYPE_GLYPHS,
                                     [&extension](const TypeGlyph& entry) { return entry.extension == extension; });
 
     if (found == TYPE_GLYPHS.end()) {
@@ -221,16 +240,16 @@ std::wstring_view fileTypeGlyph(const std::wstring& fileName)
     return found->glyph;
 }
 
-void enableMiddleTrim(const Controls::TextBlock& block)
+void enableMiddleTrim(const controls::TextBlock& block)
 {
     block.TextWrapping(winrt::Microsoft::UI::Xaml::TextWrapping::NoWrap);
     block.TextTrimming(winrt::Microsoft::UI::Xaml::TextTrimming::None);
     // Redoes the cut when the space changes (window resized, wider column). Weak reference:
     // the event belongs to the field itself and must not keep it alive.
-    const winrt::weak_ref<Controls::TextBlock> weak = block;
+    const winrt::weak_ref<controls::TextBlock> weak = block;
     const auto lastWidth = std::make_shared<double>(-1.0);
     block.LayoutUpdated([weak, lastWidth](auto&&, auto&&) {
-        const Controls::TextBlock living = weak.get();
+        const controls::TextBlock living = weak.get();
 
         if (!living) {
             return;
@@ -247,14 +266,14 @@ void enableMiddleTrim(const Controls::TextBlock& block)
     });
 }
 
-void setMiddleTrimmed(const Controls::TextBlock& block, const std::wstring& text)
+void setMiddleTrimmed(const controls::TextBlock& block, const std::wstring& text)
 {
     if (fullTextOf(block) == text && block.Tag()) {
         return;
     }
 
     block.Tag(winrt::box_value(winrt::hstring(text)));
-    Controls::ToolTipService::SetToolTip(block, winrt::box_value(winrt::hstring(text)));
+    controls::ToolTipService::SetToolTip(block, winrt::box_value(winrt::hstring(text)));
     retrim(block);
 }
 

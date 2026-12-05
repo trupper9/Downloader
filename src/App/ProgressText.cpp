@@ -72,7 +72,7 @@ std::wstring completedText(const dl::DownloadProgress& progress)
 
 std::wstring statusText(const dl::DownloadProgress& progress)
 {
-    const std::wstring label = dl::statusLabel(progress.status);
+    std::wstring label = dl::statusLabel(progress.status);
 
     if (progress.status != dl::DownloadStatus::Downloading || !progress.totalBytes) {
         return label;

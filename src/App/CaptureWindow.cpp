@@ -17,7 +17,7 @@ namespace Downloader {
 
 namespace {
 
-namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
+namespace controls = winrt::Microsoft::UI::Xaml::Controls;
 
 constexpr int WINDOW_WIDTH = 660;
 constexpr int WINDOW_HEIGHT = 300;
@@ -25,8 +25,8 @@ constexpr std::wstring_view SEPARATOR = L"  ·  ";
 
 WindowShellOptions shellOptions()
 {
-    return {IDR_CAPTURE_WINDOW_XAML, dl::tr("capture.title"), L"CaptureTitleBar", WINDOW_WIDTH,
-            WINDOW_HEIGHT, true, true};
+    return {.xamlResource = IDR_CAPTURE_WINDOW_XAML, .title = dl::tr("capture.title"), .titleBarElement = L"CaptureTitleBar", .width = WINDOW_WIDTH,
+            .height = WINDOW_HEIGHT, .dialog = true, .fitHeight = true};
 }
 
 std::wstring initialFileName(const dl::NewDownload& proposal)
@@ -65,9 +65,9 @@ std::wstring categoryFromName(const dl::Settings& settings, const std::wstring& 
 }
 
 // The item shows the translated name and keeps the internal name in Tag.
-void appendCategory(const Controls::ComboBox& box, const std::wstring& name)
+void appendCategory(const controls::ComboBox& box, const std::wstring& name)
 {
-    const Controls::ComboBoxItem item;
+    const controls::ComboBoxItem item;
     item.Content(winrt::box_value(winrt::hstring(dl::categoryLabel(name))));
     item.Tag(winrt::box_value(winrt::hstring(name)));
     box.Items().Append(item);
@@ -75,7 +75,7 @@ void appendCategory(const Controls::ComboBox& box, const std::wstring& name)
 
 std::wstring categoryNameOf(const winrt::Windows::Foundation::IInspectable& item)
 {
-    return std::wstring(winrt::unbox_value<winrt::hstring>(item.as<Controls::ComboBoxItem>().Tag()));
+    return std::wstring(winrt::unbox_value<winrt::hstring>(item.as<controls::ComboBoxItem>().Tag()));
 }
 
 }  // namespace
@@ -116,7 +116,7 @@ void CaptureWindow::open(const dl::NewDownload& proposal, const dl::Settings& se
     m_busy.IsActive(true);
     m_busy.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
     showInfo(dl::tr("capture.querying"));
-    perfMark(trace, L"dados preenchidos");
+    perfMark(trace, L"data filled in");
     m_focusStart = true;
     m_shell.present(trace);
     probeServer(m_generation);
@@ -134,21 +134,21 @@ void CaptureWindow::onClosed(std::function<void()> callback)
 
 void CaptureWindow::bindElements()
 {
-    m_url = m_shell.element<Controls::TextBlock>(L"CaptureUrl");
-    m_name = m_shell.element<Controls::TextBlock>(L"CaptureName");
-    m_icon = m_shell.element<Controls::FontIcon>(L"CaptureIcon");
-    m_category = m_shell.element<Controls::ComboBox>(L"CaptureCategory");
-    m_path = m_shell.element<Controls::TextBlock>(L"CapturePath");
-    m_info = m_shell.element<Controls::TextBlock>(L"CaptureInfo");
-    m_busy = m_shell.element<Controls::ProgressRing>(L"CaptureBusy");
-    m_start = m_shell.element<Controls::Button>(L"CaptureStart");
+    m_url = m_shell.element<controls::TextBlock>(L"CaptureUrl");
+    m_name = m_shell.element<controls::TextBlock>(L"CaptureName");
+    m_icon = m_shell.element<controls::FontIcon>(L"CaptureIcon");
+    m_category = m_shell.element<controls::ComboBox>(L"CaptureCategory");
+    m_path = m_shell.element<controls::TextBlock>(L"CapturePath");
+    m_info = m_shell.element<controls::TextBlock>(L"CaptureInfo");
+    m_busy = m_shell.element<controls::ProgressRing>(L"CaptureBusy");
+    m_start = m_shell.element<controls::Button>(L"CaptureStart");
     enableMiddleTrim(m_name);
     enableMiddleTrim(m_url);
     enableMiddleTrim(m_path);
 
     m_start.Click([this](auto&&, auto&&) { submit(true); });
-    m_shell.element<Controls::Button>(L"CaptureLater").Click([this](auto&&, auto&&) { submit(false); });
-    m_shell.element<Controls::Button>(L"CaptureCancel").Click([this](auto&&, auto&&) { close(); });
+    m_shell.element<controls::Button>(L"CaptureLater").Click([this](auto&&, auto&&) { submit(false); });
+    m_shell.element<controls::Button>(L"CaptureCancel").Click([this](auto&&, auto&&) { close(); });
     // The window is reused and, when it shows again, WinUI gives focus back to the last button used:
     // without this, after "Download later" the Enter of the next capture would postpone instead of start.
     m_shell.window().Activated([this](auto&&, const winrt::Microsoft::UI::Xaml::WindowActivatedEventArgs& args) {
@@ -160,7 +160,7 @@ void CaptureWindow::bindElements()
         focusStart();
     });
 
-    m_shell.element<Controls::Button>(L"CaptureBrowse").Click([this](auto&&, auto&&) { browse(); });
+    m_shell.element<controls::Button>(L"CaptureBrowse").Click([this](auto&&, auto&&) { browse(); });
     // Changing the category moves the file to its folder.
     m_category.SelectionChanged([this](auto&&, auto&&) {
         if (m_updating) {
@@ -305,7 +305,7 @@ void CaptureWindow::submit(bool startNow)
 void CaptureWindow::showInfo(const std::wstring& text)
 {
     m_info.Text(text);
-    Controls::ToolTipService::SetToolTip(m_info, winrt::box_value(winrt::hstring(text)));
+    controls::ToolTipService::SetToolTip(m_info, winrt::box_value(winrt::hstring(text)));
 }
 
 void CaptureWindow::focusStart()

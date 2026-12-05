@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <bit>
 #include <iterator>
+#include <span>
+#include <utility>
 
 #pragma comment(lib, "shell32.lib")
 
@@ -12,16 +14,17 @@ namespace Downloader {
 
 namespace {
 
-constexpr wchar_t WINDOW_CLASS[] = L"DownloaderTrayWindow";
+constexpr const wchar_t* WINDOW_CLASS = L"DownloaderTrayWindow";
 constexpr UINT TRAY_CALLBACK = WM_APP + 1;
 constexpr UINT ICON_ID = 1;
 constexpr UINT FIRST_MENU_COMMAND = 100;
 
-void copyText(wchar_t* target, size_t capacity, const std::wstring& text)
+// Copies as much of the text as fits into a fixed field of NOTIFYICONDATA, always ending with zero.
+void copyText(std::span<wchar_t> target, const std::wstring& text)
 {
-    const size_t count = std::min(text.size(), capacity - 1);
-    std::copy_n(text.begin(), count, target);
-    target[count] = L'\0';
+    const size_t count = std::min(text.size(), target.size() - 1);
+    std::copy_n(text.begin(), count, target.begin());
+    target.subspan(count).front() = L'\0';
 }
 
 NOTIFYICONDATAW baseData(HWND window)
@@ -47,21 +50,25 @@ void registerWindowClass()
     }();
 }
 
-}  // namespace
-
-TrayIcon::TrayIcon(HICON balloonIcon, const std::wstring& tooltip, std::function<void()> onOpen,
-                   std::vector<MenuItem> menu)
-    : m_icon(balloonIcon), m_balloonIcon(balloonIcon), m_tooltip(tooltip), m_onOpen(std::move(onOpen)),
-      m_menu(std::move(menu))
+// Hidden window that receives the icon clicks. It cannot be HWND_MESSAGE: those do not receive
+// the theme change notice (WM_SETTINGCHANGE), which is only sent to top-level windows.
+HWND createTrayWindow()
 {
     registerWindowClass();
-    // Hidden window that receives the icon clicks. It cannot be HWND_MESSAGE: those do not receive
-    // the theme change notice (WM_SETTINGCHANGE), which is only sent to top-level windows.
-    m_window = CreateWindowExW(WS_EX_TOOLWINDOW, WINDOW_CLASS, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
-                               GetModuleHandleW(nullptr), nullptr);
+
+    return CreateWindowExW(WS_EX_TOOLWINDOW, WINDOW_CLASS, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+                           GetModuleHandleW(nullptr), nullptr);
+}
+
+}  // namespace
+
+TrayIcon::TrayIcon(HICON balloonIcon, std::wstring tooltip, std::function<void()> onOpen,
+                   std::vector<MenuItem> menu)
+    : m_window(createTrayWindow()), m_icon(balloonIcon), m_balloonIcon(balloonIcon), m_tooltip(std::move(tooltip)),
+      m_onOpen(std::move(onOpen)), m_menu(std::move(menu)), m_taskbarCreated(RegisterWindowMessageW(L"TaskbarCreated"))
+{
     SetWindowLongPtrW(m_window, GWLP_USERDATA, std::bit_cast<LONG_PTR>(this));
     SetWindowLongPtrW(m_window, GWLP_WNDPROC, std::bit_cast<LONG_PTR>(&TrayIcon::windowProc));
-    m_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
     addIcon();
 }
 
@@ -91,7 +98,7 @@ void TrayIcon::setTooltip(const std::wstring& tooltip)
     m_tooltip = tooltip;
     NOTIFYICONDATAW data = baseData(m_window);
     data.uFlags = NIF_TIP;
-    copyText(data.szTip, std::size(data.szTip), m_tooltip);
+    copyText(data.szTip, m_tooltip);
     Shell_NotifyIconW(NIM_MODIFY, &data);
 }
 
@@ -121,8 +128,8 @@ void TrayIcon::notify(const std::wstring& title, const std::wstring& text)
     data.uFlags = NIF_INFO;
     data.dwInfoFlags = NIIF_USER | NIIF_LARGE_ICON;
     data.hBalloonIcon = m_balloonIcon;
-    copyText(data.szInfoTitle, std::size(data.szInfoTitle), title);
-    copyText(data.szInfo, std::size(data.szInfo), text);
+    copyText(data.szInfoTitle, title);
+    copyText(data.szInfo, text);
     Shell_NotifyIconW(NIM_MODIFY, &data);
 }
 
@@ -179,21 +186,23 @@ void TrayIcon::addIcon()
     data.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
     data.uCallbackMessage = TRAY_CALLBACK;
     data.hIcon = m_icon;
-    copyText(data.szTip, std::size(data.szTip), m_tooltip);
+    copyText(data.szTip, m_tooltip);
     Shell_NotifyIconW(NIM_ADD, &data);
 }
 
 void TrayIcon::showMenu()
 {
-    const HMENU menu = CreatePopupMenu();
+    HMENU menu = CreatePopupMenu();
 
     for (size_t i = 0; i < m_menu.size(); ++i) {
-        if (!m_menu[i].action) {
+        const MenuItem& item = m_menu.at(i);
+
+        if (!item.action) {
             AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
             continue;
         }
 
-        AppendMenuW(menu, MF_STRING, FIRST_MENU_COMMAND + i, m_menu[i].text.c_str());
+        AppendMenuW(menu, MF_STRING, FIRST_MENU_COMMAND + i, item.text.c_str());
     }
 
     POINT cursor{};
@@ -208,7 +217,7 @@ void TrayIcon::showMenu()
         return;
     }
 
-    m_menu[command - FIRST_MENU_COMMAND].action();
+    m_menu.at(command - FIRST_MENU_COMMAND).action();
 }
 
 }  // namespace Downloader
