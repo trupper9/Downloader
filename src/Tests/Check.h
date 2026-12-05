@@ -1,7 +1,7 @@
 #ifndef DOWNLOADER_TESTS_CHECK_H
 #define DOWNLOADER_TESTS_CHECK_H
 
-// Mini-harness de testes, sem dependências: cada TEST_CASE se registra sozinho e o main roda todos.
+// Tiny test harness with no dependencies: each TEST_CASE registers itself and main runs them all.
 
 #include <cstdint>
 #include <optional>
@@ -52,7 +52,7 @@ template <typename Actual, typename Expected>
 void checkEqual(const Actual& actual, const Expected& expected, const char* file, int line, const char* expression)
 {
     const bool passed = actual == expected;
-    report(passed, file, line, expression, "obtido " + describe(actual) + ", esperado " + describe(expected));
+    report(passed, file, line, expression, "got " + describe(actual) + ", expected " + describe(expected));
 }
 
 }  // namespace test

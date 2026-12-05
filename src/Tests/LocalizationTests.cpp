@@ -85,7 +85,7 @@ TEST_CASE(placeholdersAreFilled)
 
 TEST_CASE(brokenTranslationDoesNotCrash)
 {
-    // Uma chave sem campos recebendo argumentos, ou com menos campos que o esperado, não lança.
+    // A key without fields that gets arguments, or with fewer fields than expected, does not throw.
     CHECK_EQ(dl::trf("main.add", 1, 2, 3), L"Add");
     CHECK_EQ(dl::trf("progress.of", 1), L"{} of {}");
 }

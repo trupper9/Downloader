@@ -1,21 +1,21 @@
 <#
-Roda todos os testes do Downloader (o CI roda este mesmo script antes de cada versão).
+Runs every Downloader test (CI runs this same script before each version).
 
-  pwsh scripts/test.ps1            depois de compilar em Release (bin\x64\Release)
+  pwsh scripts/test.ps1            after building in Release (bin\x64\Release)
 
-  1. Unitários do Core (UnitTests.exe): texto, URLs, idiomas, segmentos, configurações, segurança.
-  2. Idiomas: todas as traduções com as mesmas chaves e campos.
-  3. Extensão do navegador (Node).
-  4. Host do navegador (DownloaderHost.exe): origem, limites e mensagens quebradas.
-  5. Motor de ponta a ponta (dl.exe contra um servidor local): velocidade, retomada, falhas,
-     redirecionamentos, marca da web.
-  6. O app abre de verdade em cada idioma e continua aberto, com a janela principal.
-  7. Atualização: com uma versão nova simulada, a janela com as novidades abre sozinha, Enter
-     abre a de progresso e o app fecha sozinho para reiniciar.
-  8. Memória do app: abre e cancela a captura e baixa dezenas de arquivos, e confere que memória,
-     handles, objetos GDI/USER e threads não crescem sem parar.
+  1. Core unit tests (UnitTests.exe): text, URLs, languages, segments, settings, security.
+  2. Languages: every translation with the same keys and fields.
+  3. Browser extension (Node).
+  4. Browser host (DownloaderHost.exe): origin, limits and broken messages.
+  5. End-to-end engine (dl.exe against a local server): speed, resume, failures,
+     redirects, mark of the web.
+  6. The real app opens in each language and stays open, with the main window.
+  7. Update: with a simulated new version, the window with the release notes opens by itself, Enter
+     opens the progress window and the app closes by itself to restart.
+  8. App memory: opens and cancels the capture and downloads dozens of files, and checks that memory,
+     handles, GDI/USER objects and threads do not keep growing.
 
-A verificação de memória do Core (Debug + AddressSanitizer) fica em scripts/memory-check.ps1.
+The Core memory check (Debug + AddressSanitizer) lives in scripts/memory-check.ps1.
 #>
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -32,18 +32,18 @@ function Invoke-Suite([string]$Name, [scriptblock]$Command) {
     }
 }
 
-Invoke-Suite 'Unitários' { & (Join-Path $bin 'tests\UnitTests.exe') }
-Invoke-Suite 'Idiomas' { python -I (Join-Path $root 'tests\lang_tests.py') }
-Invoke-Suite 'Extensão' { node --test (Join-Path $root 'tests\extension_tests.mjs') }
-Invoke-Suite 'Host do navegador' { python -I (Join-Path $root 'tests\host_tests.py') (Join-Path $bin 'DownloaderHost.exe') }
-Invoke-Suite 'Motor' { python -I (Join-Path $root 'tests\engine_tests.py') (Join-Path $bin 'dl.exe') }
-Invoke-Suite 'App abre' { python -I (Join-Path $root 'tests\app_smoke_test.py') (Join-Path $bin 'Downloader.exe') }
-Invoke-Suite 'Atualização' { python -I (Join-Path $root 'tests\update_window_test.py') (Join-Path $bin 'Downloader.exe') }
-Invoke-Suite 'Memória do app' { python -I (Join-Path $root 'tests\memory_test.py') (Join-Path $bin 'Downloader.exe') }
+Invoke-Suite 'Unit tests' { & (Join-Path $bin 'tests\UnitTests.exe') }
+Invoke-Suite 'Languages' { python -I (Join-Path $root 'tests\lang_tests.py') }
+Invoke-Suite 'Extension' { node --test (Join-Path $root 'tests\extension_tests.mjs') }
+Invoke-Suite 'Browser host' { python -I (Join-Path $root 'tests\host_tests.py') (Join-Path $bin 'DownloaderHost.exe') }
+Invoke-Suite 'Engine' { python -I (Join-Path $root 'tests\engine_tests.py') (Join-Path $bin 'dl.exe') }
+Invoke-Suite 'App opens' { python -I (Join-Path $root 'tests\app_smoke_test.py') (Join-Path $bin 'Downloader.exe') }
+Invoke-Suite 'Update' { python -I (Join-Path $root 'tests\update_window_test.py') (Join-Path $bin 'Downloader.exe') }
+Invoke-Suite 'App memory' { python -I (Join-Path $root 'tests\memory_test.py') (Join-Path $bin 'Downloader.exe') }
 
 if ($failed.Count -gt 0) {
-    Write-Host "`nFalharam: $($failed -join ', ')" -ForegroundColor Red
+    Write-Host "`nFailed: $($failed -join ', ')" -ForegroundColor Red
     exit 1
 }
 
-Write-Host "`nTodos os testes passaram." -ForegroundColor Green
+Write-Host "`nAll tests passed." -ForegroundColor Green

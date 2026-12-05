@@ -17,7 +17,7 @@ async function loadToggle() {
   checkbox.checked = enabled;
 }
 
-// Mostra o erro exato do navegador: "host not found", "host has exited", "access forbidden"...
+// Shows the exact browser error: "host not found", "host has exited", "access forbidden"...
 function hostError(response) {
   if (chrome.runtime.lastError) {
     return chrome.runtime.lastError.message;
@@ -43,7 +43,7 @@ function checkHost() {
   });
 }
 
-// Textos do popup no idioma do navegador (_locales).
+// Popup texts in the browser language (_locales).
 for (const element of document.querySelectorAll("[data-i18n]")) {
   element.textContent = chrome.i18n.getMessage(element.dataset.i18n);
 }

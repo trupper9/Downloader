@@ -4,7 +4,7 @@
 #include "Text.h"
 #include "Zone.h"
 
-// Redirecionamentos: a URL nova é calculada certo, e a origem decide se cookies e senhas seguem.
+// Redirects: the new URL is worked out right, and the origin decides whether cookies and passwords follow.
 
 TEST_CASE(resolveAbsoluteLocation)
 {

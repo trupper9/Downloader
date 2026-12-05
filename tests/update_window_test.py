@@ -38,7 +38,7 @@ def check(name, passed, detail=""):
     label = "    ok"
 
     if not passed:
-        label = "FALHOU"
+        label = "FAILED"
 
     print(f"[{label}] {name} {detail}".rstrip())
 
@@ -108,7 +108,7 @@ def run_in(app, language, data_dir):
 
     try:
         offer = wait_until(lambda: window_titled(process.pid, OFFER_TITLES[language]), OFFER_SECONDS)
-        check(f"{language}: a janela de atualização abre sozinha", offer is not None)
+        check(f"{language}: the update window opens by itself", offer is not None)
 
         if offer is None:
             return
@@ -117,9 +117,9 @@ def run_in(app, language, data_dir):
         time.sleep(0.5)
         press_enter(offer)
         progress = wait_until(lambda: window_titled(process.pid, PROGRESS_TITLES[language]), PROGRESS_SECONDS)
-        check(f"{language}: Enter abre a janela de progresso", progress is not None)
+        check(f"{language}: Enter opens the progress window", progress is not None)
         exited = wait_until(lambda: process.poll() is not None, EXIT_SECONDS)
-        check(f"{language}: o app fecha sozinho para reiniciar", bool(exited), f"código {process.poll()}")
+        check(f"{language}: the app closes by itself to restart", bool(exited), f"code {process.poll()}")
     finally:
         if process.poll() is None:
             process.kill()
@@ -140,7 +140,7 @@ def main():
             run_in(app, language, data_dir)
 
     passed = sum(results)
-    print(f"\n{passed}/{len(results)} verificações ok")
+    print(f"\n{passed}/{len(results)} checks ok")
     sys.exit(passed != len(results))
 
 

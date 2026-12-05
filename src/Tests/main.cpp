@@ -1,5 +1,5 @@
-// UnitTests.exe — testes do Core (texto, URLs, idiomas, segmentos, estado, configurações,
-// segredos, marca da web e o canal local). Sai com 1 se algum falhar.
+// UnitTests.exe - Core tests (text, URLs, languages, segments, state, settings,
+// secrets, mark of the web and the local channel). Exits with 1 if any fails.
 
 #include "Check.h"
 
@@ -47,7 +47,7 @@ void report(bool passed, const char* file, int line, const std::string& expressi
 
     ++g_failures;
     g_currentFailed = true;
-    std::printf("    FALHOU %s:%d  %s  %s\n", file, line, expression.c_str(), detail.c_str());
+    std::printf("    FAILED %s:%d  %s  %s\n", file, line, expression.c_str(), detail.c_str());
 }
 
 std::string describe(const std::wstring& value)
@@ -111,8 +111,8 @@ std::string describe(double value)
 
 namespace {
 
-// Cada teste roda duas vezes: a primeira aquece caches e estáticos, e a segunda tem que devolver tudo
-// o que pegou. Handles são medidos sempre; memória do heap só em Debug (heap de depuração do CRT).
+// Each test runs twice: the first run warms caches and statics, and the second one must give back
+// everything it took. Handles are always measured; heap memory only in Debug (CRT debug heap).
 struct ResourceSnapshot {
 #ifdef _DEBUG
     _CrtMemState heap{};
@@ -131,7 +131,7 @@ ResourceSnapshot snapshot()
     return result;
 }
 
-// Folga para handles que o próprio Windows abre e fecha em segundo plano (pool de threads, WinHTTP).
+// Slack for handles Windows itself opens and closes in the background (thread pool, WinHTTP).
 constexpr long HANDLE_SLACK = 8;
 
 bool leaked(const char* name, const ResourceSnapshot& before, const ResourceSnapshot& after)
@@ -156,8 +156,8 @@ bool leaked(const char* name, const ResourceSnapshot& before, const ResourceSnap
     return found;
 }
 
-// A primeira rodada aquece o que o Windows abre uma vez só (sessão WinHTTP, bibliotecas de
-// criptografia); só a segunda é medida.
+// The first round warms what Windows opens only once (WinHTTP session, crypto
+// libraries); only the second one is measured.
 bool runChecked(const test::Case& testCase)
 {
     testCase.run();
@@ -176,10 +176,10 @@ int main()
 {
     SetConsoleOutputCP(CP_UTF8);
 
-    // Os testes escolhem o idioma que precisam; nada de fora interfere.
+    // Tests pick the language they need; nothing from outside gets in the way.
     SetEnvironmentVariableW(L"DOWNLOADER_LANGUAGE", nullptr);
 
-    // Pasta de dados e canal próprios: os testes nunca falam com um Downloader aberto de verdade.
+    // Own data folder and channel: tests never talk to a real open Downloader.
     wchar_t temp[MAX_PATH] = {};
     GetTempPathW(MAX_PATH, temp);
     const std::wstring dataDirectory = std::format(L"{}downloader-unit-{}", temp, GetCurrentProcessId());
@@ -194,14 +194,14 @@ int main()
 
         if (test::g_currentFailed || !clean) {
             ++failedCases;
-            std::printf("[FALHA] %s\n", testCase.name);
+            std::printf("[FAIL] %s\n", testCase.name);
             continue;
         }
 
         std::printf("[   ok] %s\n", testCase.name);
     }
 
-    std::printf("\n%zu testes, %d verificações, %d falhas\n", test::registry().size(), test::g_checks, test::g_failures);
+    std::printf("\n%zu tests, %d checks, %d failures\n", test::registry().size(), test::g_checks, test::g_failures);
 
     if (failedCases > 0) {
         return 1;

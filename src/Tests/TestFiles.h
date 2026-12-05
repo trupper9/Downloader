@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-// Pasta temporária própria de um teste, apagada no fim.
+// A test's own temporary folder, deleted at the end.
 class TempFolder {
 public:
     TempFolder()

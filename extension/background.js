@@ -1,16 +1,16 @@
-// Captura os downloads do navegador e entrega ao Downloader pelo host de native messaging.
-// O que capturar vem das Opções do app (tipos de arquivo, sites ignorados e teclas).
-// Se o app não puder receber, o download volta para o navegador.
+// Captures browser downloads and hands them to Downloader through the native messaging host.
+// What to capture comes from the app Options (file types, ignored sites and keys).
+// If the app cannot take it, the download goes back to the browser.
 
 const HOST = "com.downloader.host";
 const MENU_ID = "send-to-downloader";
 const CONFIG_MAX_AGE_MS = 60 * 1000;
 const CLICK_MAX_AGE_MS = 4000;
-// Tempo para escolher "Salvar como" no menu depois de abri-lo.
+// Time to pick "Save as" in the menu after opening it.
 const MENU_MAX_AGE_MS = 60 * 1000;
 const BINARY_MIME_TYPES = ["application/octet-stream", "application/x-msdownload", "application/zip", "binary/octet-stream"];
 
-// URLs que nós mesmos devolvemos ao navegador: não podem ser capturadas de novo.
+// URLs we handed back to the browser ourselves: they must not be captured again.
 const returnedToBrowser = new Set();
 let lastClick = { keys: 0, time: 0, menu: false };
 let config = null;
@@ -91,8 +91,8 @@ function recentKeys() {
   return lastClick.keys;
 }
 
-// O último gesto na página foi abrir o menu do botão direito: o download veio do "Salvar como",
-// "Salvar imagem como" ou "Salvar link como". Um clique comum depois disso desfaz a marca.
+// The last gesture on the page opened the right-click menu: the download came from "Save as",
+// "Save image as" or "Save link as". A normal click after that clears the mark.
 function fromContextMenu() {
   return lastClick.menu && Date.now() - lastClick.time <= MENU_MAX_AGE_MS;
 }
@@ -167,7 +167,7 @@ function returnToBrowser(url) {
 
 const ALL_KEYS = 7;
 
-// Só aceita o aviso de clique vindo do nosso próprio content script, com um número de teclas válido.
+// Only accepts the click notice from our own content script, with a valid key number.
 chrome.runtime.onMessage.addListener((message, sender) => {
   if (sender.id !== chrome.runtime.id || !message || message.type !== "click") {
     return;
@@ -195,7 +195,7 @@ chrome.downloads.onCreated.addListener(async (item) => {
     return;
   }
 
-  console.warn("Downloader indisponível, devolvendo ao navegador:", result.error);
+  console.warn("Downloader is not available, handing back to the browser:", result.error);
   returnToBrowser(url);
 });
 

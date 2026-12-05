@@ -1,13 +1,13 @@
-"""Roda o Downloader dos testes numa área de trabalho do Windows própria, que nunca aparece na tela.
+"""Runs the test Downloader on its own Windows desktop, which never shows on screen.
 
-As janelas do app existem e funcionam de verdade (layout, foco, teclas, medidas de memória), mas
-ficam numa área de trabalho separada: não piscam na frente de quem está usando o computador e não
-roubam o foco. Para ver o que o teste faz, rode com DOWNLOADER_TEST_VISIBLE=1.
+The app windows exist and really work (layout, focus, keys, memory measures), but
+they live on a separate desktop: they do not flash in front of whoever is using the computer and do not
+steal focus. To see what the test does, run it with DOWNLOADER_TEST_VISIBLE=1.
 
-Uso:
+Usage:
     import hidden_desktop
-    hidden_desktop.enter()                       # antes de qualquer janela; o teste passa a ver só ela
-    process = hidden_desktop.launch([app], env)  # como subprocess.Popen, na área de trabalho dos testes
+    hidden_desktop.enter()                       # before any window; the test then sees only this desktop
+    process = hidden_desktop.launch([app], env)  # like subprocess.Popen, on the test desktop
 """
 
 import ctypes
@@ -59,8 +59,8 @@ def visible_requested():
 
 
 def enter():
-    """Cria a área de trabalho dos testes e passa esta thread para ela (EnumWindows e PostMessage
-    passam a enxergar as janelas de lá). Precisa vir antes de a thread criar qualquer janela."""
+    """Creates the test desktop and moves this thread to it (EnumWindows and PostMessage
+    then see the windows there). Must come before the thread creates any window."""
     global _desktop
 
     if visible_requested() or _desktop:
@@ -69,10 +69,10 @@ def enter():
     desktop = user32.CreateDesktopW(DESKTOP_NAME, None, None, 0, GENERIC_ALL, None)
 
     if not desktop:
-        raise OSError(ctypes.GetLastError(), "não foi possível criar a área de trabalho dos testes")
+        raise OSError(ctypes.GetLastError(), "could not create the test desktop")
 
     if not user32.SetThreadDesktop(desktop):
-        raise OSError(ctypes.GetLastError(), "não foi possível entrar na área de trabalho dos testes")
+        raise OSError(ctypes.GetLastError(), "could not enter the test desktop")
 
     _desktop = desktop
 
@@ -83,7 +83,7 @@ def environment_block(environment):
 
 
 class Process:
-    """O mínimo de subprocess.Popen que os testes usam: pid, poll, wait e kill."""
+    """The bit of subprocess.Popen the tests use: pid, poll, wait and kill."""
 
     def __init__(self, arguments, environment):
         startup = STARTUPINFOW()
@@ -97,7 +97,7 @@ class Process:
                                           ctypes.byref(startup), ctypes.byref(information))
 
         if not created:
-            raise OSError(ctypes.GetLastError(), f"não foi possível abrir {arguments[0]}")
+            raise OSError(ctypes.GetLastError(), f"could not open {arguments[0]}")
 
         kernel32.CloseHandle(information.hThread)
         self._handle = information.hProcess
@@ -131,7 +131,7 @@ class Process:
 
 
 def launch(arguments, environment):
-    """Abre o processo na área de trabalho dos testes (ou na tela, com DOWNLOADER_TEST_VISIBLE=1)."""
+    """Opens the process on the test desktop (or on screen, with DOWNLOADER_TEST_VISIBLE=1)."""
     if visible_requested():
         return subprocess.Popen(arguments, env=environment)
 

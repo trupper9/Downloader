@@ -1,17 +1,17 @@
-"""Procura vazamentos no Downloader.exe de verdade, medindo o processo enquanto ele trabalha.
+"""Looks for leaks in the real Downloader.exe, measuring the process while it works.
 
-Duas rodadas, depois de um aquecimento (caches, janelas reaproveitadas, primeiro layout):
-  1. abre a janela de captura e cancela, muitas vezes (consulta ao servidor, janela reaproveitada);
-  2. baixa muitos arquivos pequenos até o fim (motor, janela de progresso, linhas da lista).
+Two rounds, after a warm-up (caches, reused windows, first layout):
+  1. opens the capture window and cancels, many times (server query, reused window);
+  2. downloads many small files to the end (engine, progress window, list rows).
 
-Em cada rodada compara memória privada, handles, objetos GDI/USER e threads no início e no fim.
-Nada disso pode crescer sem parar: a rodada 2 só tem folga para as linhas novas da lista.
+Each round compares private memory, handles, GDI/USER objects and threads at the start and the end.
+None of these may keep growing: round 2 only has slack for the new list rows.
 
-O app roda isolado (DOWNLOADER_DATA_DIR): não toca na lista, nas opções nem na pasta Downloads de
-quem roda, e não conversa com um Downloader aberto. As janelas ficam numa área de trabalho própria
-(hidden_desktop): não aparecem na tela nem roubam o foco.
+The app runs isolated (DOWNLOADER_DATA_DIR): it does not touch the list, the options or the Downloads folder of
+whoever runs it, and it does not talk to an open Downloader. The windows live on their own desktop
+(hidden_desktop): they never show on screen or steal focus.
 
-uso: python tests/memory_test.py [caminho do Downloader.exe]
+usage: python tests/memory_test.py [path to Downloader.exe]
 """
 
 import ctypes
@@ -35,11 +35,11 @@ WARMUP = 15
 CAPTURE_ROUNDS = 120
 DOWNLOAD_ROUNDS = 60
 
-# Limites de crescimento entre o início e o fim de cada rodada.
-# GDI oscila uns ±15 só de desenhar (medido em 200 downloads, sem tendência de subir).
-CAPTURE_LIMITS = {"memória (MB)": 12, "handles": 40, "GDI": 20, "USER": 10, "threads": 6}
-# Cada download vira uma linha na lista (XAML + dados); isso é esperado e entra na folga.
-DOWNLOAD_LIMITS = {"memória (MB)": 30, "handles": 40, "GDI": 20, "USER": 10, "threads": 6}
+# Growth limits between the start and the end of each round.
+# GDI moves around ±15 just from drawing (measured over 200 downloads, with no upward trend).
+CAPTURE_LIMITS = {"memory (MB)": 12, "handles": 40, "GDI": 20, "USER": 10, "threads": 6}
+# Each download becomes a list row (XAML + data); that is expected and part of the slack.
+DOWNLOAD_LIMITS = {"memory (MB)": 30, "handles": 40, "GDI": 20, "USER": 10, "threads": 6}
 
 CAPTURE_TITLES = ("New download", "Novo download")
 WM_KEYDOWN = 0x0100
@@ -65,7 +65,7 @@ def check(name, passed, detail=""):
     results.append(passed)
     label = "    ok"
     if not passed:
-        label = "FALHOU"
+        label = "FAILED"
     print(f"[{label}] {name} {detail}".rstrip(), flush=True)
 
 
@@ -105,7 +105,7 @@ def measure(pid):
     handles = wt.DWORD()
     kernel32.GetProcessHandleCount(process, ctypes.byref(handles))
     result = {
-        "memória (MB)": memory.PrivateUsage / (1024 * 1024),
+        "memory (MB)": memory.PrivateUsage / (1024 * 1024),
         "handles": handles.value,
         "GDI": user32.GetGuiResources(process, GR_GDIOBJECTS),
         "USER": user32.GetGuiResources(process, GR_USEROBJECTS),
@@ -173,8 +173,8 @@ def capture_window(pid):
 
 
 def start_server(root):
-    # Qualquer nome de arquivo serve o mesmo arquivo pequeno: cada rodada usa um nome novo e a lista
-    # não pergunta sobre duplicados.
+    # Any file name serves the same small file: each round uses a new name and the list
+    # does not ask about duplicates.
     class Handler(range_server.Handler):
         def route(self):
             self.path = f"/plain/{FILE_NAME}"
@@ -206,13 +206,13 @@ class App:
         hidden_desktop.launch([self.path, f"http://127.0.0.1:{self.port}/files/{name}"], self.environment)
         hwnd = wait_until(lambda: capture_window(self.process.pid), 10)
         if not hwnd:
-            raise RuntimeError("a janela de captura não apareceu")
+            raise RuntimeError("the capture window did not show")
         time.sleep(0.4)
         return hwnd
 
     def cancel_capture(self, name):
         hwnd = self.offer(name)
-        # Foco começa em "Iniciar download": Tab, Tab chega em "Cancelar".
+        # Focus starts on "Download": Tab, Tab reaches "Cancel".
         press(hwnd, VK_TAB)
         press(hwnd, VK_TAB)
         press(hwnd, VK_RETURN)
@@ -260,7 +260,7 @@ def run(path):
             rounds(app)
         finally:
             app.process.kill()
-            # Com centenas de janelas abertas e fechadas, o Windows pode levar alguns segundos para encerrar.
+            # With hundreds of windows opened and closed, Windows may take a few seconds to end the process.
             app.process.wait(timeout=30)
             server.shutdown()
 
@@ -278,15 +278,15 @@ def rounds(app):
         app.cancel_capture(f"captura-{index}.bin")
     settle()
     after = measure(pid)
-    check("app continua aberto depois das capturas", app.alive())
+    check("the app stays open after the captures", app.alive())
     compare(f"{CAPTURE_ROUNDS} capturas canceladas", before, after, CAPTURE_LIMITS)
 
     before = measure(pid)
     for index in range(DOWNLOAD_ROUNDS):
-        app.download(f"arquivo-{index}.bin")
+        app.download(f"file-{index}.bin")
     settle()
     after = measure(pid)
-    check("app continua aberto depois dos downloads", app.alive())
+    check("the app stays open after the downloads", app.alive())
     compare(f"{DOWNLOAD_ROUNDS} downloads", before, after, DOWNLOAD_LIMITS)
 
 
@@ -297,7 +297,7 @@ def main():
     hidden_desktop.enter()
     run(os.path.abspath(path))
     passed = sum(results)
-    print(f"\n{passed}/{len(results)} verificações ok")
+    print(f"\n{passed}/{len(results)} checks ok")
     sys.exit(passed != len(results))
 
 

@@ -1,11 +1,11 @@
-"""Abre o Downloader.exe de verdade e confere que ele fica aberto, com a janela principal.
+"""Opens the real Downloader.exe and checks that it stays open, with the main window.
 
-Ao abrir, o app monta a janela principal e pré-carrega todas as outras telas (captura, opções,
-duplicado, concluído), então um XAML quebrado, um texto que estraga o XAML ou uma DLL que não
-carrega derrubam o processo nos primeiros segundos. Roda em cada idioma, numa área de
-trabalho própria (hidden_desktop): as janelas não aparecem na tela.
+On start, the app builds the main window and preloads every other screen (capture, options,
+duplicate, finished), so a broken XAML, a text that breaks the XAML or a DLL that does not
+load crashes the process in the first seconds. Runs in each language, on its own
+desktop (hidden_desktop): the windows never show on screen.
 
-uso: python tests/app_smoke_test.py [caminho do Downloader.exe]
+usage: python tests/app_smoke_test.py [path to Downloader.exe]
 """
 
 import ctypes
@@ -21,7 +21,7 @@ import hidden_desktop  # noqa: E402
 DEFAULT_APP = os.path.join(HERE, "..", "bin", "x64", "Release", "Downloader.exe")
 LANGUAGES = ["en-US", "pt-BR", "es"]
 ALIVE_SECONDS = 8
-# Logo depois de compilar, o antivírus pode atrasar a primeira abertura do exe novo.
+# Right after a build, the antivirus may delay the first start of the new exe.
 WINDOW_SECONDS = 30
 WINDOW_TITLE = "Downloader"
 
@@ -33,7 +33,7 @@ def check(name, passed, detail=""):
     results.append(passed)
     label = "    ok"
     if not passed:
-        label = "FALHOU"
+        label = "FAILED"
     print(f"[{label}] {name} {detail}".rstrip())
 
 
@@ -74,9 +74,9 @@ def run_in(app, language, data_dir):
         process.wait(timeout=10)
     detail = ""
     if exit_code is not None:
-        detail = f"fechou sozinho com código 0x{exit_code & 0xFFFFFFFF:08X}"
-    check(f"{language}: o app abre e continua aberto", exit_code is None, detail)
-    check(f"{language}: a janela principal aparece", WINDOW_TITLE in titles, str(titles))
+        detail = f"closed by itself with code 0x{exit_code & 0xFFFFFFFF:08X}"
+    check(f"{language}: the app opens and stays open", exit_code is None, detail)
+    check(f"{language}: the main window shows", WINDOW_TITLE in titles, str(titles))
 
 
 def main():
@@ -85,13 +85,13 @@ def main():
         app = sys.argv[1]
     app = os.path.abspath(app)
     hidden_desktop.enter()
-    # Pasta de dados própria: o teste não mexe na lista nem nas opções de quem roda, e o app de
-    # teste usa um canal próprio (não conversa com um Downloader que já esteja aberto).
+    # Own data folder: the test does not touch the list or options of whoever runs it, and the test
+    # app uses its own channel (it does not talk to a Downloader that is already open).
     with tempfile.TemporaryDirectory(prefix="dl-smoke-") as data_dir:
         for language in LANGUAGES:
             run_in(app, language, data_dir)
     passed = sum(results)
-    print(f"\n{passed}/{len(results)} verificações ok")
+    print(f"\n{passed}/{len(results)} checks ok")
     sys.exit(passed != len(results))
 
 

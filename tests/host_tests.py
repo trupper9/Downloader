@@ -1,9 +1,9 @@
-"""Testes do DownloaderHost.exe falando com ele como o Chrome/Edge (4 bytes de tamanho + JSON).
+"""Tests DownloaderHost.exe by talking to it like Chrome/Edge (4 bytes of length + JSON).
 
-Não manda "add": isso abriria o app. Cobre origem, limites de tamanho, mensagens quebradas,
+It does not send "add": that would open the app. Covers origin, size limits, broken messages,
 "ping" e "config".
 
-uso: python tests/host_tests.py [caminho do DownloaderHost.exe]
+usage: python tests/host_tests.py [path to DownloaderHost.exe]
 """
 
 import json
@@ -52,41 +52,41 @@ def main():
         results.append(passed)
         label = "    ok"
         if not passed:
-            label = "FALHOU"
+            label = "FAILED"
         print(f"[{label}] {name} {detail}")
 
     reply = talk(host, [OUR_ORIGIN], message("ping"))
-    check("ping da nossa extensão responde ok", reply == {"ok": True}, str(reply))
+    check("ping from our extension answers ok", reply == {"ok": True}, str(reply))
 
     reply = talk(host, [], message("ping"))
-    check("sem origem é recusado", reply is not None and reply.get("ok") is False, str(reply))
+    check("no origin is refused", reply is not None and reply.get("ok") is False, str(reply))
 
     reply = talk(host, [OTHER_ORIGIN], message("ping"))
-    check("outra extensão é recusada", reply is not None and reply.get("ok") is False, str(reply))
+    check("another extension is refused", reply is not None and reply.get("ok") is False, str(reply))
 
     reply = talk(host, [OUR_ORIGIN, "--parent-window=0"], message("ping"))
-    check("argumentos extras do navegador não atrapalham", reply == {"ok": True}, str(reply))
+    check("extra browser arguments do not get in the way", reply == {"ok": True}, str(reply))
 
     reply = talk(host, [OUR_ORIGIN], message("config"))
     has_lists = reply is not None and isinstance(reply.get("captureTypes"), list) and isinstance(reply.get("ignoredSites"), list)
-    check("config devolve as listas de captura", reply is not None and reply.get("ok") is True and has_lists)
-    check("config devolve as teclas", reply is not None and isinstance(reply.get("preventKeys"), int))
-    check("config devolve o \"Salvar como\" do menu desligado", reply is not None and reply.get("captureMenu") is False)
+    check("config returns the capture lists", reply is not None and reply.get("ok") is True and has_lists)
+    check("config returns the keys", reply is not None and isinstance(reply.get("preventKeys"), int))
+    check("config returns menu \"Save as\" turned off", reply is not None and reply.get("captureMenu") is False)
 
     reply = talk(host, [OUR_ORIGIN], struct.pack("<I", 0))
-    check("mensagem vazia é recusada", reply is not None and reply.get("ok") is False, str(reply))
+    check("an empty message is refused", reply is not None and reply.get("ok") is False, str(reply))
 
     reply = talk(host, [OUR_ORIGIN], struct.pack("<I", TOO_BIG) + b"{}")
-    check("mensagem acima de 1 MB é recusada", reply is not None and reply.get("ok") is False, str(reply))
+    check("a message above 1 MB is refused", reply is not None and reply.get("ok") is False, str(reply))
 
     reply = talk(host, [OUR_ORIGIN], struct.pack("<I", 100) + b'{"action":')
-    check("mensagem cortada é recusada", reply is not None and reply.get("ok") is False, str(reply))
+    check("a cut message is refused", reply is not None and reply.get("ok") is False, str(reply))
 
     reply = talk(host, [OUR_ORIGIN], b"")
-    check("entrada vazia é recusada", reply is not None and reply.get("ok") is False, str(reply))
+    check("empty input is refused", reply is not None and reply.get("ok") is False, str(reply))
 
     passed = sum(results)
-    print(f"\n{passed}/{len(results)} verificações ok")
+    print(f"\n{passed}/{len(results)} checks ok")
     sys.exit(passed != len(results))
 
 

@@ -5,7 +5,7 @@
 #include "Settings.h"
 #include "TestFiles.h"
 
-// Configurações: padrões, gravar/ler, e as regras derivadas (categoria, sites, conexões, logins).
+// Settings: defaults, save/load, and the derived rules (category, sites, connections, logins).
 
 namespace {
 
