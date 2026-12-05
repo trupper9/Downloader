@@ -31,8 +31,8 @@ main.quotaReached = cuota alcanzada, se libera en {}
 main.trayTooltip = {} — {} descargando a {}
 
 filter.all = Todas las descargas
-filter.incomplete = Sin terminar
-filter.completed = Terminadas
+filter.incomplete = En curso
+filter.completed = Completadas
 
 category.general = General
 category.compressed = Comprimidos
@@ -67,36 +67,38 @@ update.currentVersion = Versión actual: {}
 update.checking = Buscando…
 
 # Ventana de captura
-capture.title = Información del archivo a descargar
-capture.url = URL
+capture.title = Nueva descarga
 capture.category = Categoría
-capture.saveAs = Guardar como
+capture.saveAs = Guardar en
 capture.browseTip = Elegir dónde guardar
 capture.querying = Consultando el servidor…
-capture.later = Descargar más tarde
-capture.start = Iniciar descarga
+capture.later = Solo agregar
+capture.start = Descargar
 capture.cancel = Cancelar
 capture.sizeUnknown = Tamaño desconocido
-capture.size = Tamaño: {}
+capture.size = {}
 capture.noRanges = el servidor no permite dividir en conexiones ni reanudar
 capture.probeFailed = No se pudo consultar el servidor ({}). Igual puedes intentar descargar.
-capture.invalid = Elige dónde guardar con el botón "…".
+capture.invalid = Elige dónde guardar con el botón de la carpeta.
 
 # Descarga terminada
 completed.title = Descarga terminada
 completed.dontShow = No volver a mostrar
 completed.open = Abrir
-completed.openFolder = Abrir carpeta
+completed.openFolder = Mostrar en la carpeta
 completed.close = Cerrar
 
 # Enlace duplicado
-duplicate.title = Enlace de descarga duplicado
-duplicate.text = Este archivo ya está en la lista de descargas. Elige qué hacer, o Cancelar para ignorar esta descarga.
-duplicate.rename = Agregar de nuevo y numerar el archivo (p. ej.: archivo (1).zip)
-duplicate.overwrite = Agregar de nuevo y sobrescribir el archivo existente
-duplicate.show = Mostrar la descarga terminada, o bien reanudarla
-duplicate.remember = Recordar la elección y no volver a preguntar (se puede cambiar en Opciones → Descargas)
-duplicate.ok = Aceptar
+duplicate.title = Ya está en tu lista
+duplicate.text = Este enlace ya está en tus descargas. ¿Qué hacemos?
+duplicate.rename = Descargar de nuevo con otro nombre
+duplicate.renameHint = Queda junto al actual, como archivo (1).zip
+duplicate.overwrite = Descargar de nuevo y reemplazar
+duplicate.overwriteHint = El archivo que ya está en la carpeta se reemplaza
+duplicate.show = Ir a la descarga existente
+duplicate.showHint = La muestra en la lista, o la reanuda si no terminó
+duplicate.remember = No volver a preguntar (se cambia en Opciones → Descargas)
+duplicate.ok = Continuar
 duplicate.cancel = Cancelar
 
 # Lista de descargas
@@ -250,33 +252,26 @@ cli.of = de
 # Progress window
 main.details = Detalles de la descarga
 settings.progressWindow = Mostrar la ventana de progreso al iniciar una descarga
-progress.tabProgress = Progreso
-progress.tabSpeed = Limitar velocidad
-progress.tabDone = Al terminar
-progress.status = Estado
 progress.size = Tamaño
 progress.downloaded = Descargado
 progress.speed = Velocidad
-progress.timeLeft = Tiempo restante
-progress.canResume = Se puede reanudar
-progress.yes = Sí
-progress.no = No
+progress.windowTitle = Progreso
+progress.timeLeft = Restante
+progress.canResume = Reanudable
+progress.cannotResume = No reanudable
 progress.unknown = Desconocido
-progress.receivedOf = {} ({}%)
-progress.parts = Dónde está cada conexión en el archivo ({} conexiones)
-progress.partNumber = N.º
-progress.partDownloaded = Descargado
-progress.partInfo = Información
+progress.parts = Conexiones ({})
 progress.partReceiving = Recibiendo…
 progress.partWaiting = Esperando una conexión
-progress.showDetails = Mostrar detalles
-progress.hideDetails = Ocultar detalles
+progress.showDetails = Mostrar conexiones
+progress.hideDetails = Ocultar conexiones
 progress.pause = Pausar
 progress.resumeButton = Reanudar
-progress.cancel = Cancelar
-progress.limitSwitch = Limitar la velocidad de esta descarga
-progress.limitValue = Velocidad máxima (KB/s)
-progress.limitHint = Se aplica al instante y junto con el límite general de Opciones. Cancelar mantiene la descarga en la lista para reanudarla después.
+progress.cancel = Detener
+progress.limitSwitch = Limitar velocidad
+progress.limitValue = KB/s
+progress.limitHint = Se aplica al instante, junto con el límite general de Opciones. Detener mantiene la descarga en la lista para reanudarla después.
+progress.whenDone = Al terminar
 progress.openFile = Abrir el archivo
 progress.openFolder = Abrir la carpeta
 progress.closeWhenDone = Cerrar esta ventana

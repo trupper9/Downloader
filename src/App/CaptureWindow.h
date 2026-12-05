@@ -35,6 +35,7 @@ private:
     void submit(bool startNow);
     void browse();
     void focusStart();
+    void showInfo(const std::wstring& text);
     void close();
 
     WindowShell m_shell;
@@ -48,9 +49,12 @@ private:
     bool m_focusStart = false;  // ao ativar, o foco volta para "Iniciar download"
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
 
-    winrt::Microsoft::UI::Xaml::Controls::TextBox m_url{nullptr};
+    winrt::Microsoft::UI::Xaml::Controls::TextBlock m_url{nullptr};
+    winrt::Microsoft::UI::Xaml::Controls::TextBlock m_name{nullptr};
+    winrt::Microsoft::UI::Xaml::Controls::FontIcon m_icon{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::ComboBox m_category{nullptr};
-    winrt::Microsoft::UI::Xaml::Controls::TextBox m_path{nullptr};
+    winrt::Microsoft::UI::Xaml::Controls::TextBlock m_path{nullptr};
+    std::wstring m_pathValue;  // caminho inteiro (o campo pode mostrar cortado no meio)
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_info{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::ProgressRing m_busy{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::Button m_start{nullptr};

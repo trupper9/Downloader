@@ -83,7 +83,7 @@ Controls::Grid categoryItem(const ListFilter& filter, Controls::TextBlock& count
     icon.FontSize(CATEGORY_ICON_SIZE);
     Controls::TextBlock name;
     name.Text(filterLabel(filter));
-    name.TextTrimming(Xaml::TextTrimming::CharacterEllipsis);
+    name.TextWrapping(Xaml::TextWrapping::Wrap);
     Controls::Grid::SetColumn(name, 1);
     count = Controls::TextBlock();
     count.Opacity(0.6);

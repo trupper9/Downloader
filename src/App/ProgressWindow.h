@@ -37,8 +37,7 @@ private:
     Element element(std::wstring_view name) const;
 
     void bindControls();
-    void showTab(std::wstring_view tag);
-    void selectFirstTab();
+    void focusPauseButton();
     void setDetailsVisible(bool visible);
     void applySpeedLimit();
     void showTitle(const dl::DownloadProgress& progress);
@@ -52,7 +51,7 @@ private:
     uint64_t m_id = 0;
     bool m_detailsVisible = true;
     bool m_loading = false;
-    bool m_firstTabPending = false;  // ao ativar, volta para a aba Progresso
+    bool m_focusPending = false;  // ao ativar, o foco volta para Pausar
     dl::DownloadProgress m_progress;
     std::function<void()> m_onClosed;
 };

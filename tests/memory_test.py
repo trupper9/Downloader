@@ -8,7 +8,8 @@ Em cada rodada compara memória privada, handles, objetos GDI/USER e threads no 
 Nada disso pode crescer sem parar: a rodada 2 só tem folga para as linhas novas da lista.
 
 O app roda isolado (DOWNLOADER_DATA_DIR): não toca na lista, nas opções nem na pasta Downloads de
-quem roda, e não conversa com um Downloader aberto.
+quem roda, e não conversa com um Downloader aberto. As janelas ficam numa área de trabalho própria
+(hidden_desktop): não aparecem na tela nem roubam o foco.
 
 uso: python tests/memory_test.py [caminho do Downloader.exe]
 """
@@ -16,7 +17,6 @@ uso: python tests/memory_test.py [caminho do Downloader.exe]
 import ctypes
 import ctypes.wintypes as wt
 import os
-import subprocess
 import sys
 import tempfile
 import threading
@@ -25,6 +25,7 @@ from http.server import ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import hidden_desktop  # noqa: E402
 import range_server  # noqa: E402
 
 DEFAULT_APP = os.path.join(HERE, "..", "bin", "x64", "Release", "Downloader.exe")
@@ -40,7 +41,7 @@ CAPTURE_LIMITS = {"memória (MB)": 12, "handles": 40, "GDI": 20, "USER": 10, "th
 # Cada download vira uma linha na lista (XAML + dados); isso é esperado e entra na folga.
 DOWNLOAD_LIMITS = {"memória (MB)": 30, "handles": 40, "GDI": 20, "USER": 10, "threads": 6}
 
-CAPTURE_TITLES = ("Download file info", "Informação do arquivo de download")
+CAPTURE_TITLES = ("New download", "Novo download")
 WM_KEYDOWN = 0x0100
 WM_KEYUP = 0x0101
 WM_CLOSE = 0x0010
@@ -197,12 +198,12 @@ class App:
         self.path = path
         self.port = port
         self.environment = dict(os.environ, DOWNLOADER_DATA_DIR=data, DOWNLOADER_LANGUAGE="en-US")
-        self.process = subprocess.Popen([path], env=self.environment)
+        self.process = hidden_desktop.launch([path], self.environment)
         wait_until(lambda: windows_of(self.process.pid), 20)
         time.sleep(3)
 
     def offer(self, name):
-        subprocess.Popen([self.path, f"http://127.0.0.1:{self.port}/files/{name}"], env=self.environment)
+        hidden_desktop.launch([self.path, f"http://127.0.0.1:{self.port}/files/{name}"], self.environment)
         hwnd = wait_until(lambda: capture_window(self.process.pid), 10)
         if not hwnd:
             raise RuntimeError("a janela de captura não apareceu")
@@ -259,7 +260,8 @@ def run(path):
             rounds(app)
         finally:
             app.process.kill()
-            app.process.wait(timeout=10)
+            # Com centenas de janelas abertas e fechadas, o Windows pode levar alguns segundos para encerrar.
+            app.process.wait(timeout=30)
             server.shutdown()
 
 
@@ -292,6 +294,7 @@ def main():
     path = DEFAULT_APP
     if len(sys.argv) > 1:
         path = sys.argv[1]
+    hidden_desktop.enter()
     run(os.path.abspath(path))
     passed = sum(results)
     print(f"\n{passed}/{len(results)} verificações ok")

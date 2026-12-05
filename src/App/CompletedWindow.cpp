@@ -5,6 +5,7 @@
 #include "Localization.h"
 #include "Shell.h"
 #include "Text.h"
+#include "WindowHelpers.h"
 #include "resource.h"
 
 namespace Downloader {
@@ -13,12 +14,12 @@ namespace {
 
 namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
 
-constexpr int WINDOW_WIDTH = 520;
-constexpr int WINDOW_HEIGHT = 220;
+constexpr int WINDOW_WIDTH = 600;
+constexpr int WINDOW_HEIGHT = 190;
 
 WindowShellOptions shellOptions()
 {
-    return {IDR_COMPLETED_WINDOW_XAML, dl::tr("completed.title"), L"CompletedTitleBar", WINDOW_WIDTH, WINDOW_HEIGHT, true};
+    return {IDR_COMPLETED_WINDOW_XAML, dl::tr("completed.title"), L"CompletedTitleBar", WINDOW_WIDTH, WINDOW_HEIGHT, true, true};
 }
 
 }  // namespace
@@ -26,6 +27,8 @@ WindowShellOptions shellOptions()
 CompletedWindow::CompletedWindow(HICON icon, const dl::Settings& settings)
     : m_shell(shellOptions(), icon, settings)
 {
+    enableMiddleTrim(m_shell.element<Controls::TextBlock>(L"CompletedName"));
+    enableMiddleTrim(m_shell.element<Controls::TextBlock>(L"CompletedPath"));
     m_shell.element<Controls::Button>(L"CompletedOpen").Click([this](auto&&, auto&&) {
         openWithShell(m_filePath);
         m_shell.dismiss();
@@ -58,10 +61,11 @@ void CompletedWindow::open(const dl::DownloadProgress& progress, const dl::Setti
     m_filePath = progress.filePath;
     m_closed = std::move(closed);
     m_shell.applyAppearance(settings);
-    m_shell.element<Controls::TextBlock>(L"CompletedName").Text(progress.fileName);
+    setMiddleTrimmed(m_shell.element<Controls::TextBlock>(L"CompletedName"), progress.fileName);
+    m_shell.element<Controls::FontIcon>(L"CompletedIcon").Glyph(fileTypeGlyph(progress.fileName));
     m_shell.element<Controls::TextBlock>(L"CompletedInfo")
         .Text(dl::formatBytes(progress.totalBytes.value_or(progress.receivedBytes)));
-    m_shell.element<Controls::TextBlock>(L"CompletedPath").Text(progress.filePath);
+    setMiddleTrimmed(m_shell.element<Controls::TextBlock>(L"CompletedPath"), progress.filePath);
     m_shell.element<Controls::CheckBox>(L"CompletedDontShow").IsChecked(false);
     perfMark(trace, L"dados preenchidos");
     m_shell.present(trace);

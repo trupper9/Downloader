@@ -26,12 +26,7 @@ constexpr std::wstring_view SEPARATOR = L"  ·  ";
 WindowShellOptions shellOptions()
 {
     return {IDR_CAPTURE_WINDOW_XAML, dl::tr("capture.title"), L"CaptureTitleBar", WINDOW_WIDTH,
-            WINDOW_HEIGHT, true};
-}
-
-std::wstring textOf(const Controls::TextBox& box)
-{
-    return dl::trim(std::wstring(box.Text()));
+            WINDOW_HEIGHT, true, true};
 }
 
 std::wstring initialFileName(const dl::NewDownload& proposal)
@@ -110,7 +105,7 @@ void CaptureWindow::open(const dl::NewDownload& proposal, const dl::Settings& se
         category = categoryFromName(m_settings, fileName);
     }
 
-    m_url.Text(m_proposal.url);
+    setMiddleTrimmed(m_url, m_proposal.url);
     applyCategory(category);
     setPath(dl::joinPath(dl::directoryFor(m_settings, category), fileName));
 
@@ -120,7 +115,7 @@ void CaptureWindow::open(const dl::NewDownload& proposal, const dl::Settings& se
 
     m_busy.IsActive(true);
     m_busy.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-    m_info.Text(dl::tr("capture.querying"));
+    showInfo(dl::tr("capture.querying"));
     perfMark(trace, L"dados preenchidos");
     m_focusStart = true;
     m_shell.present(trace);
@@ -139,12 +134,17 @@ void CaptureWindow::onClosed(std::function<void()> callback)
 
 void CaptureWindow::bindElements()
 {
-    m_url = m_shell.element<Controls::TextBox>(L"CaptureUrl");
+    m_url = m_shell.element<Controls::TextBlock>(L"CaptureUrl");
+    m_name = m_shell.element<Controls::TextBlock>(L"CaptureName");
+    m_icon = m_shell.element<Controls::FontIcon>(L"CaptureIcon");
     m_category = m_shell.element<Controls::ComboBox>(L"CaptureCategory");
-    m_path = m_shell.element<Controls::TextBox>(L"CapturePath");
+    m_path = m_shell.element<Controls::TextBlock>(L"CapturePath");
     m_info = m_shell.element<Controls::TextBlock>(L"CaptureInfo");
     m_busy = m_shell.element<Controls::ProgressRing>(L"CaptureBusy");
     m_start = m_shell.element<Controls::Button>(L"CaptureStart");
+    enableMiddleTrim(m_name);
+    enableMiddleTrim(m_url);
+    enableMiddleTrim(m_path);
 
     m_start.Click([this](auto&&, auto&&) { submit(true); });
     m_shell.element<Controls::Button>(L"CaptureLater").Click([this](auto&&, auto&&) { submit(false); });
@@ -213,11 +213,11 @@ void CaptureWindow::showRemoteInfo(const dl::ProbeResult& result)
     m_busy.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
 
     if (!result.file) {
-        m_info.Text(dl::trf("capture.probeFailed", result.error));
+        showInfo(dl::trf("capture.probeFailed", result.error));
         return;
     }
 
-    m_info.Text(sizeDescription(*result.file));
+    showInfo(sizeDescription(*result.file));
 
     // O nome sugerido pelo servidor vale mais que o tirado da URL, a não ser que você já tenha mexido.
     if (m_pathEdited || !m_proposal.fileName.empty()) {
@@ -266,23 +266,29 @@ std::wstring CaptureWindow::selectedCategory() const
 
 std::wstring CaptureWindow::currentFileName() const
 {
-    return std::filesystem::path(textOf(m_path)).filename().wstring();
+    return std::filesystem::path(m_pathValue).filename().wstring();
 }
 
+// O cabeçalho acompanha o destino: nome do arquivo e ícone do tipo.
 void CaptureWindow::setPath(const std::wstring& path)
 {
     m_updating = true;
-    m_path.Text(path);
+    m_pathValue = path;
+    setMiddleTrimmed(m_path, path);
     m_updating = false;
+
+    const std::wstring fileName = std::filesystem::path(path).filename().wstring();
+    setMiddleTrimmed(m_name, fileName);
+    m_icon.Glyph(fileTypeGlyph(fileName));
 }
 
 void CaptureWindow::submit(bool startNow)
 {
     // O link é só leitura: vale o que chegou do navegador, com os cookies e cabeçalhos dele.
-    const std::filesystem::path path(textOf(m_path));
+    const std::filesystem::path path(dl::trim(m_pathValue));
 
     if (!isWebUrl(m_proposal.url) || path.filename().empty()) {
-        m_info.Text(dl::tr("capture.invalid"));
+        showInfo(dl::tr("capture.invalid"));
         return;
     }
 
@@ -293,6 +299,13 @@ void CaptureWindow::submit(bool startNow)
     download.startNow = startNow;
     m_submit(download);
     close();
+}
+
+// Até duas linhas reservadas; uma mensagem maior que isso aparece inteira na dica.
+void CaptureWindow::showInfo(const std::wstring& text)
+{
+    m_info.Text(text);
+    Controls::ToolTipService::SetToolTip(m_info, winrt::box_value(winrt::hstring(text)));
 }
 
 void CaptureWindow::focusStart()
@@ -309,7 +322,7 @@ void CaptureWindow::close()
 
 void CaptureWindow::browse()
 {
-    const std::optional<std::wstring> chosen = pickSaveFile(windowHandle(m_shell.window()), textOf(m_path));
+    const std::optional<std::wstring> chosen = pickSaveFile(windowHandle(m_shell.window()), m_pathValue);
 
     if (!chosen) {
         return;

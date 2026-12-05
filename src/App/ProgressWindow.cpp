@@ -6,6 +6,7 @@
 #include "ProgressText.h"
 #include "Shell.h"
 #include "Text.h"
+#include "WindowHelpers.h"
 #include "resource.h"
 
 #include <algorithm>
@@ -20,20 +21,20 @@ namespace Xaml = winrt::Microsoft::UI::Xaml;
 namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
 namespace Shapes = winrt::Microsoft::UI::Xaml::Shapes;
 
-constexpr int WINDOW_WIDTH = 620;
-constexpr int WINDOW_HEIGHT = 600;
+constexpr int WINDOW_WIDTH = 660;
+constexpr int WINDOW_HEIGHT = 560;
 constexpr int COMPACT_HEIGHT = 380;
 constexpr uint64_t BYTES_PER_KILOBYTE = 1024;
 constexpr double MIN_SPEED_FOR_ESTIMATE = 1.0;
 constexpr double PERCENT = 100.0;
-constexpr double NUMBER_COLUMN = 40.0;
-constexpr double RECEIVED_COLUMN = 180.0;
+constexpr double NUMBER_COLUMN = 24.0;
+constexpr double RECEIVED_COLUMN = 170.0;
 constexpr double COLUMN_SPACING = 12.0;
-constexpr std::wstring_view TAB_PREFIX = L"Tab";
+constexpr double PART_BAR_HEIGHT = 6.0;
 
 WindowShellOptions shellOptions()
 {
-    return {IDR_PROGRESS_WINDOW_XAML, dl::tr("progress.tabProgress"), L"ProgressTitleBar", WINDOW_WIDTH, WINDOW_HEIGHT, false};
+    return {IDR_PROGRESS_WINDOW_XAML, dl::tr("progress.windowTitle"), L"ProgressTitleBar", WINDOW_WIDTH, WINDOW_HEIGHT, false, true};
 }
 
 Xaml::Visibility visibleWhen(bool visible)
@@ -45,13 +46,22 @@ Xaml::Visibility visibleWhen(bool visible)
     return Xaml::Visibility::Collapsed;
 }
 
-std::wstring yesNo(bool value)
+std::wstring resumableText(bool value)
 {
     if (value) {
-        return dl::tr("progress.yes");
+        return dl::tr("progress.canResume");
     }
 
-    return dl::tr("progress.no");
+    return dl::tr("progress.cannotResume");
+}
+
+std::wstring percentText(const dl::DownloadProgress& progress)
+{
+    if (!progress.totalBytes) {
+        return L"—";
+    }
+
+    return std::format(L"{}%", std::lround(percentDone(progress)));
 }
 
 std::wstring sizeText(const dl::DownloadProgress& progress)
@@ -71,7 +81,7 @@ std::wstring receivedText(const dl::DownloadProgress& progress)
         return received;
     }
 
-    return dl::trf("progress.receivedOf", received, std::lround(percentDone(progress)));
+    return dl::trf("progress.of", received, dl::formatBytes(*progress.totalBytes));
 }
 
 std::wstring timeLeftText(const dl::DownloadProgress& progress)
@@ -101,27 +111,36 @@ Controls::TextBlock cell(const std::wstring& text, int column)
 {
     Controls::TextBlock block;
     block.Text(text);
-    block.TextTrimming(Xaml::TextTrimming::CharacterEllipsis);
+    block.TextWrapping(Xaml::TextWrapping::Wrap);
+    block.VerticalAlignment(Xaml::VerticalAlignment::Center);
     Controls::Grid::SetColumn(block, column);
 
     return block;
 }
 
-// Linha da tabela de partes: número, quanto já veio da parte e o que ela está fazendo.
+double partPercent(const dl::Segment& segment)
+{
+    if (segment.end == dl::UNKNOWN_END || segment.end <= segment.start) {
+        return 0;
+    }
+
+    return PERCENT * static_cast<double>(segment.position - segment.start) / static_cast<double>(segment.end - segment.start);
+}
+
+// Linha de uma conexão: número, uma barrinha da parte dela e quanto já veio. O que a conexão está
+// fazendo (recebendo ou esperando) fica na dica.
 Controls::Grid partRow(size_t number, const dl::Segment& segment)
 {
     Controls::Grid row;
     row.ColumnSpacing(COLUMN_SPACING);
 
-    for (const double width : {NUMBER_COLUMN, RECEIVED_COLUMN}) {
+    for (const Xaml::GridLength width : {Xaml::GridLength{NUMBER_COLUMN, Xaml::GridUnitType::Pixel},
+                                         Xaml::GridLength{1, Xaml::GridUnitType::Star},
+                                         Xaml::GridLength{RECEIVED_COLUMN, Xaml::GridUnitType::Pixel}}) {
         Controls::ColumnDefinition column;
-        column.Width(Xaml::GridLength{width, Xaml::GridUnitType::Pixel});
+        column.Width(width);
         row.ColumnDefinitions().Append(column);
     }
-
-    Controls::ColumnDefinition rest;
-    rest.Width(Xaml::GridLength{1, Xaml::GridUnitType::Star});
-    row.ColumnDefinitions().Append(rest);
 
     std::wstring info = dl::tr("progress.partWaiting");
 
@@ -135,9 +154,21 @@ Controls::Grid partRow(size_t number, const dl::Segment& segment)
         received = dl::trf("progress.of", received, dl::formatBytes(segment.end - segment.start));
     }
 
+    Controls::ProgressBar bar;
+    bar.Maximum(PERCENT);
+    bar.Value(partPercent(segment));
+    bar.MinHeight(PART_BAR_HEIGHT);
+    bar.VerticalAlignment(Xaml::VerticalAlignment::Center);
+    Controls::Grid::SetColumn(bar, 1);
+
+    Controls::TextBlock amount = cell(received, 2);
+    amount.TextAlignment(Xaml::TextAlignment::Right);
+    amount.Opacity(0.8);
+
     row.Children().Append(cell(std::to_wstring(number), 0));
-    row.Children().Append(cell(received, 1));
-    row.Children().Append(cell(info, 2));
+    row.Children().Append(bar);
+    row.Children().Append(amount);
+    Controls::ToolTipService::SetToolTip(row, winrt::box_value(winrt::hstring(info)));
 
     return row;
 }
@@ -185,6 +216,8 @@ ProgressWindow::ProgressWindow(HICON icon, const dl::Settings& settings, Actions
     : m_shell(shellOptions(), icon, settings), m_actions(std::move(actions))
 {
     bindControls();
+    enableMiddleTrim(element<Controls::TextBlock>(L"ProgressName"));
+    enableMiddleTrim(element<Controls::TextBlock>(L"ProgressUrl"));
 
     m_shell.onDismissed([this] {
         if (m_onClosed) {
@@ -201,17 +234,7 @@ Element ProgressWindow::element(std::wstring_view name) const
 
 void ProgressWindow::bindControls()
 {
-    element<Controls::SelectorBar>(L"ProgressTabs").SelectionChanged([this](auto&&, auto&&) {
-        const auto selected = element<Controls::SelectorBar>(L"ProgressTabs").SelectedItem();
-
-        if (!selected) {
-            return;
-        }
-
-        showTab(std::wstring(winrt::unbox_value<winrt::hstring>(selected.Tag())));
-    });
-
-    element<Controls::Button>(L"ProgressDetailsButton").Click([this](auto&&, auto&&) {
+    element<Controls::Primitives::ButtonBase>(L"ProgressDetailsButton").Click([this](auto&&, auto&&) {
         setDetailsVisible(!m_detailsVisible);
     });
 
@@ -231,12 +254,12 @@ void ProgressWindow::bindControls()
     });
 
     m_shell.window().Activated([this](auto&&, const Xaml::WindowActivatedEventArgs& args) {
-        if (!m_firstTabPending || args.WindowActivationState() == Xaml::WindowActivationState::Deactivated) {
+        if (!m_focusPending || args.WindowActivationState() == Xaml::WindowActivationState::Deactivated) {
             return;
         }
 
-        m_firstTabPending = false;
-        selectFirstTab();
+        m_focusPending = false;
+        focusPauseButton();
     });
 
     element<Controls::ToggleSwitch>(L"ProgressLimitSwitch").Toggled([this](auto&&, auto&&) { applySpeedLimit(); });
@@ -249,8 +272,7 @@ void ProgressWindow::open(const dl::DownloadEntry& entry, const dl::Settings& se
     m_progress = {};
     m_loading = true;
     m_shell.applyAppearance(settings);
-    element<Controls::TextBlock>(L"ProgressUrl").Text(entry.request.url);
-    selectFirstTab();
+    setMiddleTrimmed(element<Controls::TextBlock>(L"ProgressUrl"), entry.request.url);
 
     const uint64_t limit = entry.request.speedLimit;
     element<Controls::ToggleSwitch>(L"ProgressLimitSwitch").IsOn(limit > 0);
@@ -266,19 +288,15 @@ void ProgressWindow::open(const dl::DownloadEntry& entry, const dl::Settings& se
 
     setDetailsVisible(true);
     update(entry.progress);
-    m_firstTabPending = true;
+    m_focusPending = true;
     m_shell.present();
 }
 
-// A seleção das abas segue o foco. Ao reaparecer, o WinUI devolve o foco ao último elemento
-// focado, e isso podia abrir a janela na aba de velocidade.
-void ProgressWindow::selectFirstTab()
+// Ao reaparecer, o WinUI devolve o foco ao último elemento focado (o limite de velocidade, por
+// exemplo): a janela reaproveitada sempre volta com o foco em Pausar.
+void ProgressWindow::focusPauseButton()
 {
-    const Controls::SelectorBar tabs = element<Controls::SelectorBar>(L"ProgressTabs");
-    const Controls::SelectorBarItem first = tabs.Items().GetAt(0);
-    tabs.SelectedItem(first);
-    first.Focus(Xaml::FocusState::Programmatic);
-    showTab(L"Progress");
+    element<Controls::Button>(L"ProgressPauseButton").Focus(Xaml::FocusState::Programmatic);
 }
 
 void ProgressWindow::update(const dl::DownloadProgress& progress)
@@ -320,24 +338,17 @@ void ProgressWindow::onClosed(std::function<void()> callback)
     m_onClosed = std::move(callback);
 }
 
-void ProgressWindow::showTab(std::wstring_view tag)
-{
-    for (const std::wstring_view tab : {L"Progress", L"Speed", L"Done"}) {
-        element<Xaml::UIElement>(std::wstring(TAB_PREFIX) + std::wstring(tab)).Visibility(visibleWhen(tab == tag));
-    }
-}
-
-// Sem os detalhes a janela fica só com os números e a barra, mais baixa.
+// Sem as conexões a janela fica só com os números e a barra, mais baixa.
 void ProgressWindow::setDetailsVisible(bool visible)
 {
     m_detailsVisible = visible;
     element<Xaml::UIElement>(L"ProgressDetails").Visibility(visibleWhen(visible));
-    element<Controls::Button>(L"ProgressDetailsButton").Content(winrt::box_value(winrt::hstring(dl::tr("progress.showDetails"))));
-    m_shell.resize(WINDOW_WIDTH, COMPACT_HEIGHT);
+    element<Controls::Primitives::ButtonBase>(L"ProgressDetailsButton").Content(winrt::box_value(winrt::hstring(dl::tr("progress.showDetails"))));
+    m_shell.fitToContent(COMPACT_HEIGHT);
 
     if (visible) {
-        element<Controls::Button>(L"ProgressDetailsButton").Content(winrt::box_value(winrt::hstring(dl::tr("progress.hideDetails"))));
-        m_shell.resize(WINDOW_WIDTH, WINDOW_HEIGHT);
+        element<Controls::Primitives::ButtonBase>(L"ProgressDetailsButton").Content(winrt::box_value(winrt::hstring(dl::tr("progress.hideDetails"))));
+        m_shell.fitToContent(WINDOW_HEIGHT);
     }
 }
 
@@ -367,25 +378,39 @@ void ProgressWindow::showTitle(const dl::DownloadProgress& progress)
         title = std::format(L"{}% {}", std::lround(percentDone(progress)), progress.fileName);
     }
 
-    element<Controls::TextBlock>(L"ProgressTitle").Text(title);
+    setMiddleTrimmed(element<Controls::TextBlock>(L"ProgressName"), progress.fileName);
+    element<Controls::FontIcon>(L"ProgressIcon").Glyph(fileTypeGlyph(progress.fileName));
     m_shell.window().Title(title);
 }
 
 void ProgressWindow::showNumbers(const dl::DownloadProgress& progress)
 {
-    element<Controls::TextBlock>(L"ProgressStatus").Text(statusLine(progress));
+    // Duas linhas reservadas para o estado; uma mensagem de erro maior que isso aparece inteira na dica.
+    const std::wstring status = statusLine(progress);
+    const auto statusBlock = element<Controls::TextBlock>(L"ProgressStatus");
+
+    if (statusBlock.Text() != status) {
+        statusBlock.Text(status);
+        Controls::ToolTipService::SetToolTip(statusBlock, winrt::box_value(winrt::hstring(status)));
+    }
+
     element<Controls::TextBlock>(L"ProgressSize").Text(sizeText(progress));
     element<Controls::TextBlock>(L"ProgressReceived").Text(receivedText(progress));
     element<Controls::TextBlock>(L"ProgressSpeed").Text(dl::formatBytes(static_cast<uint64_t>(progress.bytesPerSecond)) + L"/s");
     element<Controls::TextBlock>(L"ProgressTimeLeft").Text(timeLeftText(progress));
-    element<Controls::TextBlock>(L"ProgressResumable").Text(yesNo(progress.resumable));
+    element<Controls::TextBlock>(L"ProgressResumable").Text(resumableText(progress.resumable));
+    element<Controls::TextBlock>(L"ProgressPercent").Text(percentText(progress));
 
+    // Sem tamanho conhecido não dá para desenhar as partes: fica a barra indeterminada.
+    const bool known = progress.totalBytes.has_value();
     const auto bar = element<Controls::ProgressBar>(L"ProgressBarTotal");
-    bar.IsIndeterminate(!progress.totalBytes && dl::isActive(progress.status));
+    bar.Visibility(visibleWhen(!known));
+    bar.IsIndeterminate(!known && dl::isActive(progress.status));
     bar.Value(percentDone(progress));
+    element<Xaml::UIElement>(L"PartsTrack").Visibility(visibleWhen(known));
 }
 
-// Barra das partes: o fundo é o que já veio; cada parte pendente aparece como o trecho que
+// Barra principal: o que já veio fica em destaque e cada parte pendente aparece como o trecho que
 // ainda falta, então dá para ver as conexões "comendo" o arquivo de vários pontos ao mesmo tempo.
 void ProgressWindow::showParts(const dl::DownloadProgress& progress)
 {

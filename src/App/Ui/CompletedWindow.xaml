@@ -1,10 +1,9 @@
 <Grid
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Padding="20,12,20,20" RowSpacing="10">
+    Padding="20,12,20,20" RowSpacing="14">
     <Grid.RowDefinitions>
         <RowDefinition Height="32" />
-        <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
         <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
@@ -14,30 +13,48 @@
         <TextBlock Text="[[completed.title]]" Style="{StaticResource CaptionTextBlockStyle}" />
     </StackPanel>
 
-    <Grid Grid.Row="1" ColumnSpacing="14">
+    <!-- O arquivo pronto em um cartão: ícone do tipo com o selo de concluído, nome, tamanho e pasta. -->
+    <Border Grid.Row="1" CornerRadius="10" Padding="14" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" VerticalAlignment="Top">
+        <Grid ColumnSpacing="14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid Width="52" Height="52">
+                <Border CornerRadius="14" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                    <FontIcon x:Name="CompletedIcon" Glyph="&#xE8A5;" FontSize="22" />
+                </Border>
+                <Border Width="20" Height="20" CornerRadius="10" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        Margin="0,0,-4,-4" Background="{ThemeResource SystemFillColorSuccessBrush}">
+                    <FontIcon Glyph="&#xE73E;" FontSize="11" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                </Border>
+            </Grid>
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <!-- Nome e caminho numa linha só: cortam no meio e o texto inteiro fica na dica. -->
+                <TextBlock x:Name="CompletedName" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock x:Name="CompletedInfo" Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                <TextBlock x:Name="CompletedPath" Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+
+    <Grid Grid.Row="2" ColumnSpacing="8">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <Border Width="44" Height="44" CornerRadius="10" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-            <FontIcon Glyph="&#xE8A5;" FontSize="20" />
-        </Border>
-        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-            <TextBlock x:Name="CompletedName" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
-            <TextBlock x:Name="CompletedInfo" Style="{StaticResource CaptionTextBlockStyle}"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-        </StackPanel>
-    </Grid>
-
-    <TextBlock x:Name="CompletedPath" Grid.Row="2" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
-               Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextSelectionEnabled="True" />
-
-    <Grid Grid.Row="3">
-        <CheckBox x:Name="CompletedDontShow" Content="[[completed.dontShow]]" VerticalAlignment="Center" />
-        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-            <Button x:Name="CompletedOpen" Content="[[completed.open]]" Style="{StaticResource AccentButtonStyle}" MinWidth="88" />
-            <Button x:Name="CompletedFolder" Content="[[completed.openFolder]]" />
-            <Button x:Name="CompletedClose" Content="[[completed.close]]" MinWidth="88" />
-        </StackPanel>
+        <!-- "Abrir" vem primeiro na tabulação: a janela abre com o foco nele e Enter já abre o arquivo. -->
+        <CheckBox x:Name="CompletedDontShow" VerticalAlignment="Center" TabIndex="4">
+            <TextBlock Text="[[completed.dontShow]]" TextWrapping="Wrap" />
+        </CheckBox>
+        <Button x:Name="CompletedClose" Grid.Column="1" Content="[[completed.close]]" MinWidth="88" TabIndex="3" />
+        <Button x:Name="CompletedFolder" Grid.Column="2" Content="[[completed.openFolder]]" TabIndex="2" />
+        <Button x:Name="CompletedOpen" Grid.Column="3" Content="[[completed.open]]" Style="{StaticResource AccentButtonStyle}" MinWidth="96"
+                TabIndex="1" />
     </Grid>
 </Grid>

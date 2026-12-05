@@ -7,6 +7,9 @@
 
 #include <dwmapi.h>
 
+#include <cmath>
+#include <limits>
+
 #pragma comment(lib, "dwmapi.lib")
 
 namespace Downloader {
@@ -19,6 +22,9 @@ namespace {
 // mais um quadro para entrar.
 constexpr int FIRST_SHOW_FRAMES = 3;
 constexpr int NEXT_SHOW_FRAMES = 2;
+constexpr double MAX_SCREEN_SHARE = 0.85;
+// Folga para arredondamento da medida.
+constexpr int FRAME_ALLOWANCE = 2;
 
 void setCloaked(HWND window, bool cloaked)
 {
@@ -105,6 +111,8 @@ void WindowShell::configure(const WindowShellOptions& options, HICON icon)
     }
 
     setWindowIcon(m_window, icon);
+    m_fitHeight = options.fitHeight;
+    m_minimumHeight = options.height;
     resize(options.width, options.height);
 }
 
@@ -135,6 +143,11 @@ void WindowShell::present(const std::shared_ptr<PerfTrace>& trace)
 
     if (!m_visible) {
         setCloaked(handle, true);
+
+        if (m_fitHeight) {
+            fitToContent(m_minimumHeight);
+        }
+
         centerOnScreen(m_window);
     }
 
@@ -168,8 +181,39 @@ void WindowShell::dismiss()
 
 void WindowShell::resize(int width, int height)
 {
+    m_width = width;
+    m_height = height;
     const double factor = captureScale();
     resizeForDpi(m_window, static_cast<int>(width * factor), static_cast<int>(height * factor));
+}
+
+void WindowShell::fitToContent(int minimumHeight)
+{
+    m_minimumHeight = minimumHeight;
+
+    // Nas imagens ampliadas a altura do conteúdo é fixada pela janela; mede sem ela e devolve depois.
+    const double fixedHeight = m_root.Height();
+    m_root.Height(std::numeric_limits<double>::quiet_NaN());
+    m_root.Measure({static_cast<float>(m_width), std::numeric_limits<float>::infinity()});
+    m_root.Height(fixedHeight);
+    int height = static_cast<int>(std::ceil(m_root.DesiredSize().Height)) + FRAME_ALLOWANCE;
+
+    if (height < minimumHeight) {
+        height = minimumHeight;
+    }
+
+    const int limit = static_cast<int>(workAreaHeight(m_window) * MAX_SCREEN_SHARE);
+
+    // Nas imagens ampliadas do README a janela pode passar da tela (ela é capturada inteira).
+    if (height > limit && captureScale() <= 1.0) {
+        height = limit;
+    }
+
+    if (height == m_height) {
+        return;
+    }
+
+    resize(m_width, height);
 }
 
 void WindowShell::applyAppearance(const dl::Settings& settings)

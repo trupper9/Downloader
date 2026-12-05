@@ -18,6 +18,7 @@ struct WindowShellOptions {
     int width = 0;                 // em pixels lógicos (96 DPI)
     int height = 0;
     bool dialog = false;           // tamanho fixo, sem maximizar/minimizar, sempre por cima
+    bool fitHeight = false;        // altura pelos rótulos do idioma (dados longos não mudam o tamanho)
 };
 
 // Casca reaproveitável de janela: cria a janela uma vez (barra de título própria, presenter,
@@ -44,6 +45,9 @@ public:
     // Esconde (não destrói). Fechar pelo X também chega aqui.
     void dismiss();
     void resize(int width, int height);
+    // Ajusta a altura ao que o conteúdo pede na largura atual: nunca menos que `minimumHeight` nem
+    // mais que 85% da área de trabalho (passando disso, quem rola são os campos de dados).
+    void fitToContent(int minimumHeight);
     void applyAppearance(const dl::Settings& settings);
     void onDismissed(std::function<void()> callback);
     bool isVisible() const;
@@ -65,6 +69,10 @@ private:
     bool m_loaded = false;
     bool m_visible = false;
     bool m_destroying = false;
+    bool m_fitHeight = false;
+    int m_width = 0;
+    int m_height = 0;
+    int m_minimumHeight = 0;
 };
 
 template <typename Element>

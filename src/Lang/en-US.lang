@@ -34,8 +34,8 @@ main.quotaReached = quota reached, resumes in {}
 main.trayTooltip = {} — {} downloading at {}
 
 filter.all = All downloads
-filter.incomplete = Unfinished
-filter.completed = Finished
+filter.incomplete = In progress
+filter.completed = Completed
 
 category.general = General
 category.compressed = Compressed
@@ -70,36 +70,38 @@ update.currentVersion = Current version: {}
 update.checking = Checking…
 
 # Capture window
-capture.title = Download file info
-capture.url = URL
+capture.title = New download
 capture.category = Category
-capture.saveAs = Save as
+capture.saveAs = Save to
 capture.browseTip = Choose where to save
 capture.querying = Contacting the server…
-capture.later = Download later
-capture.start = Start download
+capture.later = Just add
+capture.start = Download
 capture.cancel = Cancel
 capture.sizeUnknown = Unknown size
-capture.size = Size: {}
+capture.size = {}
 capture.noRanges = the server doesn't allow splitting into connections or resuming
 capture.probeFailed = Couldn't reach the server ({}). You can still try to download.
-capture.invalid = Choose where to save with the "…" button.
+capture.invalid = Choose where to save with the folder button.
 
 # Download complete window
 completed.title = Download complete
 completed.dontShow = Don't show again
 completed.open = Open
-completed.openFolder = Open folder
+completed.openFolder = Show in folder
 completed.close = Close
 
 # Duplicate link window
-duplicate.title = Duplicate download link
-duplicate.text = This file is already in the download list. Choose what to do, or Cancel to skip this download.
-duplicate.rename = Add it again and number the file (e.g. file (1).zip)
-duplicate.overwrite = Add it again and overwrite the existing file
-duplicate.show = Show the finished download, or resume it
-duplicate.remember = Remember my choice and don't ask again (you can change it in Options → Downloads)
-duplicate.ok = OK
+duplicate.title = Already in your list
+duplicate.text = This link is already in your downloads. What should happen?
+duplicate.rename = Download again with a new name
+duplicate.renameHint = Saved next to the current one, like file (1).zip
+duplicate.overwrite = Download again and replace
+duplicate.overwriteHint = The file already in the folder is replaced
+duplicate.show = Go to the existing download
+duplicate.showHint = Shows it in the list, or resumes it if it didn't finish
+duplicate.remember = Don't ask again (change it in Options → Downloads)
+duplicate.ok = Continue
 duplicate.cancel = Cancel
 
 # Download list
@@ -253,33 +255,26 @@ cli.of = of
 # Progress window
 main.details = Download details
 settings.progressWindow = Show the progress window when a download starts
-progress.tabProgress = Progress
-progress.tabSpeed = Speed limit
-progress.tabDone = When finished
-progress.status = Status
 progress.size = Size
 progress.downloaded = Downloaded
 progress.speed = Speed
+progress.windowTitle = Progress
 progress.timeLeft = Time left
-progress.canResume = Can resume
-progress.yes = Yes
-progress.no = No
+progress.canResume = Resumable
+progress.cannotResume = Not resumable
 progress.unknown = Unknown
-progress.receivedOf = {} ({}%)
-progress.parts = Where each connection is in the file ({} connections)
-progress.partNumber = No.
-progress.partDownloaded = Downloaded
-progress.partInfo = Info
+progress.parts = Connections ({})
 progress.partReceiving = Receiving…
 progress.partWaiting = Waiting for a connection
-progress.showDetails = Show details
-progress.hideDetails = Hide details
+progress.showDetails = Show connections
+progress.hideDetails = Hide connections
 progress.pause = Pause
 progress.resumeButton = Resume
-progress.cancel = Cancel
-progress.limitSwitch = Limit the speed of this download
-progress.limitValue = Maximum speed (KB/s)
-progress.limitHint = Applies right away and works together with the general limit in Options. Cancel keeps the download in the list to resume later.
+progress.cancel = Stop
+progress.limitSwitch = Limit speed
+progress.limitValue = KB/s
+progress.limitHint = Applies right away, together with the general limit in Options. Stop keeps the download in the list to resume later.
+progress.whenDone = When finished
 progress.openFile = Open the file
 progress.openFolder = Open the folder
 progress.closeWhenDone = Close this window

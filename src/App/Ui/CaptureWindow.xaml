@@ -1,52 +1,97 @@
 <Grid
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Padding="20,12,20,20" RowSpacing="12" ColumnSpacing="12">
+    Padding="20,12,20,20" RowSpacing="16">
     <Grid.RowDefinitions>
         <RowDefinition Height="32" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
         <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
-    <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-    </Grid.ColumnDefinitions>
 
     <!-- Barra de título própria. -->
-    <StackPanel x:Name="CaptureTitleBar" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+    <StackPanel x:Name="CaptureTitleBar" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <FontIcon Glyph="&#xE896;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
         <TextBlock Text="[[capture.title]]" Style="{StaticResource CaptionTextBlockStyle}" />
     </StackPanel>
 
-    <TextBlock Grid.Row="1" Text="[[capture.url]]" VerticalAlignment="Center" />
-    <!-- Só leitura: o link vem do navegador ou da área de transferência e não é editado aqui. -->
-    <TextBox x:Name="CaptureUrl" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" IsReadOnly="True" TabIndex="6" />
+    <!-- Cabeçalho: o arquivo em destaque, com o tipo, o tamanho e de onde vem. -->
+    <Grid Grid.Row="1" ColumnSpacing="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border Width="56" Height="56" CornerRadius="14" Background="{ThemeResource AccentFillColorDefaultBrush}">
+            <FontIcon x:Name="CaptureIcon" Glyph="&#xE8A5;" FontSize="24"
+                      Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+        </Border>
+        <!-- Nome e link numa linha só: comprido demais, corta no meio (a extensão continua visível) e o
+             texto inteiro fica na dica. A janela nunca muda de tamanho. -->
+        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+            <TextBlock x:Name="CaptureName" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <!-- Duas linhas reservadas para o tamanho ou o aviso do servidor. -->
+            <Grid Height="32">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <!-- Sem espaçamento na grade: o círculo some ao terminar e o texto volta para a margem. -->
+                <ProgressRing x:Name="CaptureBusy" Width="14" Height="14" IsActive="True" VerticalAlignment="Top" Margin="0,1,8,0" />
+                <TextBlock x:Name="CaptureInfo" Grid.Column="1" Text="[[capture.querying]]" Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+            </Grid>
+            <!-- Só leitura: o link vem do navegador ou da área de transferência e não é editado aqui. -->
+            <TextBlock x:Name="CaptureUrl" Style="{StaticResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+        </StackPanel>
+    </Grid>
 
-    <TextBlock Grid.Row="2" Text="[[capture.category]]" VerticalAlignment="Center" />
-    <ComboBox x:Name="CaptureCategory" Grid.Row="2" Grid.Column="1" MinWidth="220" TabIndex="4" />
+    <!-- Destino: pasta e categoria, cada uma na largura toda, com o rótulo em cima. -->
+    <Border Grid.Row="2" CornerRadius="10" Padding="14" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+        <Grid ColumnSpacing="10" RowSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.ColumnSpan="2" Text="[[capture.saveAs]]" TextWrapping="Wrap" />
+            <!-- Só leitura: o destino muda pela categoria ou pelo botão da pasta (Salvar como do Windows).
+                 Caminho comprido corta no meio, com o nome do arquivo sempre visível. -->
+            <Border Grid.Row="1" MinHeight="32" Padding="11,0" CornerRadius="4" BorderThickness="1"
+                    Background="{ThemeResource ControlFillColorDefaultBrush}" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}">
+                <TextBlock x:Name="CapturePath" VerticalAlignment="Center" />
+            </Border>
+            <Button x:Name="CaptureBrowse" Grid.Row="1" Grid.Column="1" MinHeight="32" MinWidth="40"
+                    TabIndex="5" ToolTipService.ToolTip="[[capture.browseTip]]">
+                <FontIcon Glyph="&#xE838;" FontSize="16" />
+            </Button>
+            <ComboBox x:Name="CaptureCategory" Grid.Row="2" Grid.ColumnSpan="2" Header="[[capture.category]]"
+                      HorizontalAlignment="Stretch" TabIndex="4" />
+        </Grid>
+    </Border>
 
-    <TextBlock Grid.Row="3" Text="[[capture.saveAs]]" VerticalAlignment="Center" />
-    <!-- Só leitura: o destino muda pela categoria ou pelo botão "…" (janela Salvar como do Windows). -->
-    <TextBox x:Name="CapturePath" Grid.Row="3" Grid.Column="1" IsReadOnly="True" TabIndex="7" />
-    <Button x:Name="CaptureBrowse" Grid.Row="3" Grid.Column="2" Content="…" MinWidth="44" TabIndex="5"
-            ToolTipService.ToolTip="[[capture.browseTip]]" />
-
-    <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="10">
-        <ProgressRing x:Name="CaptureBusy" Width="16" Height="16" IsActive="True" />
-        <TextBlock x:Name="CaptureInfo" Text="[[capture.querying]]" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-    </StackPanel>
-
-    <!-- "Iniciar download" vem primeiro na ordem de tabulação: a janela abre com o foco nele
-         e Enter já confirma. -->
-    <StackPanel Grid.Row="6" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-        <Button x:Name="CaptureStart" Content="[[capture.start]]" Style="{StaticResource AccentButtonStyle}" TabIndex="1" />
+    <!-- "Baixar" vem primeiro na ordem de tabulação: a janela abre com o foco nele e Enter já confirma. -->
+    <Grid Grid.Row="4" ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
         <Button x:Name="CaptureLater" Content="[[capture.later]]" TabIndex="2" />
-        <Button x:Name="CaptureCancel" Content="[[capture.cancel]]" TabIndex="3" />
-    </StackPanel>
+        <Button x:Name="CaptureCancel" Grid.Column="2" Content="[[capture.cancel]]" MinWidth="96" TabIndex="3" />
+        <Button x:Name="CaptureStart" Grid.Column="3" Style="{StaticResource AccentButtonStyle}" MinWidth="130" TabIndex="1">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE896;" FontSize="14" />
+                <TextBlock Text="[[capture.start]]" />
+            </StackPanel>
+        </Button>
+    </Grid>
 
 </Grid>

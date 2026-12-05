@@ -3,6 +3,7 @@
 #include "DuplicateWindow.h"
 
 #include "Localization.h"
+#include "WindowHelpers.h"
 #include "resource.h"
 
 namespace Downloader {
@@ -11,13 +12,13 @@ namespace {
 
 namespace Controls = winrt::Microsoft::UI::Xaml::Controls;
 
-constexpr int WINDOW_WIDTH = 560;
-constexpr int WINDOW_HEIGHT = 330;
+constexpr int WINDOW_WIDTH = 600;
+constexpr int WINDOW_HEIGHT = 300;
 
 WindowShellOptions shellOptions()
 {
     return {IDR_DUPLICATE_WINDOW_XAML, dl::tr("duplicate.title"), L"DuplicateTitleBar", WINDOW_WIDTH, WINDOW_HEIGHT,
-            true};
+            true, true};
 }
 
 bool isChecked(const Controls::RadioButton& button)
@@ -32,6 +33,7 @@ bool isChecked(const Controls::RadioButton& button)
 DuplicateWindow::DuplicateWindow(HICON icon, const dl::Settings& settings)
     : m_shell(shellOptions(), icon, settings)
 {
+    enableMiddleTrim(m_shell.element<Controls::TextBlock>(L"DuplicateUrl"));
     m_shell.element<Controls::Button>(L"DuplicateOk").Click([this](auto&&, auto&&) { decide(selected()); });
     m_shell.element<Controls::Button>(L"DuplicateCancel").Click([this](auto&&, auto&&) { decide(std::nullopt); });
     // Fechar pelo X (ou Esc) conta como Cancelar.
@@ -49,7 +51,7 @@ void DuplicateWindow::open(const std::wstring& url, const dl::Settings& settings
 {
     m_decided = std::move(decided);
     m_shell.applyAppearance(settings);
-    m_shell.element<Controls::TextBox>(L"DuplicateUrl").Text(url);
+    setMiddleTrimmed(m_shell.element<Controls::TextBlock>(L"DuplicateUrl"), url);
     // A opção sugerida é sobrepor o arquivo existente.
     m_shell.element<Controls::RadioButton>(L"DuplicateOverwrite").IsChecked(true);
     m_shell.element<Controls::CheckBox>(L"DuplicateRemember").IsChecked(false);

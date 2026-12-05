@@ -5,6 +5,7 @@
 #include "DownloadManager.h"
 #include "Localization.h"
 #include "ProgressText.h"
+#include "WindowHelpers.h"
 #include "XamlLoader.h"
 #include "resource.h"
 
@@ -57,13 +58,13 @@ DownloadRow::DownloadRow(uint64_t id, const dl::DownloadRequest& request)
     m_status = findElement<Controls::TextBlock>(m_root, L"RowStatus");
     m_bar = findElement<Controls::ProgressBar>(m_root, L"RowProgress");
     m_detail = findElement<Controls::TextBlock>(m_root, L"RowDetail");
-    m_name.Text(dl::tr("row.unknownName"));
+    enableMiddleTrim(m_name);
+    enableMiddleTrim(m_detail);
+    setMiddleTrimmed(m_name, dl::tr("row.unknownName"));
 
     if (!request.fileName.empty()) {
-        m_name.Text(request.fileName);
+        setMiddleTrimmed(m_name, request.fileName);
     }
-
-    winrt::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(m_name, winrt::box_value(m_url));
 }
 
 uint64_t DownloadRow::id() const
@@ -82,12 +83,12 @@ void DownloadRow::update(const dl::DownloadProgress& progress)
     const dl::DownloadStatus status = progress.status;
 
     if (!progress.fileName.empty()) {
-        m_name.Text(progress.fileName);
+        setMiddleTrimmed(m_name, progress.fileName);
     }
 
     m_icon.Glyph(glyphFor(status));
     m_status.Text(statusText(progress));
-    m_detail.Text(detailText(progress));
+    setMiddleTrimmed(m_detail, detailText(progress));
     m_bar.Value(percentDone(progress));
     const bool unknownSize = status == dl::DownloadStatus::Downloading && !progress.totalBytes;
     m_bar.IsIndeterminate(status == dl::DownloadStatus::Connecting || unknownSize);

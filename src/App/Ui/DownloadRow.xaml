@@ -16,11 +16,11 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock x:Name="RowName" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="RowName" Style="{StaticResource BodyStrongTextBlockStyle}" />
             <TextBlock x:Name="RowStatus" Grid.Column="1" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         </Grid>
         <ProgressBar x:Name="RowProgress" Maximum="100" />
         <TextBlock x:Name="RowDetail" Style="{StaticResource CaptionTextBlockStyle}"
-                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
     </StackPanel>
 </Grid>
