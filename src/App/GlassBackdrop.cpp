@@ -42,7 +42,6 @@ ElementTheme elementThemeOf(dl::AppTheme theme)
 Color withAlpha(Color color, int percent)
 {
     color.A = static_cast<uint8_t>(std::clamp(percent, 0, OPAQUE_PERCENT) * MAX_ALPHA / OPAQUE_PERCENT);
-
     return color;
 }
 

@@ -736,7 +736,6 @@ ProgressWindow* MainWindow::progressWindowFor(uint64_t id)
 
     if (!found->second->isOpen() || found->second->downloadId() != id) {
         m_progressWindows.erase(found);
-
         return nullptr;
     }
 

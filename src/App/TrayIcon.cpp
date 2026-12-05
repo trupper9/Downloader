@@ -142,19 +142,16 @@ LRESULT TrayIcon::handle(UINT message, WPARAM wParam, LPARAM lParam)
     // O Explorer reiniciou: o ícone sumiu e precisa ser recolocado.
     if (message == m_taskbarCreated) {
         addIcon();
-
         return 0;
     }
 
     if ((message == WM_SETTINGCHANGE || message == WM_DPICHANGED || message == WM_DISPLAYCHANGE) && m_onThemeChanged) {
         m_onThemeChanged();
-
         return DefWindowProcW(m_window, message, wParam, lParam);
     }
 
     if (message == WM_CLIPBOARDUPDATE && m_onClipboard) {
         m_onClipboard();
-
         return 0;
     }
 
@@ -166,7 +163,6 @@ LRESULT TrayIcon::handle(UINT message, WPARAM wParam, LPARAM lParam)
 
     if (mouse == WM_LBUTTONDBLCLK || mouse == NIN_BALLOONUSERCLICK) {
         m_onOpen();
-
         return 0;
     }
 

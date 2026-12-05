@@ -24,7 +24,6 @@ WindowShellOptions shellOptions()
 bool isChecked(const Controls::RadioButton& button)
 {
     const auto checked = button.IsChecked();
-
     return checked && checked.Value();
 }
 

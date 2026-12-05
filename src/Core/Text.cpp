@@ -116,7 +116,6 @@ bool isInvalidFileChar(wchar_t c)
 bool isReservedName(std::wstring_view name)
 {
     const std::wstring stem = toLower(name.substr(0, name.find(L'.')));
-
     return std::find(RESERVED_NAMES.begin(), RESERVED_NAMES.end(), stem) != RESERVED_NAMES.end();
 }
 

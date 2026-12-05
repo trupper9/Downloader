@@ -54,7 +54,6 @@ const std::map<std::wstring, OptionHandler>& optionHandlers()
         // Cabeçalho extra ("Cookie: a=1"), como o navegador manda pelo app.
         {L"-H", [](CliOptions& options, const std::wstring& value) {
              options.request.headers.push_back(value);
-
              return value.find(L':') != std::wstring::npos;
          }},
         {L"-l", [](CliOptions& options, const std::wstring& value) {
@@ -170,7 +169,6 @@ int wmain(int argc, wchar_t** argv)
 
     if (!options) {
         printUsage();
-
         return EXIT_USAGE;
     }
 

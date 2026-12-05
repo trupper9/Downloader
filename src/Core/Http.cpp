@@ -261,13 +261,11 @@ bool HttpRequest::followRedirect(const std::wstring& next)
 
     if (!to) {
         m_lastError = tr("error.badRedirect");
-
         return false;
     }
 
     if (from && from->secure && !to->secure) {
         m_lastError = tr("error.insecureRedirect");
-
         return false;
     }
 
@@ -292,7 +290,6 @@ bool HttpRequest::sendCurrent()
 
     if (!parts) {
         m_lastError = tr("error.invalidUrl");
-
         return false;
     }
 
@@ -301,7 +298,6 @@ bool HttpRequest::sendCurrent()
 
         if (m_cancelled) {
             m_lastError = tr("error.cancelled");
-
             return false;
         }
 
@@ -460,7 +456,6 @@ std::optional<uint32_t> HttpRequest::read(uint8_t* buffer, uint32_t capacity)
 
     if (request == nullptr) {
         m_lastError = tr("error.cancelled");
-
         return std::nullopt;
     }
 
@@ -468,7 +463,6 @@ std::optional<uint32_t> HttpRequest::read(uint8_t* buffer, uint32_t capacity)
 
     if (!WinHttpReadData(request, buffer, capacity, &received)) {
         fail("step.read");
-
         return std::nullopt;
     }
 
@@ -490,14 +484,12 @@ const std::wstring& HttpRequest::lastError() const
 HINTERNET HttpRequest::currentRequest() const
 {
     const std::lock_guard lock(m_mutex);
-
     return m_request;
 }
 
 bool HttpRequest::fail(std::string_view stepKey)
 {
     m_lastError = tr(stepKey) + L": " + describeSystemError(GetLastError());
-
     return false;
 }
 

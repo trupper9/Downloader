@@ -104,7 +104,6 @@ bool PartFile::isOpen() const
 std::wstring PartFile::lastError() const
 {
     const std::lock_guard lock(m_errorMutex);
-
     return m_lastError;
 }
 

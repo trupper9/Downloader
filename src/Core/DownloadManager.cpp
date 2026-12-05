@@ -428,7 +428,6 @@ std::optional<uint64_t> DownloadManager::findByUrl(const std::wstring& url) cons
 Settings DownloadManager::settings() const
 {
     const std::lock_guard lock(m_mutex);
-
     return m_settings;
 }
 

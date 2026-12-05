@@ -22,7 +22,6 @@ bool tracingEnabled()
 {
     static const bool enabled = [] {
         wchar_t value[2] = {};
-
         return GetEnvironmentVariableW(ENABLE_VARIABLE, value, 2) > 0 && value[0] == L'1';
     }();
 

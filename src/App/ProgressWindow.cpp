@@ -457,7 +457,6 @@ void ProgressWindow::finishIfCompleted(const dl::DownloadProgress& progress)
 
     const auto checked = [this](std::wstring_view name) {
         const auto value = element<Controls::CheckBox>(name).IsChecked();
-
         return value && value.Value();
     };
 

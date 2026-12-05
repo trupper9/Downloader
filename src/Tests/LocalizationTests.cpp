@@ -11,7 +11,6 @@ namespace {
 bool hasLanguage(const std::wstring& tag)
 {
     const std::vector<dl::LanguageInfo> languages = dl::availableLanguages();
-
     return std::any_of(languages.begin(), languages.end(), [&tag](const dl::LanguageInfo& info) { return info.tag == tag; });
 }
 

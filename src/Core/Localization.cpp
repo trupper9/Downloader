@@ -39,7 +39,6 @@ struct State {
 State& state()
 {
     static State instance;
-
     return instance;
 }
 

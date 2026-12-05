@@ -29,7 +29,6 @@ bool g_currentFailed = false;
 std::vector<Case>& registry()
 {
     static std::vector<Case> cases;
-
     return cases;
 }
 

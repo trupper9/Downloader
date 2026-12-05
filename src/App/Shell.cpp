@@ -28,7 +28,6 @@ std::wstring executablePath()
 std::wstring executableDirectory()
 {
     const std::wstring path = executablePath();
-
     return path.substr(0, path.find_last_of(L"\\/"));
 }
 
