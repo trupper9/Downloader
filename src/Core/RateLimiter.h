@@ -9,27 +9,27 @@
 
 namespace dl {
 
-// Controle global de banda, compartilhado por todas as conexões de todos os downloads.
-// Dois "baldes" independentes:
-//  - velocidade: no máximo N bytes por segundo (com folga curta para rajadas);
-//  - cota: no máximo X bytes a cada H horas (libera tudo de uma vez e reabastece aos poucos).
+// Global bandwidth control, shared by every connection of every download.
+// Two independent "buckets":
+//  - speed: at most N bytes per second (with a short slack for bursts);
+//  - quota: at most X bytes every H hours (all at once, then it refills bit by bit).
 class RateLimiter {
 public:
     using Clock = std::chrono::steady_clock;
 
-    void setLimit(uint64_t bytesPerSecond);  // 0 = sem limite
-    void setQuota(uint64_t bytes, std::chrono::hours window);  // bytes 0 = sem cota
+    void setLimit(uint64_t bytesPerSecond);  // 0 = no limit
+    void setQuota(uint64_t bytes, std::chrono::hours window);  // bytes 0 = no quota
     uint64_t limit() const;
 
-    // Retorna false se `cancelled` virou true durante a espera.
+    // Returns false if `cancelled` became true during the wait.
     bool consume(uint64_t bytes, const std::atomic<bool>& cancelled);
 
-    // Quando a cota estourada volta a liberar banda; vazio se a cota não está segurando nada.
+    // When the used-up quota frees bandwidth again; empty if the quota is not holding anything.
     std::optional<Clock::time_point> quotaBlockedUntil() const;
 
 private:
     struct Bucket {
-        double bytesPerSecond = 0.0;  // 0 = desligado
+        double bytesPerSecond = 0.0;  // 0 = off
         Clock::duration burst{};
         Clock::time_point nextFree = Clock::now();
     };

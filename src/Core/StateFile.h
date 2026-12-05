@@ -10,7 +10,7 @@
 
 namespace dl {
 
-// Conteúdo do .dlstate: o que precisa para retomar um download segmentado.
+// Content of the .dlstate: what is needed to resume a segmented download.
 struct ResumeState {
     std::wstring url;
     uint64_t totalSize = 0;
@@ -19,11 +19,11 @@ struct ResumeState {
     std::vector<Segment> segments;
 };
 
-// Grava atomicamente (arquivo temporário + rename) para nunca deixar um estado pela metade.
+// Writes atomically (temporary file + rename) so a state is never left half written.
 bool saveResumeState(const std::wstring& path, const ResumeState& state);
 std::optional<ResumeState> loadResumeState(const std::wstring& path);
 
-// Leitura e escrita de arquivos "chave=valor" em UTF-8, reaproveitadas pela fila.
+// Reading and writing of "key=value" files in UTF-8, reused by the queue.
 using KeyValueLines = std::vector<std::pair<std::wstring, std::wstring>>;
 bool writeKeyValueFile(const std::wstring& path, const KeyValueLines& lines);
 std::optional<KeyValueLines> readKeyValueFile(const std::wstring& path);

@@ -5,8 +5,8 @@
 
 namespace dl {
 
-// Protege um texto com a DPAPI do Windows (só o mesmo usuário, nesta máquina, consegue abrir)
-// e devolve em base64 para gravar em arquivo. Texto vazio continua vazio.
+// Protects a text with Windows DPAPI (only the same user, on this machine, can open it)
+// and returns it in base64 to save in a file. Empty text stays empty.
 std::wstring protectSecret(const std::wstring& plain);
 std::wstring unprotectSecret(const std::wstring& protectedBase64);
 

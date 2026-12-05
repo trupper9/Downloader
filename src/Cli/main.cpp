@@ -1,6 +1,6 @@
-// dl.exe — usa o motor direto pelo terminal. Serve de banco de testes do Core.
-//   dl <url> [-o pasta] [-n nome] [-c conexões] [-l KB/s] [-q]
-// Ctrl+C pausa e grava o estado; rodar o mesmo comando de novo retoma.
+// dl.exe - uses the engine straight from the terminal. It is the test bench of Core.
+//   dl <url> [-o folder] [-n name] [-c connections] [-l KB/s] [-q]
+// Ctrl+C pauses and saves the state; running the same command again resumes.
 
 #include "Download.h"
 #include "Localization.h"
@@ -51,7 +51,7 @@ const std::map<std::wstring, OptionHandler>& optionHandlers()
 
              return count.has_value();
          }},
-        // Cabeçalho extra ("Cookie: a=1"), como o navegador manda pelo app.
+        // Extra header ("Cookie: a=1"), as the browser sends through the app.
         {L"-H", [](CliOptions& options, const std::wstring& value) {
              options.request.headers.push_back(value);
              return value.find(L':') != std::wstring::npos;
@@ -162,7 +162,7 @@ int wmain(int argc, wchar_t** argv)
 {
     SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
 
-    // Saída em UTF-8 tanto no console quanto redirecionada para arquivo/pipe.
+    // UTF-8 output both on the console and when redirected to a file/pipe.
     _setmode(_fileno(stdout), _O_U8TEXT);
     _setmode(_fileno(stderr), _O_U8TEXT);
     const std::optional<CliOptions> options = parseArguments(argc, argv);

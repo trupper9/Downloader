@@ -15,7 +15,7 @@ namespace dl {
 
 constexpr std::wstring_view DEFAULT_USER_AGENT = L"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Downloader/0.1";
 
-// Proxy da sessão: o do Windows, nenhum, ou um servidor próprio ("http=h:p;https=h:p" ou "socks=h:p").
+// Session proxy: the Windows one, none, or a custom server ("http=h:p;https=h:p" or "socks=h:p").
 struct ProxyConfig {
     enum class Kind { System, Direct, Named };
     Kind kind = Kind::System;
@@ -27,8 +27,8 @@ struct Credentials {
     std::wstring password;
 };
 
-// Sessão WinHTTP compartilhada. É ela que guarda o pool de conexões keep-alive, então
-// requisições seguidas ao mesmo servidor reaproveitam o socket (e o handshake TLS).
+// Shared WinHTTP session. It holds the pool of keep-alive connections, so
+// back-to-back requests to the same server reuse the socket (and the TLS handshake).
 class HttpSession {
 public:
     explicit HttpSession(const std::wstring& userAgent, const ProxyConfig& proxy = {});
@@ -44,21 +44,21 @@ private:
 
 struct ByteRange {
     uint64_t first = 0;
-    std::optional<uint64_t> last;  // inclusivo; vazio significa "até o fim"
+    std::optional<uint64_t> last;  // inclusive; empty means "to the end"
 };
 
 struct RequestSpec {
     std::wstring url;
-    std::vector<std::wstring> headers;  // "Nome: valor"
+    std::vector<std::wstring> headers;  // "Name: value"
     std::optional<ByteRange> range;
     std::wstring ifRange;
-    std::optional<Credentials> login;  // usado se o servidor pedir autenticação (401)
+    std::optional<Credentials> login;  // used if the server asks for authentication (401)
 };
 
-// Uma requisição GET síncrona. cancel() pode ser chamado de outra thread para
-// interromper um send()/read() bloqueado.
-// Redirecionamentos são seguidos aqui (não pelo WinHTTP): trocar de origem descarta Cookie,
-// Authorization e o login do site, e HTTPS nunca cai para HTTP.
+// A synchronous GET request. cancel() can be called from another thread to
+// stop a blocked send()/read().
+// Redirects are followed here (not by WinHTTP): changing origin drops Cookie,
+// Authorization and the site login, and HTTPS never falls back to HTTP.
 class HttpRequest {
 public:
     HttpRequest(const HttpSession& session, RequestSpec spec);
@@ -66,13 +66,13 @@ public:
     HttpRequest(const HttpRequest&) = delete;
     HttpRequest& operator=(const HttpRequest&) = delete;
 
-    // Envia e recebe os cabeçalhos da resposta. Retorna false em erro (ver lastError()).
+    // Sends and receives the response headers. Returns false on error (see lastError()).
     bool send();
     uint32_t status() const;
     std::wstring header(const std::wstring& name) const;
     std::wstring finalUrl() const;
 
-    // Bytes lidos; 0 = fim do corpo; std::nullopt = erro ou cancelamento.
+    // Bytes read; 0 = end of the body; std::nullopt = error or cancel.
     std::optional<uint32_t> read(uint8_t* buffer, uint32_t capacity);
 
     void cancel();
@@ -80,7 +80,7 @@ public:
 
 private:
     HINTERNET currentRequest() const;
-    bool fail(std::string_view stepKey);  // chave do passo em Localization
+    bool fail(std::string_view stepKey);  // key of the step in Localization
     bool sendCurrent();
     bool sendOnce(HINTERNET request);
     bool answerAuthentication(HINTERNET request);
@@ -90,7 +90,7 @@ private:
 
     const HttpSession& m_session;
     RequestSpec m_spec;
-    std::wstring m_url;  // muda a cada redirecionamento seguido
+    std::wstring m_url;  // changes on every redirect followed
     mutable std::mutex m_mutex;
     HINTERNET m_connect = nullptr;
     HINTERNET m_request = nullptr;
@@ -101,7 +101,7 @@ private:
 
 std::wstring describeSystemError(DWORD code);
 
-// Se spec.url não é da mesma origem que `originalUrl`, tira Cookie, Authorization e o login.
+// If spec.url has another origin than `originalUrl`, removes Cookie, Authorization and the login.
 void keepOnlyForOrigin(RequestSpec& spec, const std::wstring& originalUrl);
 
 }  // namespace dl

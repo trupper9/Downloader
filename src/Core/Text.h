@@ -16,30 +16,30 @@ std::wstring toLower(std::wstring_view text);
 bool startsWith(std::wstring_view text, std::wstring_view prefix);
 std::optional<uint64_t> parseUnsigned(std::wstring_view text);
 
-// Decodifica %XX como bytes UTF-8.
+// Decodes %XX as UTF-8 bytes.
 std::wstring percentDecode(std::wstring_view text);
 
-// Troca caracteres proibidos no Windows por '_' e aplica um nome padrão quando vazio.
+// Replaces characters Windows forbids with '_' and uses a default name when empty.
 std::wstring sanitizeFileName(std::wstring_view name);
 
-// Último segmento do caminho da URL, sem query nem fragmento.
+// Last segment of the URL path, without query or fragment.
 std::wstring fileNameFromUrl(std::wstring_view url);
 
-// Lê filename*= (RFC 5987) ou filename= do Content-Disposition.
+// Reads filename*= (RFC 5987) or filename= from Content-Disposition.
 std::wstring fileNameFromContentDisposition(std::wstring_view header);
 
-// Tira quebras de linha e outros caracteres de controle: um valor vindo de fora não consegue
-// inventar cabeçalhos HTTP novos ("valor\r\nX-Outro: ...").
+// Removes line breaks and other control characters: a value from outside cannot
+// make up new HTTP headers ("value\r\nX-Other: ...").
 std::wstring withoutControlChars(std::wstring_view text);
 
-// Texto pronto para ir entre aspas num JSON (UTF-8): escapa aspas, barra invertida e controles.
+// Text ready to go between quotes in JSON (UTF-8): escapes quotes, backslashes and controls.
 std::string jsonEscaped(std::wstring_view text);
 
-// URL absoluta a partir de um Location relativo ("/x", "//host/x", "x", "?q") e da URL atual.
+// Absolute URL from a relative Location ("/x", "//host/x", "x", "?q") and the current URL.
 std::wstring resolveUrl(std::wstring_view base, std::wstring_view reference);
 
-// "https://exemplo.com:443": esquema, host e porta, sem usuário/senha, caminho nem query.
-// Cookies e senhas só seguem um redirecionamento quando a origem não muda.
+// "https://example.com:443": scheme, host and port, without user/password, path or query.
+// Cookies and passwords only follow a redirect when the origin does not change.
 std::wstring urlOrigin(std::wstring_view url);
 
 // "1,5 MB", "820 KB"...

@@ -6,14 +6,14 @@
 
 namespace dl {
 
-// Única origem que pode falar com o host: a nossa extensão (o ID fixo vem da chave pública no
-// manifest.json dela). Vai no "allowed_origins" do registro e o host confere de novo.
+// The only origin allowed to talk to the host: our extension (the fixed ID comes from the public key in
+// its manifest.json). It goes in "allowed_origins" of the registration and the host checks it again.
 constexpr std::wstring_view EXTENSION_ORIGIN = L"chrome-extension://mfeciionjbclfpmmcmofhgpgapegicoc/";
 
-std::wstring defaultDownloadsDirectory();  // pasta Downloads do usuário
+std::wstring defaultDownloadsDirectory();  // the user's Downloads folder
 std::wstring defaultDataDirectory();       // %LOCALAPPDATA%\Downloader
-std::wstring settingsFilePath();           // settings.txt dentro da pasta de dados
-std::wstring downloadListPath();           // downloads.txt dentro da pasta de dados
+std::wstring settingsFilePath();           // settings.txt inside the data folder
+std::wstring downloadListPath();           // downloads.txt inside the data folder
 
 }  // namespace dl
 

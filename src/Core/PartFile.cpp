@@ -25,7 +25,7 @@ bool PartFile::create(const std::wstring& path, uint64_t size)
         return false;
     }
 
-    // Volumes FAT/exFAT não aceitam arquivo esparso; aí o arquivo só fica comum.
+    // FAT/exFAT volumes do not support sparse files; then the file stays a normal one.
     DWORD returned = 0;
     DeviceIoControl(m_file, FSCTL_SET_SPARSE, nullptr, 0, nullptr, 0, &returned, nullptr);
 

@@ -86,7 +86,7 @@ void addLine(Catalog& catalog, std::string_view rawLine)
     catalog[key] = unescaped(fromUtf8(trimmed(line.substr(assign + 1))));
 }
 
-// Arquivo .lang: "chave = texto" por linha, # comenta, \n vira quebra de linha.
+// .lang file: "key = text" per line, # starts a comment, \n becomes a line break.
 Catalog parseCatalog(std::string_view text)
 {
     if (text.starts_with(UTF8_BOM)) {
@@ -130,7 +130,7 @@ BOOL CALLBACK collectCatalog(HMODULE module, LPCWSTR type, LPWSTR name, LONG_PTR
     return TRUE;
 }
 
-// Lidos uma vez: os recursos do executável não mudam.
+// Read once: the executable resources do not change.
 const std::map<std::wstring, Catalog>& embeddedCatalogs()
 {
     static const std::map<std::wstring, Catalog> catalogs = [] {
@@ -156,7 +156,7 @@ std::wstring primarySubtag(std::wstring_view tag)
     return lowered(tag.substr(0, tag.find(SUBTAG_SEPARATOR)));
 }
 
-// "pt-br" acha "pt-BR"; senão o primeiro idioma com o mesmo prefixo ("pt-PT" acha "pt-BR").
+// "pt-br" finds "pt-BR"; otherwise the first language with the same prefix ("pt-PT" finds "pt-BR").
 std::wstring matchLanguage(std::wstring_view wanted)
 {
     const std::map<std::wstring, Catalog>& catalogs = embeddedCatalogs();
@@ -200,7 +200,7 @@ std::vector<std::wstring> preferredUiLanguages()
     return languages;
 }
 
-// DOWNLOADER_LANGUAGE=es força um idioma sem mexer nas opções (testes e quem está traduzindo).
+// DOWNLOADER_LANGUAGE=es forces a language without touching the options (tests and translators).
 std::wstring forcedLanguage()
 {
     wchar_t buffer[LANGUAGE_VARIABLE_SIZE] = {};
@@ -309,7 +309,7 @@ std::wstring tr(std::string_view key)
         }
     }
 
-    // Ninguém escolheu o idioma ainda: usa o do Windows.
+    // Nobody chose a language yet: use the Windows one.
     useLanguage({});
 
     return tr(key);

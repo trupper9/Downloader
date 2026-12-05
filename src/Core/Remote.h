@@ -16,11 +16,11 @@ constexpr uint32_t HTTP_REQUEST_TIMEOUT = 408;
 constexpr uint32_t HTTP_TOO_MANY_REQUESTS = 429;
 constexpr uint32_t HTTP_SERVICE_UNAVAILABLE = 503;
 
-// O que o servidor diz sobre o arquivo antes de baixar.
+// What the server says about the file before the download.
 struct RemoteFile {
-    std::wstring finalUrl;  // depois dos redirecionamentos
+    std::wstring finalUrl;  // after the redirects
     std::optional<uint64_t> totalSize;
-    bool rangeable = false;  // aceita Range, ou seja, dá para segmentar e retomar
+    bool rangeable = false;  // accepts Range, so the download can be split and resumed
     std::wstring etag;
     std::wstring lastModified;
     std::wstring suggestedName;
@@ -29,16 +29,16 @@ struct RemoteFile {
 struct ProbeResult {
     std::optional<RemoteFile> file;
     std::wstring error;
-    bool permanent = false;  // erro que não adianta repetir (404, 403...)
+    bool permanent = false;  // an error that retrying will not fix (404, 403...)
 };
 
-// Pedir só o primeiro byte revela se o servidor aceita Range e qual o tamanho total.
+// Asking for only the first byte shows whether the server accepts Range and the total size.
 RequestSpec probeRequest(const std::wstring& url, const std::vector<std::wstring>& headers);
 
-// Interpreta a resposta de probeRequest. Use depois de send() com sucesso.
+// Reads the probeRequest answer. Use after a successful send().
 ProbeResult describeProbeResponse(const HttpRequest& http, const std::wstring& originalUrl);
 
-// Sonda completa e síncrona (para a janela de captura mostrar nome e tamanho).
+// Full synchronous probe (so the capture window can show the name and size).
 ProbeResult probeRemote(const HttpSession& session, const std::wstring& url, const std::vector<std::wstring>& headers);
 
 std::wstring httpError(uint32_t status);
