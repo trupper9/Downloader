@@ -90,6 +90,8 @@
                             <TextBlock Text="[[settings.keysTitle]]" Style="{StaticResource BodyStrongTextBlockStyle}" />
                             <ComboBox x:Name="PreventKeysBox" Header="[[settings.preventKeys]]" MinWidth="240" />
                             <ComboBox x:Name="ForceKeysBox" Header="[[settings.forceKeys]]" MinWidth="240" />
+                            <ToggleSwitch x:Name="CaptureMenuSwitch" Header="[[settings.captureMenu]]" />
+                            <TextBlock Style="{StaticResource Hint}" Text="[[settings.captureMenuHint]]" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}">

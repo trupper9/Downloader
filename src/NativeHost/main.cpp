@@ -174,6 +174,15 @@ bool calledByOurExtension()
     return allowed;
 }
 
+std::string jsonBool(bool value)
+{
+    if (value) {
+        return "true";
+    }
+
+    return "false";
+}
+
 std::string jsonList(const std::vector<std::wstring>& items)
 {
     std::string json = "[";
@@ -197,7 +206,8 @@ std::string configReply()
     return "{\"ok\":true,\"captureTypes\":" + jsonList(settings.captureExtensions) +
            ",\"ignoredSites\":" + jsonList(settings.ignoredSites) +
            ",\"preventKeys\":" + std::to_string(settings.preventCaptureKeys) +
-           ",\"forceKeys\":" + std::to_string(settings.forceCaptureKeys) + "}";
+           ",\"forceKeys\":" + std::to_string(settings.forceCaptureKeys) +
+           ",\"captureMenu\":" + jsonBool(settings.captureContextMenu) + "}";
 }
 
 std::string reply(bool ok, std::string_view error)

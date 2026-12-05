@@ -57,6 +57,7 @@ struct Settings {
     bool watchClipboard = false;
     int preventCaptureKeys = KEY_ALT;
     int forceCaptureKeys = KEY_ALT | KEY_SHIFT;
+    bool captureContextMenu = false;  // "Salvar como" do menu do botão direito do navegador
 
     // Tipos de arquivo
     std::vector<std::wstring> captureExtensions;

@@ -71,6 +71,7 @@ def main():
     has_lists = reply is not None and isinstance(reply.get("captureTypes"), list) and isinstance(reply.get("ignoredSites"), list)
     check("config devolve as listas de captura", reply is not None and reply.get("ok") is True and has_lists)
     check("config devolve as teclas", reply is not None and isinstance(reply.get("preventKeys"), int))
+    check("config devolve o \"Salvar como\" do menu desligado", reply is not None and reply.get("captureMenu") is False)
 
     reply = talk(host, [OUR_ORIGIN], struct.pack("<I", 0))
     check("mensagem vazia é recusada", reply is not None and reply.get("ok") is False, str(reply))

@@ -348,6 +348,7 @@ void SettingsWindow::load(const dl::Settings& settings)
     m_language.set(settings.language);
     m_preventKeys.set(settings.preventCaptureKeys);
     m_forceKeys.set(settings.forceCaptureKeys);
+    element<Controls::ToggleSwitch>(L"CaptureMenuSwitch").IsOn(settings.captureContextMenu);
     element<Controls::TextBox>(L"CaptureTypesBox").Text(dl::joinWords(settings.captureExtensions));
     element<Controls::TextBox>(L"IgnoredSitesBox").Text(dl::joinWords(settings.ignoredSites));
     element<Controls::TextBox>(L"GeneralFolderBox").Text(settings.defaultDirectory);
@@ -391,6 +392,7 @@ dl::Settings SettingsWindow::read() const
     settings.language = m_language.get();
     settings.preventCaptureKeys = m_preventKeys.get();
     settings.forceCaptureKeys = m_forceKeys.get();
+    settings.captureContextMenu = element<Controls::ToggleSwitch>(L"CaptureMenuSwitch").IsOn();
     settings.captureExtensions = dl::splitWords(textOf(element<Controls::TextBox>(L"CaptureTypesBox")));
     settings.ignoredSites = dl::splitWords(dl::toLower(textOf(element<Controls::TextBox>(L"IgnoredSitesBox"))));
     settings.defaultDirectory = textOf(element<Controls::TextBox>(L"GeneralFolderBox"));

@@ -1,5 +1,6 @@
 // Registra quais teclas estavam seguradas no clique, para o background decidir se captura
-// (ex.: Alt = deixar o navegador baixar; Alt+Shift = forçar o Downloader).
+// (ex.: Alt = deixar o navegador baixar; Alt+Shift = forçar o Downloader) e se o menu do botão
+// direito foi aberto, porque o "Salvar como" de lá fica com o navegador.
 const KEY_ALT = 1;
 const KEY_CTRL = 2;
 const KEY_SHIFT = 4;
@@ -23,8 +24,9 @@ function keysOf(event) {
 }
 
 function report(event) {
-  chrome.runtime.sendMessage({ type: "click", keys: keysOf(event) }).catch(() => {});
+  chrome.runtime.sendMessage({ type: "click", keys: keysOf(event), menu: event.type === "contextmenu" }).catch(() => {});
 }
 
 document.addEventListener("mousedown", report, true);
 document.addEventListener("auxclick", report, true);
+document.addEventListener("contextmenu", report, true);

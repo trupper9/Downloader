@@ -6,11 +6,13 @@ const HOST = "com.downloader.host";
 const MENU_ID = "send-to-downloader";
 const CONFIG_MAX_AGE_MS = 60 * 1000;
 const CLICK_MAX_AGE_MS = 4000;
+// Tempo para escolher "Salvar como" no menu depois de abri-lo.
+const MENU_MAX_AGE_MS = 60 * 1000;
 const BINARY_MIME_TYPES = ["application/octet-stream", "application/x-msdownload", "application/zip", "binary/octet-stream"];
 
 // URLs que nós mesmos devolvemos ao navegador: não podem ser capturadas de novo.
 const returnedToBrowser = new Set();
-let lastClick = { keys: 0, time: 0 };
+let lastClick = { keys: 0, time: 0, menu: false };
 let config = null;
 let configTime = 0;
 
@@ -89,6 +91,12 @@ function recentKeys() {
   return lastClick.keys;
 }
 
+// O último gesto na página foi abrir o menu do botão direito: o download veio do "Salvar como",
+// "Salvar imagem como" ou "Salvar link como". Um clique comum depois disso desfaz a marca.
+function fromContextMenu() {
+  return lastClick.menu && Date.now() - lastClick.time <= MENU_MAX_AGE_MS;
+}
+
 function isWantedType(settings, item, url) {
   const extension = extensionOf(baseName(item.filename)) || extensionOf(new URL(url).pathname);
 
@@ -122,6 +130,10 @@ async function shouldCapture(item, url) {
 
   if (settings.forceKeys && keys === settings.forceKeys) {
     return true;
+  }
+
+  if (!settings.captureMenu && fromContextMenu()) {
+    return false;
   }
 
   if (matchesAny(hostOf(url), settings.ignoredSites)) {
@@ -165,7 +177,7 @@ chrome.runtime.onMessage.addListener((message, sender) => {
     return;
   }
 
-  lastClick = { keys: message.keys, time: Date.now() };
+  lastClick = { keys: message.keys, time: Date.now(), menu: message.menu === true };
 });
 
 chrome.downloads.onCreated.addListener(async (item) => {

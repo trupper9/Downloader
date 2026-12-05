@@ -21,6 +21,8 @@ import hidden_desktop  # noqa: E402
 DEFAULT_APP = os.path.join(HERE, "..", "bin", "x64", "Release", "Downloader.exe")
 LANGUAGES = ["en-US", "pt-BR", "es"]
 ALIVE_SECONDS = 8
+# Logo depois de compilar, o antivírus pode atrasar a primeira abertura do exe novo.
+WINDOW_SECONDS = 30
 WINDOW_TITLE = "Downloader"
 
 user32 = ctypes.windll.user32
@@ -59,10 +61,15 @@ def run_in(app, language, data_dir):
     deadline = time.monotonic() + ALIVE_SECONDS
     while time.monotonic() < deadline and process.poll() is None:
         time.sleep(0.25)
-    exit_code = process.poll()
     titles = []
-    if exit_code is None:
+    deadline = time.monotonic() + WINDOW_SECONDS - ALIVE_SECONDS
+    while process.poll() is None:
         titles = visible_window_of(process.pid)
+        if WINDOW_TITLE in titles or time.monotonic() >= deadline:
+            break
+        time.sleep(0.25)
+    exit_code = process.poll()
+    if exit_code is None:
         process.kill()
         process.wait(timeout=10)
     detail = ""
