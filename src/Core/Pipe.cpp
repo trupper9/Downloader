@@ -200,7 +200,6 @@ bool sendToApp(const std::string& message, std::chrono::milliseconds timeout)
 
     if (!serverIsCurrentUser(pipe)) {
         CloseHandle(pipe);
-
         return false;
     }
 

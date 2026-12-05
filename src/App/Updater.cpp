@@ -91,7 +91,6 @@ bool Updater::isInstalled() const
 {
     try {
         createManager();
-
         return true;
     } catch (const std::exception&) {
         return false;
@@ -124,7 +123,6 @@ std::optional<UpdateOffer> Updater::check(std::wstring& error)
         return UpdateOffer{dl::fromUtf8(release.Version), dl::fromUtf8(release.NotesMarkdown)};
     } catch (const std::exception& exception) {
         error = describe(exception);
-
         return std::nullopt;
     }
 }
@@ -135,7 +133,6 @@ bool Updater::download(const std::function<void(int)>& progress, std::wstring& e
 
     if (!m_state->pending) {
         error = dl::tr("update.nonePending");
-
         return false;
     }
 
@@ -146,7 +143,6 @@ bool Updater::download(const std::function<void(int)>& progress, std::wstring& e
         return true;
     } catch (const std::exception& exception) {
         error = describe(exception);
-
         return false;
     }
 }
@@ -157,7 +153,6 @@ bool Updater::applyOnExit(bool startInTray, std::wstring& error)
 
     if (!m_state->pending) {
         error = dl::tr("update.noneDownloaded");
-
         return false;
     }
 
@@ -174,7 +169,6 @@ bool Updater::applyOnExit(bool startInTray, std::wstring& error)
         return true;
     } catch (const std::exception& exception) {
         error = describe(exception);
-
         return false;
     }
 }

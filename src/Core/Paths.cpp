@@ -25,7 +25,6 @@ std::wstring knownFolder(const KNOWNFOLDERID& folder)
 
     if (FAILED(SHGetKnownFolderPath(folder, KF_FLAG_DEFAULT, nullptr, &path))) {
         CoTaskMemFree(path);
-
         return {};
     }
 

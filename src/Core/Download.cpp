@@ -67,7 +67,6 @@ std::wstring ifRangeValidator(const std::wstring& etag, const std::wstring& last
 bool isResumeOf(const std::wstring& statePath, const std::wstring& url)
 {
     const std::optional<ResumeState> saved = loadResumeState(statePath);
-
     return saved && saved->url == url;
 }
 
@@ -345,7 +344,6 @@ DownloadProgress Download::progress() const
 DownloadRequest Download::request() const
 {
     const std::lock_guard lock(m_mutex);
-
     return m_request;
 }
 
@@ -387,7 +385,6 @@ std::optional<RemoteFile> Download::probeOnce()
 
     if (!m_runSession) {
         abort(tr("error.noSession"));
-
         return std::nullopt;
     }
 
@@ -402,7 +399,6 @@ std::optional<RemoteFile> Download::probeOnce()
 
     if (!http.send()) {
         recordError(http.lastError());
-
         return std::nullopt;
     }
 
@@ -410,7 +406,6 @@ std::optional<RemoteFile> Download::probeOnce()
 
     if (result.permanent) {
         abort(result.error);
-
         return std::nullopt;
     }
 
@@ -499,13 +494,11 @@ bool Download::startFresh()
 
     if (total && available != 0 && available < *total) {
         abort(trf("error.diskSpace", formatBytes(*total), formatBytes(available)));
-
         return false;
     }
 
     if (!m_file.create(partPath(), total.value_or(0))) {
         abort(m_file.lastError());
-
         return false;
     }
 
@@ -638,7 +631,6 @@ std::optional<Download::FetchOutcome> Download::rejectResponse(const HttpRequest
 
         if (first && *first != position) {
             abort(tr("error.wrongRange"));
-
             return FetchOutcome::Fatal;
         }
 
@@ -664,7 +656,6 @@ std::optional<Download::FetchOutcome> Download::rejectResponse(const HttpRequest
 
     if (isPermanentHttpError(status)) {
         abort(httpError(status));
-
         return FetchOutcome::Fatal;
     }
 
@@ -695,7 +686,6 @@ Download::FetchOutcome Download::streamBody(HttpRequest& http, size_t index)
 
         if (!m_file.writeAt(slice.offset, buffer.data(), slice.length)) {
             abort(m_file.lastError());
-
             return FetchOutcome::Fatal;
         }
 
@@ -955,14 +945,12 @@ std::wstring Download::statePath() const
 DownloadTuning Download::tuning() const
 {
     const std::lock_guard lock(m_mutex);
-
     return m_tuning;
 }
 
 bool Download::retryLimitReached(int failures) const
 {
     const int limit = tuning().retryAttempts;
-
     return limit > 0 && failures > limit;
 }
 

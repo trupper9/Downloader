@@ -92,7 +92,6 @@ std::wstring httpError(uint32_t status)
 bool isPermanentHttpError(uint32_t status)
 {
     const bool clientError = status >= HTTP_CLIENT_ERROR_FIRST && status < HTTP_SERVER_ERROR_FIRST;
-
     return clientError && status != HTTP_REQUEST_TIMEOUT && status != HTTP_TOO_MANY_REQUESTS;
 }
 

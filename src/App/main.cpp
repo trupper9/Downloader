@@ -29,13 +29,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 
     if (Downloader::hasArgument(Downloader::REGISTER_BROWSER_ARGUMENT)) {
         Downloader::registerBrowserHost();
-
         return 0;
     }
 
     if (Downloader::hasArgument(Downloader::UNREGISTER_BROWSER_ARGUMENT)) {
         Downloader::unregisterBrowserHost();
-
         return 0;
     }
 

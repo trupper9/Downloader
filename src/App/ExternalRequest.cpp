@@ -72,14 +72,12 @@ void setString(JsonObject& object, std::wstring_view key, std::wstring_view valu
 bool isWebUrl(const std::wstring& text)
 {
     const std::wstring lower = dl::toLower(dl::trim(text));
-
     return dl::startsWith(lower, L"http://") || dl::startsWith(lower, L"https://");
 }
 
 bool hasArgument(std::wstring_view argument)
 {
     const std::vector<std::wstring> arguments = commandLineArguments();
-
     return std::find(arguments.begin(), arguments.end(), argument) != arguments.end();
 }
 

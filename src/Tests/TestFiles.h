@@ -45,7 +45,6 @@ public:
     std::string read(std::wstring_view name) const
     {
         std::ifstream stream(m_path / name, std::ios::binary);
-
         return std::string(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
     }
 

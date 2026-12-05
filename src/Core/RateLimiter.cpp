@@ -36,7 +36,6 @@ void RateLimiter::setQuota(uint64_t bytes, std::chrono::hours window)
 uint64_t RateLimiter::limit() const
 {
     const std::lock_guard lock(m_mutex);
-
     return static_cast<uint64_t>(m_speed.bytesPerSecond);
 }
 

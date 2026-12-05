@@ -44,7 +44,6 @@ std::optional<size_t> SegmentMap::acquire(int worker, uint64_t minSegment, bool 
 
     if (idle) {
         m_segments[*idle].owner = worker;
-
         return idle;
     }
 
@@ -111,14 +110,12 @@ void SegmentMap::closeAt(size_t index, uint64_t end)
 uint64_t SegmentMap::position(size_t index) const
 {
     const std::lock_guard lock(m_mutex);
-
     return m_segments[index].position;
 }
 
 uint64_t SegmentMap::end(size_t index) const
 {
     const std::lock_guard lock(m_mutex);
-
     return m_segments[index].end;
 }
 
@@ -137,7 +134,6 @@ uint64_t SegmentMap::remaining() const
 bool SegmentMap::complete() const
 {
     const std::lock_guard lock(m_mutex);
-
     return std::none_of(m_segments.begin(), m_segments.end(), isUnfinished);
 }
 

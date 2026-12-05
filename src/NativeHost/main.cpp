@@ -227,7 +227,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 
     if (!calledByOurExtension()) {
         writeMessage(reply(false, "origin not allowed"));
-
         return 1;
     }
 
@@ -235,19 +234,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 
     if (!message) {
         writeMessage(reply(false, "invalid message"));
-
         return 1;
     }
 
     if (stringField(*message, "action") == CONFIG_ACTION) {
         writeMessage(configReply());
-
         return 0;
     }
 
     if (stringField(*message, "action") == PING_ACTION) {
         writeMessage(reply(true, ""));
-
         return 0;
     }
 

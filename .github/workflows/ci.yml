@@ -34,6 +34,15 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Conferir as regras de estilo do C++
+        shell: pwsh
+        # Sem else/ternário e com o espaçamento das regras (scripts/style); falha antes de compilar.
+        run: |
+          python -I scripts/style/no_else.py src
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python -I scripts/style/spacing.py --check src
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Escolher o toolset do C++
         id: toolset
         shell: pwsh
