@@ -59,7 +59,7 @@ Speed, time left and where each connection is in the file, in real time.
 | 🎚️ **Under your control** | Speed limit, quota (X MB every N hours), connections per server, HTTP/SOCKS proxy, per-site login, server date on the file. |
 | 🪟 **Made for Windows 11** | Lives in the tray with an animated icon, acrylic glass with adjustable transparency, light/dark theme, windows that open in ~25 ms without flickering. |
 | 🔄 **Always up to date** | Looks for new versions on its own and updates with one click, downloading only what changed. |
-| 🔒 **Secure** | Encrypted cookies and passwords, files marked as "from the internet", protection against malicious redirects and file names. [Details](docs/SEGURANCA.md) (in Portuguese). |
+| 🔒 **Secure** | Encrypted cookies and passwords, files marked as "from the internet", protection against malicious redirects and file names. [Details](docs/SECURITY.md). |
 
 ## 📦 Installing
 
@@ -159,5 +159,4 @@ extension       Chrome/Edge extension
 tests           end-to-end tests
 ```
 
-More details in [docs/ARQUITETURA.md](docs/ARQUITETURA.md) and [docs/SEGURANCA.md](docs/SEGURANCA.md)
-(both in Portuguese).
+More details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SECURITY.md](docs/SECURITY.md).
