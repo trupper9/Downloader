@@ -29,7 +29,7 @@ import hidden_desktop  # noqa: E402
 import range_server  # noqa: E402
 
 DEFAULT_APP = os.path.join(HERE, "..", "bin", "x64", "Release", "Downloader.exe")
-FILE_NAME = "pequeno.bin"
+FILE_NAME = "small.bin"
 FILE_SIZE = 256 * 1024
 WARMUP = 15
 CAPTURE_ROUNDS = 120
@@ -39,7 +39,9 @@ DOWNLOAD_ROUNDS = 60
 # GDI moves around ±15 just from drawing (measured over 200 downloads, with no upward trend).
 CAPTURE_LIMITS = {"memory (MB)": 12, "handles": 40, "GDI": 20, "USER": 10, "threads": 6}
 # Each download becomes a list row (XAML + data); that is expected and part of the slack.
-DOWNLOAD_LIMITS = {"memory (MB)": 30, "handles": 40, "GDI": 20, "USER": 10, "threads": 6}
+# GDI: on the CI runners this round ends between +11 and +23 with no trend between runs; a leak of one
+# object per download would already be +60.
+DOWNLOAD_LIMITS = {"memory (MB)": 30, "handles": 40, "GDI": 30, "USER": 10, "threads": 6}
 
 CAPTURE_TITLES = ("New download", "Novo download")
 WM_KEYDOWN = 0x0100
@@ -242,7 +244,7 @@ def settle():
 def compare(round_name, before, after, limits):
     for key, limit in limits.items():
         growth = after[key] - before[key]
-        detail = f"{before[key]:.1f} -> {after[key]:.1f} (+{growth:.1f}, limite +{limit})"
+        detail = f"{before[key]:.1f} -> {after[key]:.1f} (+{growth:.1f}, limit +{limit})"
         check(f"{round_name}: {key}", growth <= limit, detail)
 
 
@@ -269,8 +271,8 @@ def rounds(app):
     pid = app.process.pid
 
     for index in range(WARMUP):
-        app.cancel_capture(f"aquece-{index}.bin")
-        app.download(f"aquece-{index}.bin")
+        app.cancel_capture(f"warmup-{index}.bin")
+        app.download(f"warmup-{index}.bin")
     settle()
 
     before = measure(pid)
@@ -279,7 +281,7 @@ def rounds(app):
     settle()
     after = measure(pid)
     check("the app stays open after the captures", app.alive())
-    compare(f"{CAPTURE_ROUNDS} capturas canceladas", before, after, CAPTURE_LIMITS)
+    compare(f"{CAPTURE_ROUNDS} cancelled captures", before, after, CAPTURE_LIMITS)
 
     before = measure(pid)
     for index in range(DOWNLOAD_ROUNDS):
