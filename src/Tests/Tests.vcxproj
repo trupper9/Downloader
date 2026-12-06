@@ -52,10 +52,12 @@
     <ClCompile Include="SettingsTests.cpp" />
     <ClCompile Include="SecurityTests.cpp" />
     <ClCompile Include="ReleaseNotesTests.cpp" />
+    <ClCompile Include="LiveConnections.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Check.h" />
     <ClInclude Include="TestFiles.h" />
+    <ClInclude Include="LiveConnections.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Tests.rc" />

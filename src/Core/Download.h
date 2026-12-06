@@ -1,6 +1,7 @@
 #ifndef DOWNLOADER_CORE_DOWNLOAD_H
 #define DOWNLOADER_CORE_DOWNLOAD_H
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -100,13 +101,16 @@ public:
     void discardPartialFiles();                                               // only with the download stopped
     void restoreSavedProgress();                 // reads the .dlstate to show progress before resuming
     void setSpeedLimit(uint64_t bytesPerSecond); // applies at once, even in the middle of a download
+    // Applies at once too: extra connections leave after the chunk they are reading (their part goes back
+    // to the others) and missing ones start on the next monitor tick.
+    void setConnectionLimit(int connections);
 
     bool isRunning() const;
     DownloadProgress progress() const;
     DownloadRequest request() const;
 
 private:
-    enum class FetchOutcome { Done, Retry, Throttled, Stopped, Fatal };
+    enum class FetchOutcome { Done, Retry, Throttled, Stopped, Fatal, OverLimit };
 
     // Records the request so pause() can cancel it from another thread.
     class RequestTracker
@@ -134,17 +138,21 @@ private:
     bool startFresh();
 
     int workerCount() const;
-    void runWorkers(int count);
+    bool overLimit(int worker) const;
+    void runWorkers();
+    void startMissingWorkers(std::vector<std::jthread>& workers);
     void workerLoop(int worker);
-    FetchOutcome fetchSegment(size_t index);
+    bool workUntilDone(int worker);
+    bool retryAfter(FetchOutcome outcome, int& failures);
+    FetchOutcome fetchSegment(size_t index, int worker);
     RequestSpec segmentRequest(uint64_t position, uint64_t end) const;
     std::optional<FetchOutcome> rejectResponse(const HttpRequest& http, uint64_t position);
-    FetchOutcome streamBody(HttpRequest& http, size_t index);
+    FetchOutcome streamBody(HttpRequest& http, size_t index, int worker);
     FetchOutcome finishStream(size_t index);
     FetchOutcome transportFailure(const std::wstring& error);
     void waitForWorkers();
     void publishSpeed(double bytesPerSecond);
-    void monitor();
+    void monitor(std::vector<std::jthread>& workers);
 
     void conclude();
     void finishCompleted();
@@ -195,6 +203,8 @@ private:
     std::atomic<bool> m_pauseRequested{false};
     std::atomic<bool> m_aborted{false};
     std::atomic<int> m_activeWorkers{0};
+    // Worker slots that may (re)start: never started in this run, or left because the limit went down.
+    std::array<std::atomic<bool>, MAX_CONNECTIONS> m_freeSlots{};
 
     mutable std::mutex m_requestsMutex;
     std::set<HttpRequest*> m_requests;

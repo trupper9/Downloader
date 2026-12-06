@@ -89,6 +89,7 @@ private:
     DownloadTuning tuningFor(const DownloadRequest& request) const;
     void rebuildSession();
     void applyLimits();
+    void applyConnections();
     void onProgress(uint64_t id, const DownloadProgress& progress);
     void schedule();
     std::vector<std::shared_ptr<Download>> queuedToStart() const;

@@ -459,6 +459,7 @@ void DownloadManager::applySettings(const Settings& settings)
     }
 
     applyLimits();
+    applyConnections();
     saveSettings(settingsPath(), this->settings());
     schedule();
 }
@@ -525,6 +526,16 @@ void DownloadManager::applyLimits()
     }
 
     m_limiter.setQuota(quotaBytes, std::chrono::hours(std::max(current.quotaHours, 1)));
+}
+
+// Downloads already running change their number of connections too, without restarting.
+void DownloadManager::applyConnections()
+{
+    const Settings current = settings();
+
+    for (const std::shared_ptr<Download>& download : all()) {
+        download->setConnectionLimit(connectionsFor(current, download->request().url));
+    }
 }
 
 std::shared_ptr<Download> DownloadManager::find(uint64_t id) const

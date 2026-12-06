@@ -1,20 +1,28 @@
 // UnitTests.exe - Core tests (text, URLs, languages, segments, state, settings,
 // secrets, mark of the web and the local channel). Exits with 1 if any fails.
+// With --live-connections it runs the live connection limit check instead (LiveConnections.cpp).
 
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <format>
+#include <span>
+#include <string>
+#include <vector>
 
 #include <windows.h>
 
 #include <crtdbg.h>
 #include <fcntl.h>
 #include <io.h>
+#include <shellapi.h>
 
 #include "Check.h"
+#include "LiveConnections.h"
 #include "Localization.h"
 #include "Text.h"
+
+#pragma comment(lib, "shell32.lib")
 
 namespace test {
 
@@ -243,9 +251,45 @@ int runAll()
 
 } // namespace test
 
+namespace {
+
+// UnitTests.exe --live-connections <url> <folder>
+constexpr size_t LIVE_ARGUMENT_COUNT = 3;
+
+// The arguments after the program name.
+std::vector<std::wstring> commandLineArguments()
+{
+    int count = 0;
+    LPWSTR* raw = CommandLineToArgvW(GetCommandLineW(), &count);
+
+    if (raw == nullptr) {
+        return {};
+    }
+
+    const std::span<LPWSTR> all(raw, static_cast<size_t>(count));
+    std::vector<std::wstring> arguments;
+
+    if (count > 1) {
+        arguments.assign(all.begin() + 1, all.end());
+    }
+
+    LocalFree(static_cast<HLOCAL>(raw));
+
+    return arguments;
+}
+
+} // namespace
+
 int main()
 {
     try {
+        const std::vector<std::wstring> arguments = commandLineArguments();
+
+        if (arguments.size() == LIVE_ARGUMENT_COUNT && arguments.at(0) == L"--live-connections") {
+            test::isolate();
+            return test::runLiveConnections(arguments.at(1), arguments.at(2));
+        }
+
         return test::runAll();
     } catch (const std::exception& error) {
         test::printFailure("[FAIL] a test threw: ", error.what());
