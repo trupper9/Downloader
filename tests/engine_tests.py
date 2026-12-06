@@ -1,6 +1,6 @@
 """End-to-end tests of the engine (dl.exe) against the local range_server.py.
 
-Also runs UnitTests.exe --live-connections (in the tests folder next to dl.exe) to change the connection limit of a
+Also runs UnitTests.exe --live-connections (found next to dl.exe) to change the connection limit of a
 download in the middle of it.
 
 usage: python tests/engine_tests.py [path to dl.exe]
@@ -105,7 +105,10 @@ def test_speedup(runner, files, out):
 
 
 def test_live_connections(runner, files, out):
+    # Release keeps it in tests\ next to dl.exe; the AddressSanitizer build puts both in the same folder.
     unit_tests = os.path.join(os.path.dirname(runner.dl), "tests", "UnitTests.exe")
+    if not os.path.exists(unit_tests):
+        unit_tests = os.path.join(os.path.dirname(runner.dl), "UnitTests.exe")
     target = fresh_dir(out, "live")
     url = f"http://127.0.0.1:{SLOW_PORT}/plain/big.bin"
     completed = subprocess.run([unit_tests, "--live-connections", url, target], capture_output=True, text=True,
