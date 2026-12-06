@@ -2,15 +2,15 @@
 
 #include "PerfTrace.h"
 
-#include "Environment.h"
-#include "Paths.h"
-#include "PartFile.h"
-#include "Text.h"
-
 #include <cstdlib>
 #include <format>
 #include <fstream>
 #include <mutex>
+
+#include "Environment.h"
+#include "PartFile.h"
+#include "Paths.h"
+#include "Text.h"
 
 namespace Downloader {
 
@@ -29,7 +29,8 @@ void writeLine(const std::wstring& line)
 {
     static std::mutex mutex;
     const std::scoped_lock lock(mutex);
-    std::ofstream file(dl::joinPath(dl::defaultDataDirectory(), std::wstring(LOG_FILE)), std::ios::app | std::ios::binary);
+    std::ofstream file(dl::joinPath(dl::defaultDataDirectory(), std::wstring(LOG_FILE)),
+                       std::ios::app | std::ios::binary);
     file << dl::toUtf8(line) << '\n';
 }
 
@@ -38,18 +39,17 @@ double millisecondsBetween(std::chrono::steady_clock::time_point from, std::chro
     return std::chrono::duration<double, std::milli>(to - from).count();
 }
 
-}  // namespace
+} // namespace
 
 PerfTrace::PerfTrace(std::wstring name, Clock::time_point start)
     : m_name(std::move(name)), m_start(start), m_last(start)
-{
-}
+{}
 
 void PerfTrace::mark(const wchar_t* stage)
 {
     const Clock::time_point now = Clock::now();
-    writeLine(std::format(L"{:<10} {:<22} +{:7.1f} ms  total {:7.1f} ms", m_name, stage, millisecondsBetween(m_last, now),
-                          millisecondsBetween(m_start, now)));
+    writeLine(std::format(L"{:<10} {:<22} +{:7.1f} ms  total {:7.1f} ms", m_name, stage,
+                          millisecondsBetween(m_last, now), millisecondsBetween(m_start, now)));
     m_last = now;
 }
 
@@ -94,4 +94,4 @@ void perfMark(const std::shared_ptr<PerfTrace>& trace, const wchar_t* stage)
     }
 }
 
-}  // namespace Downloader
+} // namespace Downloader

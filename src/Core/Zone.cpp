@@ -1,10 +1,10 @@
 #include "Zone.h"
 
-#include "Text.h"
+#include <algorithm>
 
 #include <windows.h>
 
-#include <algorithm>
+#include "Text.h"
 
 namespace dl {
 
@@ -47,7 +47,7 @@ std::string line(std::string_view key, const std::wstring& url)
     return std::string(key) + "=" + toUtf8(clean) + "\r\n";
 }
 
-}  // namespace
+} // namespace
 
 std::string zoneIdentifierFor(const std::wstring& url, const std::wstring& referrer)
 {
@@ -83,4 +83,4 @@ std::wstring referrerOf(const std::vector<std::wstring>& headers)
     return {};
 }
 
-}  // namespace dl
+} // namespace dl

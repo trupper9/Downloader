@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include <chrono>
+
 #include "App.h"
 #include "BrowserIntegration.h"
 #include "ExternalRequest.h"
@@ -9,16 +11,14 @@
 #include "Settings.h"
 #include "Updater.h"
 
-#include <chrono>
-
 namespace {
 
 constexpr std::chrono::milliseconds HANDOFF_TIMEOUT{300};
 
-}  // namespace
+} // namespace
 
 int WINAPI wWinMain([[maybe_unused]] HINSTANCE hInstance, [[maybe_unused]] HINSTANCE hPrevInstance,
-                   [[maybe_unused]] PWSTR lpCmdLine, [[maybe_unused]] int nShowCmd)
+                    [[maybe_unused]] PWSTR lpCmdLine, [[maybe_unused]] int nShowCmd)
 {
     // Removes the current folder from the DLL search: a DLL planted there (e.g. Downloads) is not loaded.
     // SetDefaultDllDirectories does not work here: WinUI loads its own components by relative

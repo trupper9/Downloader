@@ -1,10 +1,10 @@
 #include "Remote.h"
 
-#include "Localization.h"
-#include "Text.h"
-
 #include <array>
 #include <format>
+
+#include "Localization.h"
+#include "Text.h"
 
 namespace dl {
 
@@ -43,7 +43,7 @@ std::wstring suggestFileName(const std::wstring& contentDisposition, const std::
     return sanitizeFileName(L"");
 }
 
-}  // namespace
+} // namespace
 
 RequestSpec probeRequest(const std::wstring& url, const std::vector<std::wstring>& headers)
 {
@@ -107,4 +107,4 @@ std::optional<uint64_t> firstByteFromContentRange(const std::wstring& header)
     return parseUnsigned(std::wstring_view(header).substr(space + 1, dash - space - 1));
 }
 
-}  // namespace dl
+} // namespace dl

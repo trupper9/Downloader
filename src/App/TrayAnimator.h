@@ -1,11 +1,11 @@
 #ifndef DOWNLOADER_APP_TRAY_ANIMATOR_H
 #define DOWNLOADER_APP_TRAY_ANIMATOR_H
 
-#include "TrayIcon.h"
-
 #include <chrono>
 #include <map>
 #include <optional>
+
+#include "TrayIcon.h"
 
 namespace Downloader {
 
@@ -14,7 +14,8 @@ enum class TrayFlash { Completed, Paused, Failed };
 
 // Decides which frame the tray icon shows: idle, the "downloading" animation or a notice
 // (finished, paused, failed). Uses the black or white version depending on the taskbar theme.
-class TrayAnimator {
+class TrayAnimator
+{
 public:
     explicit TrayAnimator(TrayIcon& tray);
     ~TrayAnimator();
@@ -45,6 +46,6 @@ private:
     std::map<int, HICON> m_icons;
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_TRAY_ANIMATOR_H
+#endif // DOWNLOADER_APP_TRAY_ANIMATOR_H

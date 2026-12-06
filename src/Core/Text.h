@@ -48,6 +48,6 @@ std::wstring formatBytes(uint64_t bytes);
 // "45 s", "3 min 20 s", "2 h 05 min"
 std::wstring formatDuration(uint64_t seconds);
 
-}  // namespace dl
+} // namespace dl
 
-#endif  // DOWNLOADER_CORE_TEXT_H
+#endif // DOWNLOADER_CORE_TEXT_H

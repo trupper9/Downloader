@@ -15,6 +15,6 @@ Element findElement(const winrt::Microsoft::UI::Xaml::FrameworkElement& root, st
     return root.FindName(winrt::hstring(name)).as<Element>();
 }
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_XAML_LOADER_H
+#endif // DOWNLOADER_APP_XAML_LOADER_H

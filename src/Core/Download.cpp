@@ -1,17 +1,17 @@
 #include "Download.h"
 
+#include <algorithm>
+#include <array>
+#include <format>
+
+#include <shlobj.h>
+
 #include "Localization.h"
 #include "Remote.h"
 #include "SpeedMeter.h"
 #include "StateFile.h"
 #include "Text.h"
 #include "Zone.h"
-
-#include <shlobj.h>
-
-#include <algorithm>
-#include <array>
-#include <format>
 
 #pragma comment(lib, "shell32.lib")
 
@@ -20,8 +20,7 @@ namespace dl {
 namespace {
 
 constexpr uint32_t CHUNK_BYTES = 256 * 1024;
-static_assert(CHUNK_BYTES <= DEFAULT_MIN_SEGMENT_BYTES,
-              "um bloco nunca pode passar do meio de um segmento dividido");
+static_assert(CHUNK_BYTES <= DEFAULT_MIN_SEGMENT_BYTES, "um bloco nunca pode passar do meio de um segmento dividido");
 
 constexpr std::chrono::milliseconds MONITOR_INTERVAL{250};
 constexpr std::chrono::seconds SAVE_INTERVAL{3};
@@ -30,10 +29,11 @@ constexpr std::wstring_view PART_EXTENSION = L".dlpart";
 constexpr std::wstring_view STATE_EXTENSION = L".dlstate";
 constexpr std::wstring_view WEAK_ETAG_PREFIX = L"W/";
 
-struct StatusText {
+struct StatusText
+{
     DownloadStatus status;
-    std::wstring_view key;      // saved in the download list
-    std::string_view labelKey;  // text shown in the interface (Localization)
+    std::wstring_view key;     // saved in the download list
+    std::string_view labelKey; // text shown in the interface (Localization)
 };
 
 constexpr std::array<StatusText, 6> STATUS_TEXTS = {{
@@ -83,7 +83,7 @@ bool sameRemoteFile(const ResumeState& saved, const std::wstring& etag, const st
     return true;
 }
 
-}  // namespace
+} // namespace
 
 std::wstring statusKey(DownloadStatus status)
 {
@@ -111,8 +111,7 @@ bool isActive(DownloadStatus status)
     return status == DownloadStatus::Connecting || status == DownloadStatus::Downloading;
 }
 
-Download::RequestTracker::RequestTracker(Download& owner, HttpRequest& request)
-    : m_owner(owner), m_request(request)
+Download::RequestTracker::RequestTracker(Download& owner, HttpRequest& request) : m_owner(owner), m_request(request)
 {
     const std::scoped_lock lock(m_owner.m_requestsMutex);
     m_owner.m_requests.insert(&m_request);
@@ -1001,4 +1000,4 @@ std::wstring Download::finalPathFor(const std::wstring& fileName) const
     return joinPath(request().directory, fileName);
 }
 
-}  // namespace dl
+} // namespace dl

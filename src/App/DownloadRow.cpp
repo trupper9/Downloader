@@ -2,6 +2,9 @@
 
 #include "DownloadRow.h"
 
+#include <algorithm>
+#include <array>
+
 #include "DownloadManager.h"
 #include "Localization.h"
 #include "ProgressText.h"
@@ -9,17 +12,14 @@
 #include "XamlLoader.h"
 #include "resource.h"
 
-#include <algorithm>
-#include <array>
-
 namespace Downloader {
 
 namespace {
 
 namespace controls = winrt::Microsoft::UI::Xaml::Controls;
 
-
-struct StatusGlyph {
+struct StatusGlyph
+{
     dl::DownloadStatus status;
     std::wstring_view glyph;
 };
@@ -36,13 +36,13 @@ constexpr std::array<StatusGlyph, 6> STATUS_GLYPHS = {{
 
 std::wstring_view glyphFor(dl::DownloadStatus status)
 {
-    const auto found = std::ranges::find_if(STATUS_GLYPHS,
-                                    [status](const StatusGlyph& entry) { return entry.status == status; });
+    const auto found =
+        std::ranges::find_if(STATUS_GLYPHS, [status](const StatusGlyph& entry) { return entry.status == status; });
 
     return found->glyph;
 }
 
-}  // namespace
+} // namespace
 
 DownloadRow::DownloadRow(uint64_t id, const dl::DownloadRequest& request)
     : m_id(id), m_url(request.url), m_directory(request.directory), m_category(request.category)
@@ -148,4 +148,4 @@ std::optional<uint64_t> rowIdOf(const winrt::Windows::Foundation::IInspectable& 
     return tag.Value();
 }
 
-}  // namespace Downloader
+} // namespace Downloader

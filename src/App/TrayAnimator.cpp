@@ -2,10 +2,10 @@
 
 #include "TrayAnimator.h"
 
-#include "resource.h"
-
 #include <algorithm>
 #include <array>
+
+#include "resource.h"
 
 #pragma comment(lib, "advapi32.lib")
 
@@ -38,8 +38,8 @@ bool taskbarUsesLightTheme()
 {
     DWORD value = 0;
     DWORD size = sizeof(value);
-    const LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, PERSONALIZE_KEY, TASKBAR_LIGHT_VALUE, RRF_RT_REG_DWORD,
-                                        nullptr, &value, &size);
+    const LSTATUS status =
+        RegGetValueW(HKEY_CURRENT_USER, PERSONALIZE_KEY, TASKBAR_LIGHT_VALUE, RRF_RT_REG_DWORD, nullptr, &value, &size);
 
     return status == ERROR_SUCCESS && value != 0;
 }
@@ -60,10 +60,9 @@ int flashFrameOf(TrayFlash flash)
     return FRAME_IDLE;
 }
 
-}  // namespace
+} // namespace
 
-TrayAnimator::TrayAnimator(TrayIcon& tray)
-    : m_tray(tray)
+TrayAnimator::TrayAnimator(TrayIcon& tray) : m_tray(tray)
 {
     m_timer = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().CreateTimer();
     m_timer.Interval(FRAME_INTERVAL);
@@ -164,8 +163,8 @@ HICON TrayAnimator::iconFor(int frame)
         base = IDI_TRAY_LIGHT_BASE;
     }
 
-    auto *const icon = static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(base + frame),
-                                                    IMAGE_ICON, m_iconSize, m_iconSize, 0));
+    auto* const icon = static_cast<HICON>(
+        LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(base + frame), IMAGE_ICON, m_iconSize, m_iconSize, 0));
     m_icons.emplace(frame, icon);
 
     return icon;
@@ -180,4 +179,4 @@ void TrayAnimator::clearCache()
     m_icons.clear();
 }
 
-}  // namespace Downloader
+} // namespace Downloader

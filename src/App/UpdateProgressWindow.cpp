@@ -2,10 +2,10 @@
 
 #include "UpdateProgressWindow.h"
 
+#include <format>
+
 #include "Localization.h"
 #include "resource.h"
-
-#include <format>
 
 namespace Downloader {
 
@@ -22,8 +22,13 @@ constexpr std::wstring_view ERROR_GLYPH = L"";
 
 WindowShellOptions shellOptions()
 {
-    return {.xamlResource = IDR_UPDATE_PROGRESS_WINDOW_XAML, .title = dl::tr("updateProgress.windowTitle"), .titleBarElement = L"UpdateProgressTitleBar",
-            .width = WINDOW_WIDTH, .height = WINDOW_HEIGHT, .dialog = true, .fitHeight = true};
+    return {.xamlResource = IDR_UPDATE_PROGRESS_WINDOW_XAML,
+            .title = dl::tr("updateProgress.windowTitle"),
+            .titleBarElement = L"UpdateProgressTitleBar",
+            .width = WINDOW_WIDTH,
+            .height = WINDOW_HEIGHT,
+            .dialog = true,
+            .fitHeight = true};
 }
 
 xaml::Visibility visibleWhen(bool isVisible)
@@ -35,7 +40,7 @@ xaml::Visibility visibleWhen(bool isVisible)
     return xaml::Visibility::Collapsed;
 }
 
-}  // namespace
+} // namespace
 
 UpdateProgressWindow::UpdateProgressWindow(HICON icon, const dl::Settings& settings)
     : m_shell(shellOptions(), icon, settings)
@@ -120,4 +125,4 @@ void UpdateProgressWindow::showWorking(bool isWorking)
     m_shell.element<controls::ProgressBar>(L"UpdateProgressBar").ShowError(false);
 }
 
-}  // namespace Downloader
+} // namespace Downloader

@@ -2,17 +2,15 @@
 //   dl <url> [-o folder] [-n name] [-c connections] [-l KB/s] [-q]
 // Ctrl+C pauses and saves the state; running the same command again resumes.
 
+#include <windows.h>
+
+#include <shellapi.h>
+
 #include "Download.h"
 #include "Localization.h"
 #include "Text.h"
 
-#include <windows.h>
-#include <shellapi.h>
-
 #pragma comment(lib, "shell32.lib")
-
-#include <fcntl.h>
-#include <io.h>
 
 #include <atomic>
 #include <condition_variable>
@@ -29,6 +27,9 @@
 #include <string>
 #include <vector>
 
+#include <fcntl.h>
+#include <io.h>
+
 namespace {
 
 constexpr int EXIT_COMPLETED = 0;
@@ -40,7 +41,8 @@ constexpr double PERCENT = 100.0;
 constexpr std::wstring_view USER_AGENT = L"Downloader/0.1";
 constexpr std::chrono::milliseconds WAIT_STEP{100};
 
-struct CliOptions {
+struct CliOptions
+{
     dl::DownloadRequest request;
     uint64_t limitKilobytes = 0;
     bool quiet = false;
@@ -51,20 +53,31 @@ using OptionHandler = std::function<bool(CliOptions&, const std::wstring&)>;
 const std::map<std::wstring, OptionHandler>& optionHandlers()
 {
     static const std::map<std::wstring, OptionHandler> handlers = {
-        {L"-o", [](CliOptions& options, const std::wstring& value) { options.request.directory = value; return true; }},
-        {L"-n", [](CliOptions& options, const std::wstring& value) { options.request.fileName = value; return true; }},
-        {L"-c", [](CliOptions& options, const std::wstring& value) {
+        {L"-o",
+         [](CliOptions& options, const std::wstring& value) {
+             options.request.directory = value;
+             return true;
+         }},
+        {L"-n",
+         [](CliOptions& options, const std::wstring& value) {
+             options.request.fileName = value;
+             return true;
+         }},
+        {L"-c",
+         [](CliOptions& options, const std::wstring& value) {
              const std::optional<uint64_t> count = dl::parseUnsigned(value);
              options.request.maxConnections = static_cast<int>(count.value_or(0));
 
              return count.has_value();
          }},
         // Extra header ("Cookie: a=1"), as the browser sends through the app.
-        {L"-H", [](CliOptions& options, const std::wstring& value) {
+        {L"-H",
+         [](CliOptions& options, const std::wstring& value) {
              options.request.headers.push_back(value);
              return value.find(L':') != std::wstring::npos;
          }},
-        {L"-l", [](CliOptions& options, const std::wstring& value) {
+        {L"-l",
+         [](CliOptions& options, const std::wstring& value) {
              const std::optional<uint64_t> limit = dl::parseUnsigned(value);
              options.limitKilobytes = limit.value_or(0);
 
@@ -173,11 +186,13 @@ std::wstring describe(const dl::DownloadProgress& progress)
                            dl::trf("cli.connections", progress.connections));
     }
 
-    const double percent = PERCENT * static_cast<double>(progress.receivedBytes) / static_cast<double>(*progress.totalBytes);
+    const double percent =
+        PERCENT * static_cast<double>(progress.receivedBytes) / static_cast<double>(*progress.totalBytes);
 
     return std::format(L"{:<11} {:5.1f}%  {} {} {}  {}/s  {}  {}", dl::statusLabel(progress.status), percent, received,
                        dl::tr("cli.of"), dl::formatBytes(*progress.totalBytes), speed,
-                       dl::trf("cli.connections", progress.connections), dl::trf("cli.segments", progress.segments.size()));
+                       dl::trf("cli.connections", progress.connections),
+                       dl::trf("cli.segments", progress.segments.size()));
 }
 
 bool isFinal(dl::DownloadStatus status)
@@ -278,7 +293,7 @@ int run()
     return exitCodeFor(result.status);
 }
 
-}  // namespace
+} // namespace
 
 int main()
 {

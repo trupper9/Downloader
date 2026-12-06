@@ -9,15 +9,17 @@
 
 namespace Downloader {
 
-struct UpdateOffer {
+struct UpdateOffer
+{
     std::wstring version;
-    std::wstring notes;  // release notes in markdown
+    std::wstring notes; // release notes in markdown
 };
 
 // Installer and updates through Velopack (GitHub releases). Only works in the app installed by
 // Setup; in the development build isInstalled() is false and nothing is tried.
 // check/download/apply block (network and disk): call them off the window thread.
-class Updater {
+class Updater
+{
 public:
     Updater();
     ~Updater();
@@ -46,6 +48,6 @@ std::wstring appVersion();
 // -uninstall). In those cases the process does the job and ends right here.
 void runInstallerHooks();
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_UPDATER_H
+#endif // DOWNLOADER_APP_UPDATER_H

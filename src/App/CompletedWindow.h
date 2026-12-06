@@ -1,16 +1,17 @@
 #ifndef DOWNLOADER_APP_COMPLETED_WINDOW_H
 #define DOWNLOADER_APP_COMPLETED_WINDOW_H
 
-#include "Download.h"
-#include "WindowShell.h"
-
 #include <functional>
 #include <memory>
+
+#include "Download.h"
+#include "WindowShell.h"
 
 namespace Downloader {
 
 // "Download finished" notice with Open / Open folder / Close. Reused.
-class CompletedWindow {
+class CompletedWindow
+{
 public:
     using Closed = std::function<void(bool dontShowAgain)>;
 
@@ -28,6 +29,6 @@ private:
     std::function<void()> m_onClosed;
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_COMPLETED_WINDOW_H
+#endif // DOWNLOADER_APP_COMPLETED_WINDOW_H

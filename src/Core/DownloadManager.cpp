@@ -1,18 +1,18 @@
 #include "DownloadManager.h"
 
-#include "Localization.h"
-#include "PartFile.h"
-#include "Secrets.h"
-#include "StateFile.h"
-#include "Text.h"
-
-#include <shlobj.h>
-
 #include <algorithm>
 #include <array>
 #include <exception>
 #include <functional>
 #include <map>
+
+#include <shlobj.h>
+
+#include "Localization.h"
+#include "PartFile.h"
+#include "Secrets.h"
+#include "StateFile.h"
+#include "Text.h"
 
 #pragma comment(lib, "shell32.lib")
 
@@ -47,7 +47,8 @@ void addSecretHeader(DownloadRequest& request, const std::wstring& stored)
 constexpr int MIN_RETRY_SECONDS = 1;
 
 // An item as saved in downloads.txt.
-struct SavedItem {
+struct SavedItem
+{
     uint64_t id = 0;
     DownloadRequest request;
     DownloadStatus status = DownloadStatus::Queued;
@@ -70,15 +71,19 @@ const std::map<std::wstring, ItemField>& itemFields()
         {L"directory", [](SavedItem& item, const std::wstring& value) { item.request.directory = value; }},
         {L"file", [](SavedItem& item, const std::wstring& value) { item.request.fileName = value; }},
         {L"header", [](SavedItem& item, const std::wstring& value) { item.request.headers.push_back(value); }},
-        {std::wstring(SECRET_HEADER_KEY), [](SavedItem& item, const std::wstring& value) { addSecretHeader(item.request, value); }},
+        {std::wstring(SECRET_HEADER_KEY),
+         [](SavedItem& item, const std::wstring& value) { addSecretHeader(item.request, value); }},
         {L"category", [](SavedItem& item, const std::wstring& value) { item.request.category = value; }},
         {L"parts", [](SavedItem& item, const std::wstring& value) { item.request.partDirectory = value; }},
         {L"overwrite", [](SavedItem& item, const std::wstring& value) { item.request.overwrite = value == L"1"; }},
-        {L"speed-limit", [](SavedItem& item, const std::wstring& value) { item.request.speedLimit = parseUnsigned(value).value_or(0); }},
-        {L"connections", [](SavedItem& item, const std::wstring& value) {
+        {L"speed-limit", [](SavedItem& item,
+                            const std::wstring& value) { item.request.speedLimit = parseUnsigned(value).value_or(0); }},
+        {L"connections",
+         [](SavedItem& item, const std::wstring& value) {
              item.request.maxConnections = toInt(value, DEFAULT_CONNECTIONS);
          }},
-        {L"status", [](SavedItem& item, const std::wstring& value) {
+        {L"status",
+         [](SavedItem& item, const std::wstring& value) {
              item.status = statusFromKey(value).value_or(DownloadStatus::Paused);
          }},
         {L"path", [](SavedItem& item, const std::wstring& value) { item.filePath = value; }},
@@ -193,8 +198,7 @@ ProxyConfig proxyFrom(const Settings& settings)
 
 bool sameNetwork(const Settings& left, const Settings& right)
 {
-    return left.proxyMode == right.proxyMode && left.proxyHost == right.proxyHost &&
-           left.proxyPort == right.proxyPort;
+    return left.proxyMode == right.proxyMode && left.proxyHost == right.proxyHost && left.proxyPort == right.proxyPort;
 }
 
 Settings normalized(Settings settings)
@@ -210,7 +214,7 @@ Settings normalized(Settings settings)
     return settings;
 }
 
-}  // namespace
+} // namespace
 
 DownloadManager::DownloadManager(std::wstring dataDirectory, Listener listener)
     : m_dataDirectory(std::move(dataDirectory)), m_listener(std::move(listener)), m_settings(defaultSettings())
@@ -697,4 +701,4 @@ std::wstring categoryLabel(const std::wstring& category)
     return category;
 }
 
-}  // namespace dl
+} // namespace dl

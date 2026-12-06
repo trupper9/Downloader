@@ -8,7 +8,8 @@
 namespace dl {
 
 // Average speed over a short sliding window: reacts fast without jumping on every sample.
-class SpeedMeter {
+class SpeedMeter
+{
 public:
     using Clock = std::chrono::steady_clock;
 
@@ -17,7 +18,8 @@ public:
     void reset();
 
 private:
-    struct Sample {
+    struct Sample
+    {
         Clock::time_point time;
         uint64_t bytes = 0;
     };
@@ -25,6 +27,6 @@ private:
     std::deque<Sample> m_samples;
 };
 
-}  // namespace dl
+} // namespace dl
 
-#endif  // DOWNLOADER_CORE_SPEED_METER_H
+#endif // DOWNLOADER_CORE_SPEED_METER_H

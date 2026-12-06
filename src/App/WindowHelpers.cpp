@@ -2,10 +2,6 @@
 
 #include "WindowHelpers.h"
 
-#include "Environment.h"
-
-#include "resource.h"
-
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -14,6 +10,8 @@
 #include <limits>
 #include <memory>
 
+#include "Environment.h"
+#include "resource.h"
 
 namespace Downloader {
 
@@ -27,7 +25,8 @@ int scale(int logical, UINT dpi)
     return MulDiv(logical, static_cast<int>(dpi), static_cast<int>(BASE_DPI));
 }
 
-struct TypeGlyph {
+struct TypeGlyph
+{
     std::wstring_view extension;
     std::wstring_view glyph;
 };
@@ -45,12 +44,17 @@ constexpr std::wstring_view IMAGE_GLYPH = L"\xE91B";
 
 // Segoe Fluent icons per file type: archive, program, video, audio and image.
 constexpr std::array<TypeGlyph, 22> TYPE_GLYPHS = {{
-    {.extension = L".zip", .glyph = ARCHIVE_GLYPH}, {.extension = L".rar", .glyph = ARCHIVE_GLYPH}, {.extension = L".7z", .glyph = ARCHIVE_GLYPH}, {.extension = L".gz", .glyph = ARCHIVE_GLYPH},
-    {.extension = L".iso", .glyph = ARCHIVE_GLYPH}, {.extension = L".exe", .glyph = PROGRAM_GLYPH}, {.extension = L".msi", .glyph = PROGRAM_GLYPH}, {.extension = L".msix", .glyph = PROGRAM_GLYPH},
-    {.extension = L".mp4", .glyph = VIDEO_GLYPH}, {.extension = L".mkv", .glyph = VIDEO_GLYPH}, {.extension = L".avi", .glyph = VIDEO_GLYPH}, {.extension = L".mov", .glyph = VIDEO_GLYPH},
-    {.extension = L".webm", .glyph = VIDEO_GLYPH}, {.extension = L".mp3", .glyph = AUDIO_GLYPH}, {.extension = L".flac", .glyph = AUDIO_GLYPH}, {.extension = L".wav", .glyph = AUDIO_GLYPH},
-    {.extension = L".ogg", .glyph = AUDIO_GLYPH}, {.extension = L".m4a", .glyph = AUDIO_GLYPH}, {.extension = L".jpg", .glyph = IMAGE_GLYPH}, {.extension = L".png", .glyph = IMAGE_GLYPH},
-    {.extension = L".gif", .glyph = IMAGE_GLYPH}, {.extension = L".webp", .glyph = IMAGE_GLYPH},
+    {.extension = L".zip", .glyph = ARCHIVE_GLYPH}, {.extension = L".rar", .glyph = ARCHIVE_GLYPH},
+    {.extension = L".7z", .glyph = ARCHIVE_GLYPH},  {.extension = L".gz", .glyph = ARCHIVE_GLYPH},
+    {.extension = L".iso", .glyph = ARCHIVE_GLYPH}, {.extension = L".exe", .glyph = PROGRAM_GLYPH},
+    {.extension = L".msi", .glyph = PROGRAM_GLYPH}, {.extension = L".msix", .glyph = PROGRAM_GLYPH},
+    {.extension = L".mp4", .glyph = VIDEO_GLYPH},   {.extension = L".mkv", .glyph = VIDEO_GLYPH},
+    {.extension = L".avi", .glyph = VIDEO_GLYPH},   {.extension = L".mov", .glyph = VIDEO_GLYPH},
+    {.extension = L".webm", .glyph = VIDEO_GLYPH},  {.extension = L".mp3", .glyph = AUDIO_GLYPH},
+    {.extension = L".flac", .glyph = AUDIO_GLYPH},  {.extension = L".wav", .glyph = AUDIO_GLYPH},
+    {.extension = L".ogg", .glyph = AUDIO_GLYPH},   {.extension = L".m4a", .glyph = AUDIO_GLYPH},
+    {.extension = L".jpg", .glyph = IMAGE_GLYPH},   {.extension = L".png", .glyph = IMAGE_GLYPH},
+    {.extension = L".gif", .glyph = IMAGE_GLYPH},   {.extension = L".webp", .glyph = IMAGE_GLYPH},
 }};
 
 namespace controls = winrt::Microsoft::UI::Xaml::Controls;
@@ -128,7 +132,7 @@ void retrim(const controls::TextBlock& block)
     block.Text(fitted(block, fullTextOf(block), slotWidth(block)));
 }
 
-}  // namespace
+} // namespace
 
 void runIfAlive(const std::weak_ptr<bool>& alive, const std::function<void()>& action)
 {
@@ -229,9 +233,9 @@ std::wstring_view fileTypeGlyph(const std::wstring& fileName)
 {
     std::wstring extension = std::filesystem::path(fileName).extension().wstring();
     std::ranges::transform(extension, extension.begin(),
-                   [](wchar_t letter) { return static_cast<wchar_t>(std::towlower(letter)); });
-    const auto found = std::ranges::find_if(TYPE_GLYPHS,
-                                    [&extension](const TypeGlyph& entry) { return entry.extension == extension; });
+                           [](wchar_t letter) { return static_cast<wchar_t>(std::towlower(letter)); });
+    const auto found = std::ranges::find_if(
+        TYPE_GLYPHS, [&extension](const TypeGlyph& entry) { return entry.extension == extension; });
 
     if (found == TYPE_GLYPHS.end()) {
         return DOCUMENT_GLYPH;
@@ -277,4 +281,4 @@ void setMiddleTrimmed(const controls::TextBlock& block, const std::wstring& text
     retrim(block);
 }
 
-}  // namespace Downloader
+} // namespace Downloader

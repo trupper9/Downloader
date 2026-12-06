@@ -1,14 +1,14 @@
 #include "StateFile.h"
 
-#include "Text.h"
-
-#include <windows.h>
-
 #include <format>
 #include <fstream>
 #include <functional>
 #include <map>
 #include <sstream>
+
+#include <windows.h>
+
+#include "Text.h"
 
 namespace dl {
 
@@ -36,7 +36,8 @@ const std::map<std::wstring, FieldReader>& fieldReaders()
 {
     static const std::map<std::wstring, FieldReader> readers = {
         {L"url", [](ResumeState& state, const std::wstring& value) { state.url = value; }},
-        {L"size", [](ResumeState& state, const std::wstring& value) { state.totalSize = parseUnsigned(value).value_or(0); }},
+        {L"size",
+         [](ResumeState& state, const std::wstring& value) { state.totalSize = parseUnsigned(value).value_or(0); }},
         {L"etag", [](ResumeState& state, const std::wstring& value) { state.etag = value; }},
         {L"last-modified", [](ResumeState& state, const std::wstring& value) { state.lastModified = value; }},
         {L"segment", readSegment},
@@ -45,7 +46,7 @@ const std::map<std::wstring, FieldReader>& fieldReaders()
     return readers;
 }
 
-}  // namespace
+} // namespace
 
 bool writeKeyValueFile(const std::wstring& path, const KeyValueLines& lines)
 {
@@ -100,10 +101,8 @@ std::optional<KeyValueLines> readKeyValueFile(const std::wstring& path)
 bool saveResumeState(const std::wstring& path, const ResumeState& state)
 {
     KeyValueLines lines = {
-        {L"format", std::wstring(FORMAT_TAG)},
-        {L"url", state.url},
-        {L"size", std::to_wstring(state.totalSize)},
-        {L"etag", state.etag},
+        {L"format", std::wstring(FORMAT_TAG)},       {L"url", state.url},
+        {L"size", std::to_wstring(state.totalSize)}, {L"etag", state.etag},
         {L"last-modified", state.lastModified},
     };
 
@@ -142,4 +141,4 @@ std::optional<ResumeState> loadResumeState(const std::wstring& path)
     return state;
 }
 
-}  // namespace dl
+} // namespace dl

@@ -18,6 +18,6 @@ void setStartWithWindows(bool enabled);
 // Current clipboard text (empty if there is no text).
 std::wstring clipboardText();
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_SHELL_H
+#endif // DOWNLOADER_APP_SHELL_H

@@ -2,16 +2,16 @@
 
 #include "ProgressWindow.h"
 
+#include <algorithm>
+#include <cmath>
+#include <format>
+
 #include "Localization.h"
 #include "ProgressText.h"
 #include "Shell.h"
 #include "Text.h"
 #include "WindowHelpers.h"
 #include "resource.h"
-
-#include <algorithm>
-#include <cmath>
-#include <format>
 
 namespace Downloader {
 
@@ -34,7 +34,13 @@ constexpr double PART_BAR_HEIGHT = 6.0;
 
 WindowShellOptions shellOptions()
 {
-    return {.xamlResource = IDR_PROGRESS_WINDOW_XAML, .title = dl::tr("progress.windowTitle"), .titleBarElement = L"ProgressTitleBar", .width = WINDOW_WIDTH, .height = WINDOW_HEIGHT, .dialog = false, .fitHeight = true};
+    return {.xamlResource = IDR_PROGRESS_WINDOW_XAML,
+            .title = dl::tr("progress.windowTitle"),
+            .titleBarElement = L"ProgressTitleBar",
+            .width = WINDOW_WIDTH,
+            .height = WINDOW_HEIGHT,
+            .dialog = false,
+            .fitHeight = true};
 }
 
 xaml::Visibility visibleWhen(bool visible)
@@ -87,7 +93,8 @@ std::wstring receivedText(const dl::DownloadProgress& progress)
 std::wstring timeLeftText(const dl::DownloadProgress& progress)
 {
     const bool estimable = progress.status == dl::DownloadStatus::Downloading && progress.totalBytes &&
-                           progress.bytesPerSecond >= MIN_SPEED_FOR_ESTIMATE && progress.receivedBytes < *progress.totalBytes;
+                           progress.bytesPerSecond >= MIN_SPEED_FOR_ESTIMATE &&
+                           progress.receivedBytes < *progress.totalBytes;
 
     if (!estimable) {
         return L"—";
@@ -124,7 +131,8 @@ double partPercent(const dl::Segment& segment)
         return 0;
     }
 
-    return PERCENT * static_cast<double>(segment.position - segment.start) / static_cast<double>(segment.end - segment.start);
+    return PERCENT * static_cast<double>(segment.position - segment.start) /
+           static_cast<double>(segment.end - segment.start);
 }
 
 // Row for one connection: number, a small bar for its part and how much came in. What the connection
@@ -134,9 +142,10 @@ controls::Grid partRow(size_t number, const dl::Segment& segment)
     controls::Grid row;
     row.ColumnSpacing(COLUMN_SPACING);
 
-    for (const xaml::GridLength width : {xaml::GridLength{.Value = NUMBER_COLUMN, .GridUnitType = xaml::GridUnitType::Pixel},
-                                         xaml::GridLength{.Value = 1, .GridUnitType = xaml::GridUnitType::Star},
-                                         xaml::GridLength{.Value = RECEIVED_COLUMN, .GridUnitType = xaml::GridUnitType::Pixel}}) {
+    for (const xaml::GridLength width :
+         {xaml::GridLength{.Value = NUMBER_COLUMN, .GridUnitType = xaml::GridUnitType::Pixel},
+          xaml::GridLength{.Value = 1, .GridUnitType = xaml::GridUnitType::Star},
+          xaml::GridLength{.Value = RECEIVED_COLUMN, .GridUnitType = xaml::GridUnitType::Pixel}}) {
         controls::ColumnDefinition const column;
         column.Width(width);
         row.ColumnDefinitions().Append(column);
@@ -182,7 +191,9 @@ void addDoneRange(const controls::Canvas& canvas, double left, double right)
     shapes::Rectangle const done;
     done.Width(std::max(1.0, right - left));
     done.Height(canvas.ActualHeight());
-    done.Fill(xaml::Application::Current().Resources().Lookup(winrt::box_value(L"AccentFillColorDefaultBrush"))
+    done.Fill(xaml::Application::Current()
+                  .Resources()
+                  .Lookup(winrt::box_value(L"AccentFillColorDefaultBrush"))
                   .as<xaml::Media::Brush>());
     controls::Canvas::SetLeft(done, left);
     canvas.Children().Append(done);
@@ -211,7 +222,7 @@ void drawDoneRanges(const controls::Canvas& canvas, const dl::DownloadProgress& 
     addDoneRange(canvas, width * static_cast<double>(cursor) / total, width);
 }
 
-}  // namespace
+} // namespace
 
 ProgressWindow::ProgressWindow(HICON icon, const dl::Settings& settings, Actions actions)
     : m_shell(shellOptions(), icon, settings), m_actions(std::move(actions))
@@ -345,11 +356,13 @@ void ProgressWindow::setDetailsVisible(bool visible)
 {
     m_detailsVisible = visible;
     element<xaml::UIElement>(L"ProgressDetails").Visibility(visibleWhen(visible));
-    element<controls::Primitives::ButtonBase>(L"ProgressDetailsButton").Content(winrt::box_value(winrt::hstring(dl::tr("progress.showDetails"))));
+    element<controls::Primitives::ButtonBase>(L"ProgressDetailsButton")
+        .Content(winrt::box_value(winrt::hstring(dl::tr("progress.showDetails"))));
     m_shell.fitToContent(COMPACT_HEIGHT);
 
     if (visible) {
-        element<controls::Primitives::ButtonBase>(L"ProgressDetailsButton").Content(winrt::box_value(winrt::hstring(dl::tr("progress.hideDetails"))));
+        element<controls::Primitives::ButtonBase>(L"ProgressDetailsButton")
+            .Content(winrt::box_value(winrt::hstring(dl::tr("progress.hideDetails"))));
         m_shell.fitToContent(WINDOW_HEIGHT);
     }
 }
@@ -398,7 +411,8 @@ void ProgressWindow::showNumbers(const dl::DownloadProgress& progress)
 
     element<controls::TextBlock>(L"ProgressSize").Text(sizeText(progress));
     element<controls::TextBlock>(L"ProgressReceived").Text(receivedText(progress));
-    element<controls::TextBlock>(L"ProgressSpeed").Text(dl::formatBytes(static_cast<uint64_t>(progress.bytesPerSecond)) + L"/s");
+    element<controls::TextBlock>(L"ProgressSpeed")
+        .Text(dl::formatBytes(static_cast<uint64_t>(progress.bytesPerSecond)) + L"/s");
     element<controls::TextBlock>(L"ProgressTimeLeft").Text(timeLeftText(progress));
     element<controls::TextBlock>(L"ProgressResumable").Text(resumableText(progress.resumable));
     element<controls::TextBlock>(L"ProgressPercent").Text(percentText(progress));
@@ -475,4 +489,4 @@ void ProgressWindow::finishIfCompleted(const dl::DownloadProgress& progress)
     }
 }
 
-}  // namespace Downloader
+} // namespace Downloader

@@ -1,11 +1,12 @@
 #include "Paths.h"
 
-#include "Environment.h"
-#include "PartFile.h"
-
 #include <windows.h>
+
 #include <knownfolders.h>
 #include <shlobj.h>
+
+#include "Environment.h"
+#include "PartFile.h"
 
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "ole32.lib")
@@ -42,7 +43,7 @@ std::wstring testDataDirectory()
     return environmentValue(std::wstring(DATA_DIRECTORY_VARIABLE));
 }
 
-}  // namespace
+} // namespace
 
 std::wstring defaultDownloadsDirectory()
 {
@@ -76,4 +77,4 @@ std::wstring downloadListPath()
     return joinPath(defaultDataDirectory(), std::wstring(LIST_FILE));
 }
 
-}  // namespace dl
+} // namespace dl

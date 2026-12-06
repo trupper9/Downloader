@@ -1,28 +1,27 @@
 // UnitTests.exe - Core tests (text, URLs, languages, segments, state, settings,
 // secrets, mark of the web and the local channel). Exits with 1 if any fails.
 
-#include "Check.h"
-
-#include "Localization.h"
-#include "Text.h"
-
-#include <windows.h>
-
-#include <fcntl.h>
-#include <io.h>
-
-#include <crtdbg.h>
-
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <format>
 
+#include <windows.h>
+
+#include <crtdbg.h>
+#include <fcntl.h>
+#include <io.h>
+
+#include "Check.h"
+#include "Localization.h"
+#include "Text.h"
+
 namespace test {
 
 namespace {
 
-struct Counters {
+struct Counters
+{
     int failures = 0;
     int checks = 0;
     bool currentFailed = false;
@@ -34,7 +33,7 @@ Counters& counters()
     return instance;
 }
 
-}  // namespace
+} // namespace
 
 std::vector<Case>& registry()
 {
@@ -136,7 +135,8 @@ namespace {
 
 // Each test runs twice: the first run warms caches and statics, and the second one must give back
 // everything it took. Handles are always measured; heap memory only in Debug (CRT debug heap).
-struct ResourceSnapshot {
+struct ResourceSnapshot
+{
 #ifdef _DEBUG
     _CrtMemState heap{};
 #endif
@@ -239,9 +239,9 @@ int runAll()
     return 0;
 }
 
-}  // namespace
+} // namespace
 
-}  // namespace test
+} // namespace test
 
 int main()
 {

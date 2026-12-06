@@ -17,8 +17,13 @@ constexpr int WINDOW_HEIGHT = 300;
 
 WindowShellOptions shellOptions()
 {
-    return {.xamlResource = IDR_DUPLICATE_WINDOW_XAML, .title = dl::tr("duplicate.title"), .titleBarElement = L"DuplicateTitleBar", .width = WINDOW_WIDTH, .height = WINDOW_HEIGHT,
-            .dialog = true, .fitHeight = true};
+    return {.xamlResource = IDR_DUPLICATE_WINDOW_XAML,
+            .title = dl::tr("duplicate.title"),
+            .titleBarElement = L"DuplicateTitleBar",
+            .width = WINDOW_WIDTH,
+            .height = WINDOW_HEIGHT,
+            .dialog = true,
+            .fitHeight = true};
 }
 
 bool isChecked(const controls::RadioButton& button)
@@ -27,10 +32,9 @@ bool isChecked(const controls::RadioButton& button)
     return checked && checked.Value();
 }
 
-}  // namespace
+} // namespace
 
-DuplicateWindow::DuplicateWindow(HICON icon, const dl::Settings& settings)
-    : m_shell(shellOptions(), icon, settings)
+DuplicateWindow::DuplicateWindow(HICON icon, const dl::Settings& settings) : m_shell(shellOptions(), icon, settings)
 {
     enableMiddleTrim(m_shell.element<controls::TextBlock>(L"DuplicateUrl"));
     m_shell.element<controls::Button>(L"DuplicateOk").Click([this](auto&&, auto&&) { decide(selected()); });
@@ -95,4 +99,4 @@ dl::DuplicatePolicy DuplicateWindow::selected() const
     return dl::DuplicatePolicy::Overwrite;
 }
 
-}  // namespace Downloader
+} // namespace Downloader

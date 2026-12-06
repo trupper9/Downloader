@@ -1,18 +1,17 @@
-#include "Check.h"
-
-#include "DownloadManager.h"
-#include "Pipe.h"
-#include "Secrets.h"
-#include "TestFiles.h"
-#include "Zone.h"
-
-#include <windows.h>
-
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
 #include <thread>
+
+#include <windows.h>
+
+#include "Check.h"
+#include "DownloadManager.h"
+#include "Pipe.h"
+#include "Secrets.h"
+#include "TestFiles.h"
+#include "Zone.h"
 
 // Secrets on disk, cookies in the download list, mark of the web and the local channel between processes.
 
@@ -85,7 +84,7 @@ bool appIsRunning()
     return WaitNamedPipeW(dl::appPipeName().c_str(), 1) != FALSE || GetLastError() == ERROR_SEM_TIMEOUT;
 }
 
-}  // namespace
+} // namespace
 
 TEST_CASE(pipeDeliversMessagesToTheServer)
 {

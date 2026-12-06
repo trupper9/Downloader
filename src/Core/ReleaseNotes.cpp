@@ -93,7 +93,7 @@ NoteLine noteFrom(std::wstring_view line)
     return {.kind = NoteKind::Paragraph, .text = plainText(line)};
 }
 
-}  // namespace
+} // namespace
 
 std::vector<NoteLine> parseReleaseNotes(std::wstring_view markdown)
 {
@@ -124,4 +124,4 @@ std::vector<NoteLine> parseReleaseNotes(std::wstring_view markdown)
     return notes;
 }
 
-}  // namespace dl
+} // namespace dl

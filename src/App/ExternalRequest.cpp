@@ -2,12 +2,12 @@
 
 #include "ExternalRequest.h"
 
-#include "Text.h"
-
-#include <span>
 #include <algorithm>
 #include <array>
+#include <span>
 #include <vector>
+
+#include "Text.h"
 
 namespace Downloader {
 
@@ -19,7 +19,8 @@ constexpr std::wstring_view ACTION_ADD = L"add";
 constexpr std::wstring_view ACTION_SHOW = L"show";
 constexpr std::wstring_view ACTION_TRAY = L"tray";
 
-struct HeaderField {
+struct HeaderField
+{
     std::wstring_view jsonKey;
     std::wstring_view headerName;
 };
@@ -75,7 +76,7 @@ void setString(JsonObject& object, std::wstring_view key, std::wstring_view valu
     object.SetNamedValue(winrt::hstring(key), winrt::Windows::Data::Json::JsonValue::CreateStringValue(value));
 }
 
-}  // namespace
+} // namespace
 
 bool isWebUrl(const std::wstring& text)
 {
@@ -153,4 +154,4 @@ std::optional<ExternalRequest> parseExternalRequest(const std::string& message)
     return request;
 }
 
-}  // namespace Downloader
+} // namespace Downloader

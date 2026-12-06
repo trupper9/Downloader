@@ -7,7 +7,8 @@ namespace Downloader {
 
 // One row of the list: builds the elements from Ui/DownloadRow.xaml and updates them
 // directly on every engine notice (no binding).
-class DownloadRow {
+class DownloadRow
+{
 public:
     DownloadRow(uint64_t id, const dl::DownloadRequest& request);
 
@@ -41,6 +42,6 @@ private:
 // Download id kept in the Tag of the row element (to map the list selection).
 std::optional<uint64_t> rowIdOf(const winrt::Windows::Foundation::IInspectable& element);
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_DOWNLOAD_ROW_H
+#endif // DOWNLOADER_APP_DOWNLOAD_ROW_H

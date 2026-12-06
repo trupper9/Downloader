@@ -16,7 +16,7 @@ void queueRequest(const winrt::Microsoft::UI::Dispatching::DispatcherQueue& queu
     queue.TryEnqueue([window, shared] { window->handleExternal(*shared); });
 }
 
-}  // namespace
+} // namespace
 
 void App::OnLaunched([[maybe_unused]] const winrt::Microsoft::UI::Xaml::LaunchActivatedEventArgs& args)
 {
@@ -81,4 +81,4 @@ winrt::Microsoft::UI::Xaml::XamlTypeInfo::XamlControlsXamlMetaDataProvider& App:
     return m_controlsProvider;
 }
 
-}  // namespace Downloader
+} // namespace Downloader

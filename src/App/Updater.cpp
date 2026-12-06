@@ -2,9 +2,8 @@
 
 #include "Updater.h"
 
-#include "Environment.h"
-
 #include "BrowserIntegration.h"
+#include "Environment.h"
 #include "ExternalRequest.h"
 #include "Localization.h"
 #include "Shell.h"
@@ -69,16 +68,15 @@ void onUninstalling([[maybe_unused]] void* context, [[maybe_unused]] const char*
     setStartWithWindows(false);
 }
 
-}  // namespace
+} // namespace
 
-struct Updater::State {
+struct Updater::State
+{
     std::optional<Velopack::UpdateInfo> pending;
 };
 
-Updater::Updater()
-    : m_state(std::make_unique<State>())
-{
-}
+Updater::Updater() : m_state(std::make_unique<State>())
+{}
 
 Updater::~Updater() = default;
 
@@ -183,4 +181,4 @@ void runInstallerHooks()
         .Run();
 }
 
-}  // namespace Downloader
+} // namespace Downloader

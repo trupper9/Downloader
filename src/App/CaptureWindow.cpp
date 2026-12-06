@@ -2,6 +2,8 @@
 
 #include "CaptureWindow.h"
 
+#include <filesystem>
+
 #include "Dialogs.h"
 #include "ExternalRequest.h"
 #include "Localization.h"
@@ -10,8 +12,6 @@
 #include "Text.h"
 #include "WindowHelpers.h"
 #include "resource.h"
-
-#include <filesystem>
 
 namespace Downloader {
 
@@ -25,8 +25,13 @@ constexpr std::wstring_view SEPARATOR = L"  ·  ";
 
 WindowShellOptions shellOptions()
 {
-    return {.xamlResource = IDR_CAPTURE_WINDOW_XAML, .title = dl::tr("capture.title"), .titleBarElement = L"CaptureTitleBar", .width = WINDOW_WIDTH,
-            .height = WINDOW_HEIGHT, .dialog = true, .fitHeight = true};
+    return {.xamlResource = IDR_CAPTURE_WINDOW_XAML,
+            .title = dl::tr("capture.title"),
+            .titleBarElement = L"CaptureTitleBar",
+            .width = WINDOW_WIDTH,
+            .height = WINDOW_HEIGHT,
+            .dialog = true,
+            .fitHeight = true};
 }
 
 std::wstring initialFileName(const dl::NewDownload& proposal)
@@ -78,7 +83,7 @@ std::wstring categoryNameOf(const winrt::Windows::Foundation::IInspectable& item
     return std::wstring(winrt::unbox_value<winrt::hstring>(item.as<controls::ComboBoxItem>().Tag()));
 }
 
-}  // namespace
+} // namespace
 
 CaptureWindow::CaptureWindow(HICON icon, const dl::Settings& settings)
     : m_shell(shellOptions(), icon, settings), m_settings(settings)
@@ -152,7 +157,8 @@ void CaptureWindow::bindElements()
     // The window is reused and, when it shows again, WinUI gives focus back to the last button used:
     // without this, after "Download later" the Enter of the next capture would postpone instead of start.
     m_shell.window().Activated([this](auto&&, const winrt::Microsoft::UI::Xaml::WindowActivatedEventArgs& args) {
-        if (!m_focusStart || args.WindowActivationState() == winrt::Microsoft::UI::Xaml::WindowActivationState::Deactivated) {
+        if (!m_focusStart ||
+            args.WindowActivationState() == winrt::Microsoft::UI::Xaml::WindowActivationState::Deactivated) {
             return;
         }
 
@@ -332,4 +338,4 @@ void CaptureWindow::browse()
     setPath(*chosen);
 }
 
-}  // namespace Downloader
+} // namespace Downloader

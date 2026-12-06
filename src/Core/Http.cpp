@@ -1,12 +1,12 @@
 #include "Http.h"
 
-#include "Localization.h"
-#include "Text.h"
-
 #include <algorithm>
 #include <array>
 #include <format>
 #include <stdexcept>
+
+#include "Localization.h"
+#include "Text.h"
 
 #pragma comment(lib, "winhttp.lib")
 
@@ -36,7 +36,8 @@ bool isOriginBound(const std::wstring& header)
                                [&lower](std::wstring_view name) { return lower.starts_with(name); });
 }
 
-struct UrlParts {
+struct UrlParts
+{
     std::wstring host;
     std::wstring pathAndQuery;
     INTERNET_PORT port = 0;
@@ -117,7 +118,8 @@ DWORD openRequestFlags(bool secure)
 
 constexpr uint32_t HTTP_UNAUTHORIZED = 401;
 
-struct AccessType {
+struct AccessType
+{
     ProxyConfig::Kind kind;
     DWORD access;
 };
@@ -141,10 +143,10 @@ HINTERNET openSession(const std::wstring& userAgent, const ProxyConfig& proxy)
 }
 
 // From the strongest scheme to the weakest: the first one the server accepts is used.
-constexpr std::array<DWORD, 4> AUTH_PREFERENCE = {
-    WINHTTP_AUTH_SCHEME_NEGOTIATE, WINHTTP_AUTH_SCHEME_NTLM, WINHTTP_AUTH_SCHEME_DIGEST, WINHTTP_AUTH_SCHEME_BASIC};
+constexpr std::array<DWORD, 4> AUTH_PREFERENCE = {WINHTTP_AUTH_SCHEME_NEGOTIATE, WINHTTP_AUTH_SCHEME_NTLM,
+                                                  WINHTTP_AUTH_SCHEME_DIGEST, WINHTTP_AUTH_SCHEME_BASIC};
 
-}  // namespace
+} // namespace
 
 void keepOnlyForOrigin(RequestSpec& spec, const std::wstring& originalUrl)
 {
@@ -212,8 +214,7 @@ HINTERNET HttpSession::handle() const
 
 HttpRequest::HttpRequest(const HttpSession& session, RequestSpec spec)
     : m_session(session), m_spec(std::move(spec)), m_url(m_spec.url)
-{
-}
+{}
 
 HttpRequest::~HttpRequest()
 {
@@ -390,7 +391,8 @@ bool HttpRequest::answerAuthentication(HINTERNET request)
         return false;
     }
 
-    return WinHttpSetCredentials(request, target, *scheme, login.user.c_str(), login.password.c_str(), nullptr) != FALSE;
+    return WinHttpSetCredentials(request, target, *scheme, login.user.c_str(), login.password.c_str(), nullptr) !=
+           FALSE;
 }
 
 uint32_t HttpRequest::status() const
@@ -512,4 +514,4 @@ void HttpRequest::closeHandles()
     }
 }
 
-}  // namespace dl
+} // namespace dl

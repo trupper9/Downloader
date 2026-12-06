@@ -1,11 +1,11 @@
 #include "PartFile.h"
 
-#include "Http.h"
-#include "Localization.h"
+#include <bit>
 
 #include <winioctl.h>
 
-#include <bit>
+#include "Http.h"
+#include "Localization.h"
 
 namespace dl {
 
@@ -16,7 +16,8 @@ constexpr int DWORD_BITS = 32;
 
 // Same layout as OVERLAPPED, whose file offset sits inside a union. Filling this plain struct and
 // copying it with std::bit_cast sets the offset without touching the union.
-struct OverlappedFields {
+struct OverlappedFields
+{
     ULONG_PTR internal = 0;
     ULONG_PTR internalHigh = 0;
     DWORD offset = 0;
@@ -34,7 +35,7 @@ OVERLAPPED overlappedAt(uint64_t offset)
     return std::bit_cast<OVERLAPPED>(fields);
 }
 
-}  // namespace
+} // namespace
 
 PartFile::~PartFile()
 {
@@ -174,4 +175,4 @@ std::wstring joinPath(const std::wstring& directory, const std::wstring& fileNam
     return directory + L"\\" + fileName;
 }
 
-}  // namespace dl
+} // namespace dl

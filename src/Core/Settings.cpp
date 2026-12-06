@@ -1,5 +1,10 @@
 #include "Settings.h"
 
+#include <algorithm>
+#include <array>
+#include <functional>
+#include <sstream>
+
 #include "Http.h"
 #include "Localization.h"
 #include "PartFile.h"
@@ -7,11 +12,6 @@
 #include "Secrets.h"
 #include "StateFile.h"
 #include "Text.h"
-
-#include <algorithm>
-#include <array>
-#include <functional>
-#include <sstream>
 
 namespace dl {
 
@@ -31,7 +31,8 @@ constexpr std::wstring_view DEFAULT_IGNORED_SITES =
     L"ecom.cimetz.com *.voice2page.com play-utx.playmycnvs.com";
 
 // Name and folder come in the app language the first time the settings are created.
-struct DefaultCategory {
+struct DefaultCategory
+{
     std::string_view nameKey;
     std::wstring_view extensions;
 };
@@ -48,7 +49,8 @@ constexpr std::array<DefaultCategory, 5> DEFAULT_CATEGORIES = {{
 using Reader = std::function<void(Settings&, const std::wstring&)>;
 using Writer = std::function<std::wstring(const Settings&)>;
 
-struct Field {
+struct Field
+{
     std::wstring_view key;
     Reader read;
     Writer write;
@@ -112,35 +114,35 @@ constexpr std::array<std::pair<ProxyMode, std::wstring_view>, 4> PROXY_NAMES = {
     {ProxyMode::Socks, L"socks"},
 }};
 
-Field boolField(std::wstring_view key, bool Settings::*member)
+Field boolField(std::wstring_view key, bool Settings::* member)
 {
     return {.key = key,
             .read = [member](Settings& s, const std::wstring& v) { s.*member = v == TRUE_TEXT; },
             .write = [member](const Settings& s) { return boolText(s.*member); }};
 }
 
-Field intField(std::wstring_view key, int Settings::*member)
+Field intField(std::wstring_view key, int Settings::* member)
 {
     return {.key = key,
             .read = [member](Settings& s, const std::wstring& v) { s.*member = toInt(v, s.*member); },
             .write = [member](const Settings& s) { return std::to_wstring(s.*member); }};
 }
 
-Field bytesField(std::wstring_view key, uint64_t Settings::*member)
+Field bytesField(std::wstring_view key, uint64_t Settings::* member)
 {
     return {.key = key,
             .read = [member](Settings& s, const std::wstring& v) { s.*member = parseUnsigned(v).value_or(s.*member); },
             .write = [member](const Settings& s) { return std::to_wstring(s.*member); }};
 }
 
-Field textField(std::wstring_view key, std::wstring Settings::*member)
+Field textField(std::wstring_view key, std::wstring Settings::* member)
 {
     return {.key = key,
             .read = [member](Settings& s, const std::wstring& v) { s.*member = v; },
             .write = [member](const Settings& s) { return s.*member; }};
 }
 
-Field wordsField(std::wstring_view key, std::vector<std::wstring> Settings::*member)
+Field wordsField(std::wstring_view key, std::vector<std::wstring> Settings::* member)
 {
     return {.key = key,
             .read = [member](Settings& s, const std::wstring& v) { s.*member = splitWords(v); },
@@ -265,7 +267,8 @@ void readLogin(Settings& settings, const std::wstring& value)
         SiteLogin{.site = toLower(parts.at(0)), .user = parts.at(1), .password = unprotectSecret(parts.at(2))});
 }
 
-struct ListField {
+struct ListField
+{
     std::wstring_view key;
     Reader read;
     std::function<void(Settings&)> clear;
@@ -352,7 +355,7 @@ bool siteMatches(const std::wstring& url, const std::wstring& site)
     return hostMatches(hostOf(url), site.substr(0, slash)) && startsWith(pathOf(url), site.substr(slash));
 }
 
-}  // namespace
+} // namespace
 
 Settings defaultSettings()
 {
@@ -421,7 +424,8 @@ bool saveSettings(const std::wstring& path, const Settings& settings)
     }
 
     for (const Category& category : settings.categories) {
-        lines.emplace_back(L"category", joinFields({category.name, joinWords(category.extensions), category.directory}));
+        lines.emplace_back(L"category",
+                           joinFields({category.name, joinWords(category.extensions), category.directory}));
     }
 
     for (const ServerConnections& server : settings.serverConnections) {
@@ -455,7 +459,9 @@ std::optional<Category> categoryFor(const Settings& settings, const std::wstring
     }
 
     for (const Category& category : settings.categories) {
-        const auto matches = [&extension](const std::wstring& pattern) { return wildcardMatch(extension, pattern); };
+        const auto matches = [&extension](const std::wstring& pattern) {
+            return wildcardMatch(extension, pattern);
+        };
 
         if (std::ranges::any_of(category.extensions, matches)) {
             return category;
@@ -581,4 +587,4 @@ std::wstring joinWords(const std::vector<std::wstring>& words)
     return text;
 }
 
-}  // namespace dl
+} // namespace dl

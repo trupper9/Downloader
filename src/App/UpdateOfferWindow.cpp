@@ -20,8 +20,13 @@ constexpr std::wstring_view BULLET = L"•";
 
 WindowShellOptions shellOptions()
 {
-    return {.xamlResource = IDR_UPDATE_OFFER_WINDOW_XAML, .title = dl::tr("updateOffer.windowTitle"), .titleBarElement = L"UpdateOfferTitleBar", .width = WINDOW_WIDTH,
-            .height = WINDOW_HEIGHT, .dialog = true, .fitHeight = false};
+    return {.xamlResource = IDR_UPDATE_OFFER_WINDOW_XAML,
+            .title = dl::tr("updateOffer.windowTitle"),
+            .titleBarElement = L"UpdateOfferTitleBar",
+            .width = WINDOW_WIDTH,
+            .height = WINDOW_HEIGHT,
+            .dialog = true,
+            .fitHeight = false};
 }
 
 xaml::Style namedStyle(std::wstring_view name)
@@ -70,10 +75,9 @@ xaml::UIElement noteElement(const dl::NoteLine& note)
     return block;
 }
 
-}  // namespace
+} // namespace
 
-UpdateOfferWindow::UpdateOfferWindow(HICON icon, const dl::Settings& settings)
-    : m_shell(shellOptions(), icon, settings)
+UpdateOfferWindow::UpdateOfferWindow(HICON icon, const dl::Settings& settings) : m_shell(shellOptions(), icon, settings)
 {
     m_shell.element<controls::Button>(L"UpdateOfferLater").Click([this](auto&&, auto&&) { m_shell.dismiss(); });
     m_shell.element<controls::Button>(L"UpdateOfferAccept").Click([this](auto&&, auto&&) {
@@ -86,8 +90,8 @@ UpdateOfferWindow::UpdateOfferWindow(HICON icon, const dl::Settings& settings)
     });
 }
 
-void UpdateOfferWindow::open(const UpdateOffer& offer, const std::wstring& currentVersion,
-                             const dl::Settings& settings, std::function<void()> accepted)
+void UpdateOfferWindow::open(const UpdateOffer& offer, const std::wstring& currentVersion, const dl::Settings& settings,
+                             std::function<void()> accepted)
 {
     m_accepted = std::move(accepted);
     m_shell.applyAppearance(settings);
@@ -117,4 +121,4 @@ void UpdateOfferWindow::showNotes(const std::wstring& markdown)
     }
 }
 
-}  // namespace Downloader
+} // namespace Downloader

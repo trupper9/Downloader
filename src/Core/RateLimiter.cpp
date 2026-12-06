@@ -11,7 +11,7 @@ namespace {
 constexpr std::chrono::milliseconds SPEED_BURST{250};
 constexpr std::chrono::milliseconds SLEEP_SLICE{50};
 
-}  // namespace
+} // namespace
 
 void RateLimiter::setLimit(uint64_t bytesPerSecond)
 {
@@ -92,4 +92,4 @@ RateLimiter::Clock::time_point RateLimiter::reserve(Bucket& bucket, uint64_t byt
     return bucket.nextFree;
 }
 
-}  // namespace dl
+} // namespace dl

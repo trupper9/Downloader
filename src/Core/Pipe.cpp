@@ -1,15 +1,15 @@
 #include "Pipe.h"
 
-#include "Environment.h"
+#include <exception>
+#include <format>
+#include <functional>
+#include <vector>
 
 #include <windows.h>
 
 #include <sddl.h>
 
-#include <exception>
-#include <format>
-#include <functional>
-#include <vector>
+#include "Environment.h"
 
 #pragma comment(lib, "advapi32.lib")
 
@@ -113,7 +113,8 @@ bool serverIsCurrentUser(HANDLE pipe)
 }
 
 // DACL with only the current user and SYSTEM: other users cannot even open the pipe.
-class OwnerOnlySecurity {
+class OwnerOnlySecurity
+{
 public:
     OwnerOnlySecurity()
     {
@@ -130,10 +131,7 @@ public:
         m_attributes.bInheritHandle = FALSE;
     }
 
-    ~OwnerOnlySecurity()
-    {
-        LocalFree(m_descriptor);
-    }
+    ~OwnerOnlySecurity() { LocalFree(m_descriptor); }
 
     OwnerOnlySecurity(const OwnerOnlySecurity&) = delete;
     OwnerOnlySecurity& operator=(const OwnerOnlySecurity&) = delete;
@@ -182,7 +180,7 @@ std::string readAll(HANDLE pipe)
     return message;
 }
 
-}  // namespace
+} // namespace
 
 std::wstring appPipeName()
 {
@@ -291,4 +289,4 @@ void PipeServer::serve()
     }
 }
 
-}  // namespace dl
+} // namespace dl

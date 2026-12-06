@@ -7,7 +7,7 @@ namespace {
 constexpr std::chrono::seconds WINDOW{3};
 constexpr size_t MIN_SAMPLES = 2;
 
-}  // namespace
+} // namespace
 
 void SpeedMeter::sample(uint64_t totalBytes, Clock::time_point now)
 {
@@ -40,4 +40,4 @@ void SpeedMeter::reset()
     m_samples.clear();
 }
 
-}  // namespace dl
+} // namespace dl

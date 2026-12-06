@@ -1,12 +1,13 @@
 #include "Secrets.h"
 
-#include <windows.h>
-#include <dpapi.h>
-#include <wincrypt.h>
-
 #include <cstring>
 #include <string_view>
 #include <vector>
+
+#include <windows.h>
+
+#include <dpapi.h>
+#include <wincrypt.h>
 
 #pragma comment(lib, "crypt32.lib")
 
@@ -43,7 +44,7 @@ std::vector<BYTE> fromBase64(const std::wstring& text)
     return bytes;
 }
 
-}  // namespace
+} // namespace
 
 std::wstring protectSecret(const std::wstring& plain)
 {
@@ -92,4 +93,4 @@ std::wstring unprotectSecret(const std::wstring& protectedBase64)
     return plain;
 }
 
-}  // namespace dl
+} // namespace dl
