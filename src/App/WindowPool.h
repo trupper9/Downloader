@@ -12,14 +12,12 @@ namespace Downloader {
 // when the window is closed it goes back to the pool. There is always a free one warmed up,
 // so the next opening does not pay for building the window.
 template <typename Window>
-class WindowPool {
+class WindowPool
+{
 public:
     using Factory = std::function<std::unique_ptr<Window>()>;
 
-    explicit WindowPool(Factory factory)
-        : m_factory(std::move(factory))
-    {
-    }
+    explicit WindowPool(Factory factory) : m_factory(std::move(factory)) {}
 
     Window& acquire()
     {
@@ -71,6 +69,6 @@ private:
     std::vector<Window*> m_idle;
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_WINDOW_POOL_H
+#endif // DOWNLOADER_APP_WINDOW_POOL_H

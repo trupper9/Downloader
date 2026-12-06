@@ -13,19 +13,22 @@ namespace test {
 
 using TestFunction = void (*)();
 
-struct Case {
+struct Case
+{
     const char* name;
     TestFunction run;
 };
 
 std::vector<Case>& registry();
 
-struct Registrar {
+struct Registrar
+{
     Registrar(const char* name, TestFunction run) noexcept;
 };
 
 // Where a check is written in the source.
-struct Location {
+struct Location
+{
     const char* file = "";
     int line = 0;
 };
@@ -62,21 +65,20 @@ void checkEqual(const Actual& actual, const Expected& expected, const Location& 
     report(passed, where, expression, "got " + describe(actual) + ", expected " + describe(expected));
 }
 
-}  // namespace test
+} // namespace test
 
 // Each test is a static function of its own type in an unnamed namespace, registered before main.
-#define TEST_CASE(name)                                             \
-    namespace {                                                     \
-    struct name##Case {                                             \
-        static void run();                                          \
-    };                                                              \
-    const test::Registrar name##Registrar(#name, &name##Case::run); \
-    }                                                               \
+#define TEST_CASE(name)                                                                                                \
+    namespace {                                                                                                        \
+    struct name##Case                                                                                                  \
+    {                                                                                                                  \
+        static void run();                                                                                             \
+    };                                                                                                                 \
+    const test::Registrar name##Registrar(#name, &name##Case::run);                                                    \
+    }                                                                                                                  \
     void name##Case::run()
 
-#define CHECK(condition) \
-    test::report(static_cast<bool>(condition), test::Location{__FILE__, __LINE__}, #condition, "")
-#define CHECK_EQ(actual, expected) \
-    test::checkEqual((actual), (expected), test::Location{__FILE__, __LINE__}, #actual)
+#define CHECK(condition) test::report(static_cast<bool>(condition), test::Location{__FILE__, __LINE__}, #condition, "")
+#define CHECK_EQ(actual, expected) test::checkEqual((actual), (expected), test::Location{__FILE__, __LINE__}, #actual)
 
-#endif  // DOWNLOADER_TESTS_CHECK_H
+#endif // DOWNLOADER_TESTS_CHECK_H

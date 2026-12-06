@@ -4,11 +4,16 @@
 
 namespace Downloader {
 
-ListEditor::ListEditor(winrt::Microsoft::UI::Xaml::Controls::ListView list, const winrt::Microsoft::UI::Xaml::Controls::Button& add,
+ListEditor::ListEditor(winrt::Microsoft::UI::Xaml::Controls::ListView list,
+                       const winrt::Microsoft::UI::Xaml::Controls::Button& add,
                        winrt::Microsoft::UI::Xaml::Controls::Button remove, Callbacks callbacks)
     : m_list(std::move(list)), m_remove(std::move(remove)), m_callbacks(std::move(callbacks))
 {
-    m_list.SelectionChanged([this](auto&&, auto&&) { m_callbacks.selected(selected()); m_remove.IsEnabled(selected().has_value()); });
+    m_list.SelectionChanged([this](auto&&, auto&&) {
+        m_callbacks.selected(selected());
+        m_remove.IsEnabled(selected().has_value());
+    });
+
     add.Click([this](auto&&, auto&&) {
         m_callbacks.add();
         reload();
@@ -76,4 +81,4 @@ void ListEditor::select(std::optional<size_t> index)
     m_callbacks.selected(index);
 }
 
-}  // namespace Downloader
+} // namespace Downloader

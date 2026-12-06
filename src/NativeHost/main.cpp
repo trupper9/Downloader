@@ -3,24 +3,25 @@
 // on stdin and waits for the answer in the same format on stdout. The message is passed to the app
 // through the named pipe; if the app is closed, it is opened first.
 
+#include <windows.h>
+
+#include <shellapi.h>
+
 #include "Paths.h"
 #include "Pipe.h"
 #include "Settings.h"
 #include "Text.h"
 
-#include <windows.h>
-#include <shellapi.h>
-
 #pragma comment(lib, "shell32.lib")
 
 #include <algorithm>
 #include <bit>
-#include <cstddef>
-#include <span>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 #include <thread>
 
@@ -176,8 +177,8 @@ bool calledByOurExtension()
     const std::span<LPWSTR> all(arguments, static_cast<size_t>(count));
     // The first argument is the program itself.
     const bool allowed = count > 1 && std::ranges::any_of(all.subspan(1), [](const wchar_t* argument) {
-        return std::wstring_view(argument) == dl::EXTENSION_ORIGIN;
-    });
+                             return std::wstring_view(argument) == dl::EXTENSION_ORIGIN;
+                         });
 
     LocalFree(static_cast<HLOCAL>(arguments));
 
@@ -213,11 +214,10 @@ std::string configReply()
 {
     const dl::Settings settings = dl::loadSettings(dl::settingsFilePath());
 
-    return R"({"ok":true,"captureTypes":)" + jsonList(settings.captureExtensions) +
-           R"(,"ignoredSites":)" + jsonList(settings.ignoredSites) +
-           R"(,"preventKeys":)" + std::to_string(settings.preventCaptureKeys) +
-           R"(,"forceKeys":)" + std::to_string(settings.forceCaptureKeys) +
-           R"(,"captureMenu":)" + jsonBool(settings.captureContextMenu) + "}";
+    return R"({"ok":true,"captureTypes":)" + jsonList(settings.captureExtensions) + R"(,"ignoredSites":)" +
+           jsonList(settings.ignoredSites) + R"(,"preventKeys":)" + std::to_string(settings.preventCaptureKeys) +
+           R"(,"forceKeys":)" + std::to_string(settings.forceCaptureKeys) + R"(,"captureMenu":)" +
+           jsonBool(settings.captureContextMenu) + "}";
 }
 
 std::string reply(bool ok, std::string_view error)
@@ -229,10 +229,10 @@ std::string reply(bool ok, std::string_view error)
     return std::string(R"({"ok":false,"error":)") + jsonString(dl::fromUtf8(error)) + "}";
 }
 
-}  // namespace
+} // namespace
 
 int WINAPI wWinMain([[maybe_unused]] HINSTANCE hInstance, [[maybe_unused]] HINSTANCE hPrevInstance,
-                   [[maybe_unused]] PWSTR lpCmdLine, [[maybe_unused]] int nShowCmd)
+                    [[maybe_unused]] PWSTR lpCmdLine, [[maybe_unused]] int nShowCmd)
 {
     SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
 

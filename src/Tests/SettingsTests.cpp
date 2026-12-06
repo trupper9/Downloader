@@ -1,5 +1,4 @@
 #include "Check.h"
-
 #include "DownloadManager.h"
 #include "Localization.h"
 #include "Settings.h"
@@ -21,7 +20,7 @@ std::wstring categoryName(const dl::Settings& settings, const std::wstring& file
     return category->name;
 }
 
-}  // namespace
+} // namespace
 
 // Settings: defaults, save/load, and the derived rules (category, sites, connections, logins).
 
@@ -42,7 +41,7 @@ dl::Settings sampleSettings()
     return settings;
 }
 
-}  // namespace
+} // namespace
 
 TEST_CASE(defaultsAreSensible)
 {

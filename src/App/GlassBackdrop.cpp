@@ -46,10 +46,10 @@ Color withAlpha(Color color, int percent)
     return color;
 }
 
-}  // namespace
+} // namespace
 
-GlassBackdrop::GlassBackdrop(winrt::Microsoft::UI::Xaml::Window  window,
-                             winrt::Microsoft::UI::Xaml::FrameworkElement  root)
+GlassBackdrop::GlassBackdrop(winrt::Microsoft::UI::Xaml::Window window,
+                             winrt::Microsoft::UI::Xaml::FrameworkElement root)
     : m_window(std::move(window)), m_root(std::move(root))
 {
     if (!backdrops::DesktopAcrylicController::IsSupported()) {
@@ -66,10 +66,12 @@ GlassBackdrop::GlassBackdrop(winrt::Microsoft::UI::Xaml::Window  window,
     m_controller.SetSystemBackdropConfiguration(m_configuration);
 
     // When not focused, Windows would swap the glass for a solid color; the "keep the glass" option stops it.
-    m_activatedToken = m_window.Activated([this](auto&&, const winrt::Microsoft::UI::Xaml::WindowActivatedEventArgs& args) {
-        const bool focused = args.WindowActivationState() != winrt::Microsoft::UI::Xaml::WindowActivationState::Deactivated;
-        m_configuration.IsInputActive(focused || m_keepWhenInactive);
-    });
+    m_activatedToken =
+        m_window.Activated([this](auto&&, const winrt::Microsoft::UI::Xaml::WindowActivatedEventArgs& args) {
+            const bool focused =
+                args.WindowActivationState() != winrt::Microsoft::UI::Xaml::WindowActivationState::Deactivated;
+            m_configuration.IsInputActive(focused || m_keepWhenInactive);
+        });
 
     m_themeToken = m_root.ActualThemeChanged([this](auto&&, auto&&) { updateTheme(); });
     // The glass must be released while the window still exists (inside Closed); releasing it after
@@ -157,4 +159,4 @@ bool GlassBackdrop::isDark() const
     return m_root.ActualTheme() == ElementTheme::Dark;
 }
 
-}  // namespace Downloader
+} // namespace Downloader

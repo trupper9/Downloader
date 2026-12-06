@@ -19,13 +19,18 @@ constexpr int WINDOW_HEIGHT = 190;
 
 WindowShellOptions shellOptions()
 {
-    return {.xamlResource = IDR_COMPLETED_WINDOW_XAML, .title = dl::tr("completed.title"), .titleBarElement = L"CompletedTitleBar", .width = WINDOW_WIDTH, .height = WINDOW_HEIGHT, .dialog = true, .fitHeight = true};
+    return {.xamlResource = IDR_COMPLETED_WINDOW_XAML,
+            .title = dl::tr("completed.title"),
+            .titleBarElement = L"CompletedTitleBar",
+            .width = WINDOW_WIDTH,
+            .height = WINDOW_HEIGHT,
+            .dialog = true,
+            .fitHeight = true};
 }
 
-}  // namespace
+} // namespace
 
-CompletedWindow::CompletedWindow(HICON icon, const dl::Settings& settings)
-    : m_shell(shellOptions(), icon, settings)
+CompletedWindow::CompletedWindow(HICON icon, const dl::Settings& settings) : m_shell(shellOptions(), icon, settings)
 {
     enableMiddleTrim(m_shell.element<controls::TextBlock>(L"CompletedName"));
     enableMiddleTrim(m_shell.element<controls::TextBlock>(L"CompletedPath"));
@@ -81,4 +86,4 @@ void CompletedWindow::onClosed(std::function<void()> callback)
     m_onClosed = std::move(callback);
 }
 
-}  // namespace Downloader
+} // namespace Downloader

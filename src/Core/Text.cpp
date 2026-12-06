@@ -1,13 +1,13 @@
 #include "Text.h"
 
-#include "Localization.h"
-
-#include <windows.h>
-
 #include <algorithm>
 #include <array>
 #include <cwctype>
 #include <format>
+
+#include <windows.h>
+
+#include "Localization.h"
 
 namespace dl {
 
@@ -23,9 +23,8 @@ constexpr wchar_t FIRST_PRINTABLE = 0x20;
 constexpr std::wstring_view DEFAULT_FILE_NAME = L"download";
 constexpr std::wstring_view INVALID_FILE_CHARS = L"<>:\"/\\|?*";
 constexpr std::array<std::wstring_view, 22> RESERVED_NAMES = {
-    L"con",  L"prn",  L"aux",  L"nul",  L"com1", L"com2", L"com3", L"com4",
-    L"com5", L"com6", L"com7", L"com8", L"com9", L"lpt1", L"lpt2", L"lpt3",
-    L"lpt4", L"lpt5", L"lpt6", L"lpt7", L"lpt8", L"lpt9"};
+    L"con",  L"prn",  L"aux",  L"nul",  L"com1", L"com2", L"com3", L"com4", L"com5", L"com6", L"com7",
+    L"com8", L"com9", L"lpt1", L"lpt2", L"lpt3", L"lpt4", L"lpt5", L"lpt6", L"lpt7", L"lpt8", L"lpt9"};
 constexpr std::array<std::wstring_view, 5> BYTE_UNITS = {L"B", L"KB", L"MB", L"GB", L"TB"};
 constexpr double BYTES_PER_UNIT = 1024.0;
 constexpr wchar_t DELETE_CHAR = 0x7F;
@@ -55,7 +54,8 @@ size_t authorityStart(std::wstring_view url)
 {
     const size_t separator = url.find(SCHEME_SEPARATOR);
 
-    if (separator == std::wstring_view::npos || url.substr(0, separator).find_first_of(AUTHORITY_END) != std::wstring_view::npos) {
+    if (separator == std::wstring_view::npos ||
+        url.substr(0, separator).find_first_of(AUTHORITY_END) != std::wstring_view::npos) {
         return std::wstring_view::npos;
     }
 
@@ -170,7 +170,7 @@ std::wstring decodeExtendedValue(std::wstring_view value)
     return percentDecode(std::wstring_view(trimmed).substr(secondQuote + 1));
 }
 
-}  // namespace
+} // namespace
 
 std::string toUtf8(std::wstring_view text)
 {
@@ -178,11 +178,10 @@ std::string toUtf8(std::wstring_view text)
         return {};
     }
 
-    const int size = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
-                                         nullptr, 0, nullptr, nullptr);
+    const int size =
+        WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
     std::string result(static_cast<size_t>(size), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), size,
-                        nullptr, nullptr);
+    WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), size, nullptr, nullptr);
 
     return result;
 }
@@ -193,8 +192,7 @@ std::wstring fromUtf8(std::string_view text)
         return {};
     }
 
-    const int size =
-        MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+    const int size = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
     std::wstring result(static_cast<size_t>(size), L'\0');
     MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), size);
 
@@ -422,7 +420,8 @@ std::wstring urlOrigin(std::wstring_view url)
     std::wstring const host = toLower(hostAndPort);
     const size_t closingBracket = host.rfind(L']');
     const size_t colon = host.rfind(L':');
-    const bool hasPort = colon != std::wstring::npos && (closingBracket == std::wstring::npos || colon > closingBracket);
+    const bool hasPort =
+        colon != std::wstring::npos && (closingBracket == std::wstring::npos || colon > closingBracket);
 
     if (hasPort) {
         return scheme + std::wstring(SCHEME_SEPARATOR) + host;
@@ -470,7 +469,8 @@ std::wstring formatDuration(uint64_t seconds)
         return std::format(L"{} min {:02} s", seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE);
     }
 
-    return std::format(L"{} h {:02} min", seconds / SECONDS_PER_HOUR, (seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+    return std::format(L"{} h {:02} min", seconds / SECONDS_PER_HOUR,
+                       (seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
 }
 
-}  // namespace dl
+} // namespace dl

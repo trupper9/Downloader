@@ -1,16 +1,17 @@
 #ifndef DOWNLOADER_APP_UPDATE_OFFER_WINDOW_H
 #define DOWNLOADER_APP_UPDATE_OFFER_WINDOW_H
 
-#include "Updater.h"
-#include "WindowShell.h"
-
 #include <functional>
 #include <string>
+
+#include "Updater.h"
+#include "WindowShell.h"
 
 namespace Downloader {
 
 // "A new version is out": shows the release notes and asks whether to update now or later.
-class UpdateOfferWindow {
+class UpdateOfferWindow
+{
 public:
     UpdateOfferWindow(HICON icon, const dl::Settings& settings);
 
@@ -25,6 +26,6 @@ private:
     std::function<void()> m_accepted;
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_UPDATE_OFFER_WINDOW_H
+#endif // DOWNLOADER_APP_UPDATE_OFFER_WINDOW_H

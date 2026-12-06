@@ -20,7 +20,7 @@ const wchar_t* systemAlias(SoundEvent event)
     return L"SystemAsterisk";
 }
 
-}  // namespace
+} // namespace
 
 void playSound(const dl::Settings& settings, SoundEvent event)
 {
@@ -46,4 +46,4 @@ void playSoundFile(const std::wstring& path, SoundEvent event)
     PlaySoundW(systemAlias(event), nullptr, SND_ALIAS | SND_ASYNC);
 }
 
-}  // namespace Downloader
+} // namespace Downloader

@@ -1,24 +1,26 @@
 #ifndef DOWNLOADER_APP_SETTINGS_WINDOW_H
 #define DOWNLOADER_APP_SETTINGS_WINDOW_H
 
+#include <functional>
+#include <memory>
+
 #include "FormControls.h"
 #include "Settings.h"
 #include "WindowShell.h"
-
-#include <functional>
-#include <memory>
 
 namespace Downloader {
 
 // Options window (tabs in a side navigation). Edits a copy of the
 // settings; "Save" hands over the copy, "Cancel" undoes the appearance preview.
 // Created once and reused: open() reloads the current settings.
-class SettingsWindow {
+class SettingsWindow
+{
 public:
-    struct Callbacks {
+    struct Callbacks
+    {
         std::function<void(const dl::Settings&)> save;
-        std::function<void(const dl::Settings&)> preview;  // live appearance
-        std::function<void()> checkUpdates;                  // "Procurar agora"
+        std::function<void(const dl::Settings&)> preview; // live appearance
+        std::function<void()> checkUpdates;               // "Procurar agora"
     };
 
     SettingsWindow(HICON icon, const dl::Settings& settings, Callbacks callbacks);
@@ -59,7 +61,7 @@ private:
 
     WindowShell m_shell;
 
-    Choice<std::wstring> m_language;  // empty = the Windows language
+    Choice<std::wstring> m_language; // empty = the Windows language
     Choice<int> m_preventKeys;
     Choice<int> m_forceKeys;
     Choice<dl::DuplicatePolicy> m_duplicates;
@@ -70,6 +72,6 @@ private:
     std::unique_ptr<ListEditor> m_logins;
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_SETTINGS_WINDOW_H
+#endif // DOWNLOADER_APP_SETTINGS_WINDOW_H

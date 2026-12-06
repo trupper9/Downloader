@@ -12,9 +12,10 @@ namespace dl {
 // missing in a language shows in English.
 constexpr std::wstring_view DEFAULT_LANGUAGE = L"en-US";
 
-struct LanguageInfo {
-    std::wstring tag;   // "pt-BR"
-    std::wstring name;  // "Português (Brasil)", in the language itself
+struct LanguageInfo
+{
+    std::wstring tag;  // "pt-BR"
+    std::wstring name; // "Português (Brasil)", in the language itself
 };
 
 // Languages built into the executable: LANG resources listed in src/Lang/Languages.rc.
@@ -46,6 +47,6 @@ std::wstring trf(std::string_view key, const Args&... args)
     }
 }
 
-}  // namespace dl
+} // namespace dl
 
-#endif  // DOWNLOADER_CORE_LOCALIZATION_H
+#endif // DOWNLOADER_CORE_LOCALIZATION_H

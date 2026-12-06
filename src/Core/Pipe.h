@@ -16,7 +16,8 @@ std::wstring appPipeName();
 // Sends a message (UTF-8) to the open app. Returns false if no app is listening.
 bool sendToApp(const std::string& message, std::chrono::milliseconds timeout);
 
-class PipeServer {
+class PipeServer
+{
 public:
     using Handler = std::function<void(const std::string& message)>;
 
@@ -36,6 +37,6 @@ private:
     std::thread m_thread;
 };
 
-}  // namespace dl
+} // namespace dl
 
-#endif  // DOWNLOADER_CORE_PIPE_H
+#endif // DOWNLOADER_CORE_PIPE_H

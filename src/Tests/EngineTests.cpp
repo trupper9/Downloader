@@ -1,20 +1,19 @@
-#include "Check.h"
+#include <atomic>
+#include <chrono>
+#include <cstdint>
 
+#include "Check.h"
 #include "Download.h"
 #include "RateLimiter.h"
 #include "SegmentMap.h"
 #include "StateFile.h"
 #include "TestFiles.h"
 
-#include <atomic>
-#include <chrono>
-#include <cstdint>
-
 namespace {
 
 constexpr uint64_t KILOBYTE = 1024;
 
-}  // namespace
+} // namespace
 
 // Dynamic segment split, resume state and speed limit.
 
@@ -142,9 +141,9 @@ TEST_CASE(corruptResumeStateIsRejected)
 
 TEST_CASE(statusKeysRoundTrip)
 {
-    for (const dl::DownloadStatus status : {dl::DownloadStatus::Queued, dl::DownloadStatus::Connecting,
-                                            dl::DownloadStatus::Downloading, dl::DownloadStatus::Paused,
-                                            dl::DownloadStatus::Completed, dl::DownloadStatus::Failed}) {
+    for (const dl::DownloadStatus status :
+         {dl::DownloadStatus::Queued, dl::DownloadStatus::Connecting, dl::DownloadStatus::Downloading,
+          dl::DownloadStatus::Paused, dl::DownloadStatus::Completed, dl::DownloadStatus::Failed}) {
         CHECK(dl::statusFromKey(dl::statusKey(status)) == status);
     }
 

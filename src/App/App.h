@@ -1,16 +1,17 @@
 #ifndef DOWNLOADER_APP_APP_H
 #define DOWNLOADER_APP_APP_H
 
+#include <memory>
+
 #include "MainWindow.h"
 #include "Pipe.h"
-
-#include <memory>
 
 namespace Downloader {
 
 // WinUI Application without the XAML compiler. The metadata provider forwards to the
 // WinUI controls provider, which is what XamlReader needs to build the screens.
-struct App : winrt::Microsoft::UI::Xaml::ApplicationT<App, winrt::Microsoft::UI::Xaml::Markup::IXamlMetadataProvider> {
+struct App : winrt::Microsoft::UI::Xaml::ApplicationT<App, winrt::Microsoft::UI::Xaml::Markup::IXamlMetadataProvider>
+{
     void OnLaunched(const winrt::Microsoft::UI::Xaml::LaunchActivatedEventArgs& args);
 
     winrt::Microsoft::UI::Xaml::Markup::IXamlType GetXamlType(const winrt::Windows::UI::Xaml::Interop::TypeName& type);
@@ -27,6 +28,6 @@ private:
     dl::PipeServer m_pipe;
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_APP_H
+#endif // DOWNLOADER_APP_APP_H

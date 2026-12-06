@@ -2,14 +2,14 @@
 
 #include "WindowShell.h"
 
-#include "WindowHelpers.h"
-#include "XamlLoader.h"
-
-#include <dwmapi.h>
-
 #include <algorithm>
 #include <cmath>
 #include <limits>
+
+#include <dwmapi.h>
+
+#include "WindowHelpers.h"
+#include "XamlLoader.h"
 
 #pragma comment(lib, "dwmapi.lib")
 
@@ -33,7 +33,7 @@ void setCloaked(HWND window, bool cloaked)
     DwmSetWindowAttribute(window, DWMWA_CLOAK, &value, sizeof(value));
 }
 
-}  // namespace
+} // namespace
 
 WindowShell::WindowShell(const WindowShellOptions& options, HICON icon, const dl::Settings& settings)
 {
@@ -46,14 +46,15 @@ WindowShell::WindowShell(const WindowShellOptions& options, HICON icon, const dl
     m_glass->apply(settings);
     m_root.Loaded([this](auto&&, auto&&) { m_loaded = true; });
     // The X hides the window so it can be reused; only the app exit really closes it.
-    m_window.AppWindow().Closing([this](auto&&, const winrt::Microsoft::UI::Windowing::AppWindowClosingEventArgs& args) {
-        if (m_destroying) {
-            return;
-        }
+    m_window.AppWindow().Closing(
+        [this](auto&&, const winrt::Microsoft::UI::Windowing::AppWindowClosingEventArgs& args) {
+            if (m_destroying) {
+                return;
+            }
 
-        args.Cancel(true);
-        dismiss();
-    });
+            args.Cancel(true);
+            dismiss();
+        });
 }
 
 WindowShell::~WindowShell()
@@ -113,7 +114,8 @@ void WindowShell::configure(const WindowShellOptions& options, HICON icon)
 
     // In the enlarged images, the minimize/close buttons (drawn by Windows) grow too.
     if (captureScale() > 1.0) {
-        m_window.AppWindow().TitleBar().PreferredHeightOption(winrt::Microsoft::UI::Windowing::TitleBarHeightOption::Tall);
+        m_window.AppWindow().TitleBar().PreferredHeightOption(
+            winrt::Microsoft::UI::Windowing::TitleBarHeightOption::Tall);
     }
 
     setWindowIcon(m_window, icon);
@@ -271,4 +273,4 @@ void WindowShell::afterFrames(int frames, const std::shared_ptr<PerfTrace>& trac
     });
 }
 
-}  // namespace Downloader
+} // namespace Downloader

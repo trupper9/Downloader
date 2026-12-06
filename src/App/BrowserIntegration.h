@@ -9,6 +9,6 @@ namespace Downloader {
 void registerBrowserHost();
 void unregisterBrowserHost();
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_BROWSER_INTEGRATION_H
+#endif // DOWNLOADER_APP_BROWSER_INTEGRATION_H

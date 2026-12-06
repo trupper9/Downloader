@@ -2,10 +2,10 @@
 
 #include "ProgressText.h"
 
+#include <format>
+
 #include "Localization.h"
 #include "Text.h"
-
-#include <format>
 
 namespace Downloader {
 
@@ -68,7 +68,7 @@ std::wstring completedText(const dl::DownloadProgress& progress)
            progress.filePath;
 }
 
-}  // namespace
+} // namespace
 
 std::wstring statusText(const dl::DownloadProgress& progress)
 {
@@ -119,4 +119,4 @@ std::wstring speedLimitText(uint64_t bytesPerSecond)
     return dl::trf("progress.limit", dl::formatBytes(bytesPerSecond));
 }
 
-}  // namespace Downloader
+} // namespace Downloader

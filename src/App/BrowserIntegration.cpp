@@ -2,13 +2,13 @@
 
 #include "BrowserIntegration.h"
 
+#include <array>
+#include <fstream>
+
 #include "PartFile.h"
 #include "Paths.h"
 #include "Shell.h"
 #include "Text.h"
-
-#include <array>
-#include <fstream>
 
 #pragma comment(lib, "advapi32.lib")
 
@@ -43,7 +43,7 @@ bool writeManifest()
     return static_cast<bool>(file);
 }
 
-}  // namespace
+} // namespace
 
 void registerBrowserHost()
 {
@@ -70,4 +70,4 @@ void unregisterBrowserHost()
     DeleteFileW(manifestPath().c_str());
 }
 
-}  // namespace Downloader
+} // namespace Downloader

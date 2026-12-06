@@ -1,16 +1,17 @@
 #ifndef DOWNLOADER_APP_UPDATE_PROGRESS_WINDOW_H
 #define DOWNLOADER_APP_UPDATE_PROGRESS_WINDOW_H
 
-#include "WindowShell.h"
-
 #include <functional>
 #include <string>
+
+#include "WindowShell.h"
 
 namespace Downloader {
 
 // Shows the update being done: download progress, then preparing, then restarting. On failure it
 // shows the error and offers to try again.
-class UpdateProgressWindow {
+class UpdateProgressWindow
+{
 public:
     UpdateProgressWindow(HICON icon, const dl::Settings& settings);
 
@@ -28,6 +29,6 @@ private:
     std::function<void()> m_retry;
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_UPDATE_PROGRESS_WINDOW_H
+#endif // DOWNLOADER_APP_UPDATE_PROGRESS_WINDOW_H

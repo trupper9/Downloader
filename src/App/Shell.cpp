@@ -14,7 +14,7 @@ namespace {
 constexpr const wchar_t* RUN_KEY = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr const wchar_t* RUN_VALUE = L"Downloader";
 
-}  // namespace
+} // namespace
 
 std::wstring executablePath()
 {
@@ -83,4 +83,4 @@ std::wstring clipboardText()
     return text;
 }
 
-}  // namespace Downloader
+} // namespace Downloader

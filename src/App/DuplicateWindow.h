@@ -1,18 +1,19 @@
 #ifndef DOWNLOADER_APP_DUPLICATE_WINDOW_H
 #define DOWNLOADER_APP_DUPLICATE_WINDOW_H
 
-#include "Settings.h"
-#include "WindowShell.h"
-
 #include <functional>
 #include <memory>
 #include <optional>
+
+#include "Settings.h"
+#include "WindowShell.h"
 
 namespace Downloader {
 
 // "Duplicate download link": number, overwrite or show/resume the existing one.
 // Reused: open() shows it for a new link.
-class DuplicateWindow {
+class DuplicateWindow
+{
 public:
     // Empty choice = Cancel. `remember` = save the choice as the default in the Options.
     using Decided = std::function<void(std::optional<dl::DuplicatePolicy> choice, bool remember)>;
@@ -33,6 +34,6 @@ private:
     std::function<void()> m_onClosed;
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_DUPLICATE_WINDOW_H
+#endif // DOWNLOADER_APP_DUPLICATE_WINDOW_H

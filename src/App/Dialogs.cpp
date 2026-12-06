@@ -38,7 +38,7 @@ std::optional<std::wstring> showAndRead(IFileDialog& dialog, HWND owner)
     return result;
 }
 
-}  // namespace
+} // namespace
 
 std::optional<std::wstring> pickFolder(HWND owner, const std::wstring& initialFolder)
 {
@@ -78,4 +78,4 @@ std::optional<std::wstring> pickOpenFile(HWND owner, const std::wstring& initial
     return showAndRead(*dialog, owner);
 }
 
-}  // namespace Downloader
+} // namespace Downloader

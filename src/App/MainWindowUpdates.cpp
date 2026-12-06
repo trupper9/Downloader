@@ -3,17 +3,15 @@
 
 #include "pch.h"
 
-#include "MainWindow.h"
-
-#include "WindowHelpers.h"
+#include <chrono>
+#include <format>
+#include <thread>
 
 #include "BrowserIntegration.h"
 #include "Environment.h"
 #include "Localization.h"
-
-#include <chrono>
-#include <format>
-#include <thread>
+#include "MainWindow.h"
+#include "WindowHelpers.h"
 
 namespace Downloader {
 
@@ -81,7 +79,7 @@ bool simulateDownload(const std::function<void(int)>& progress)
     return true;
 }
 
-}  // namespace
+} // namespace
 
 void MainWindow::startUpdateChecks()
 {
@@ -303,4 +301,4 @@ void MainWindow::reportUpdateStatus(const std::wstring& status, bool canCheck)
     m_settingsWindow->setUpdateStatus(m_installedVersion, status, canCheck);
 }
 
-}  // namespace Downloader
+} // namespace Downloader

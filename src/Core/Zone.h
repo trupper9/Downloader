@@ -18,6 +18,6 @@ bool markFromInternet(const std::wstring& path, const std::wstring& url, const s
 // Value of the Referer header kept as "Name: value", or empty.
 std::wstring referrerOf(const std::vector<std::wstring>& headers);
 
-}  // namespace dl
+} // namespace dl
 
-#endif  // DOWNLOADER_CORE_ZONE_H
+#endif // DOWNLOADER_CORE_ZONE_H

@@ -2,6 +2,10 @@
 
 #include "SettingsWindow.h"
 
+#include <array>
+#include <cmath>
+#include <format>
+
 #include "Dialogs.h"
 #include "Localization.h"
 #include "Sounds.h"
@@ -9,10 +13,6 @@
 #include "WindowHelpers.h"
 #include "XamlLoader.h"
 #include "resource.h"
-
-#include <array>
-#include <cmath>
-#include <format>
 
 namespace Downloader {
 
@@ -27,8 +27,8 @@ constexpr std::wstring_view PAGE_PREFIX = L"Page";
 constexpr std::wstring_view FIRST_PAGE = L"General";
 constexpr uint64_t BYTES_PER_KILOBYTE = 1024;
 
-constexpr std::array<std::wstring_view, 9> PAGES = {L"General", L"Types", L"Save", L"Downloads", L"Connection",
-                                                    L"Logins", L"Proxy", L"Sounds", L"Appearance"};
+constexpr std::array<std::wstring_view, 9> PAGES = {L"General", L"Types", L"Save",   L"Downloads", L"Connection",
+                                                    L"Logins",  L"Proxy", L"Sounds", L"Appearance"};
 
 std::vector<std::pair<std::wstring, int>> keyOptions()
 {
@@ -54,7 +54,8 @@ std::vector<std::pair<std::wstring, std::wstring>> languageOptions()
         }
     }
 
-    std::vector<std::pair<std::wstring, std::wstring>> options = {{dl::trf("settings.languageSystem", systemName), L""}};
+    std::vector<std::pair<std::wstring, std::wstring>> options = {
+        {dl::trf("settings.languageSystem", systemName), L""}};
 
     for (const dl::LanguageInfo& language : languages) {
         options.emplace_back(language.name, language.tag);
@@ -98,12 +99,18 @@ std::wstring loginLabel(const dl::SiteLogin& login)
     return std::format(L"{}  ·  {}", login.site, login.user);
 }
 
-}  // namespace
+} // namespace
 
 SettingsWindow::SettingsWindow(HICON icon, const dl::Settings& settings, Callbacks callbacks)
-    : m_original(settings), m_draft(settings), m_callbacks(std::move(callbacks)),
-      m_shell(WindowShellOptions{.xamlResource = IDR_SETTINGS_WINDOW_XAML, .title = dl::tr("settings.title"), .titleBarElement = L"SettingsTitleBar", .width = WINDOW_WIDTH,
-                                 .height = WINDOW_HEIGHT, .dialog = false},
+    : m_original(settings),
+      m_draft(settings),
+      m_callbacks(std::move(callbacks)),
+      m_shell(WindowShellOptions{.xamlResource = IDR_SETTINGS_WINDOW_XAML,
+                                 .title = dl::tr("settings.title"),
+                                 .titleBarElement = L"SettingsTitleBar",
+                                 .width = WINDOW_WIDTH,
+                                 .height = WINDOW_HEIGHT,
+                                 .dialog = false},
               icon, settings)
 {
     bindNavigation();
@@ -130,8 +137,8 @@ void SettingsWindow::open(const dl::Settings& current, const std::shared_ptr<Per
     m_draft = current;
     m_saved = false;
     load(m_draft);
-    element<controls::NavigationView>(L"SettingsNav").SelectedItem(
-        element<controls::NavigationView>(L"SettingsNav").MenuItems().GetAt(0));
+    element<controls::NavigationView>(L"SettingsNav")
+        .SelectedItem(element<controls::NavigationView>(L"SettingsNav").MenuItems().GetAt(0));
     showPage(std::wstring(FIRST_PAGE));
     perfMark(trace, L"data filled in");
     m_shell.present(trace);
@@ -163,15 +170,16 @@ Element SettingsWindow::element(std::wstring_view name) const
 
 void SettingsWindow::bindNavigation()
 {
-    element<controls::NavigationView>(L"SettingsNav").SelectionChanged([this](auto&&, const controls::NavigationViewSelectionChangedEventArgs& args) {
-        const auto item = args.SelectedItem().try_as<controls::NavigationViewItem>();
+    element<controls::NavigationView>(L"SettingsNav")
+        .SelectionChanged([this](auto&&, const controls::NavigationViewSelectionChangedEventArgs& args) {
+            const auto item = args.SelectedItem().try_as<controls::NavigationViewItem>();
 
-        if (!item) {
-            return;
-        }
+            if (!item) {
+                return;
+            }
 
-        showPage(std::wstring(winrt::unbox_value<winrt::hstring>(item.Tag())));
-    });
+            showPage(std::wstring(winrt::unbox_value<winrt::hstring>(item.Tag())));
+        });
 }
 
 void SettingsWindow::bindChoices()
@@ -205,31 +213,47 @@ void SettingsWindow::bindLists()
     m_categories = std::make_unique<ListEditor>(
         element<controls::ListView>(L"CategoryEditorList"), element<controls::Button>(L"CategoryAdd"),
         element<controls::Button>(L"CategoryRemove"),
-        ListEditor::Callbacks{.count = [this] { return m_draft.categories.size(); },
-         .label = [this](size_t i) { return m_draft.categories.at(i).name; },
-         .add = [this] {
-             m_draft.categories.push_back(dl::Category{.name = dl::tr("settings.newCategoryName"), .extensions = {}, .directory = m_draft.defaultDirectory});
-         },
-         .remove = [this](size_t i) { m_draft.categories.erase(m_draft.categories.begin() + static_cast<ptrdiff_t>(i)); },
-         .selected = [this](std::optional<size_t> i) { loadCategoryForm(i); }});
+        ListEditor::Callbacks{
+            .count = [this] { return m_draft.categories.size(); },
+            .label = [this](size_t i) { return m_draft.categories.at(i).name; },
+            .add =
+                [this] {
+                    m_draft.categories.push_back(dl::Category{.name = dl::tr("settings.newCategoryName"),
+                                                              .extensions = {},
+                                                              .directory = m_draft.defaultDirectory});
+                },
+            .remove =
+                [this](size_t i) { m_draft.categories.erase(m_draft.categories.begin() + static_cast<ptrdiff_t>(i)); },
+            .selected = [this](std::optional<size_t> i) { loadCategoryForm(i); }});
     m_servers = std::make_unique<ListEditor>(
         element<controls::ListView>(L"ServerList"), element<controls::Button>(L"ServerAdd"),
         element<controls::Button>(L"ServerRemove"),
         ListEditor::Callbacks{.count = [this] { return m_draft.serverConnections.size(); },
-         .label = [this](size_t i) { return serverLabel(m_draft.serverConnections.at(i)); },
-         .add = [this] { m_draft.serverConnections.push_back(dl::ServerConnections{.host = dl::tr("settings.newServerHost"), .connections = 2}); },
-         .remove = [this](size_t i) {
-             m_draft.serverConnections.erase(m_draft.serverConnections.begin() + static_cast<ptrdiff_t>(i));
-         },
-         .selected = [this](std::optional<size_t> i) { loadServerForm(i); }});
+                              .label = [this](size_t i) { return serverLabel(m_draft.serverConnections.at(i)); },
+                              .add =
+                                  [this] {
+                                      m_draft.serverConnections.push_back(dl::ServerConnections{
+                                          .host = dl::tr("settings.newServerHost"), .connections = 2});
+                                  },
+                              .remove =
+                                  [this](size_t i) {
+                                      m_draft.serverConnections.erase(m_draft.serverConnections.begin() +
+                                                                      static_cast<ptrdiff_t>(i));
+                                  },
+                              .selected = [this](std::optional<size_t> i) { loadServerForm(i); }});
     m_logins = std::make_unique<ListEditor>(
         element<controls::ListView>(L"LoginList"), element<controls::Button>(L"LoginAdd"),
         element<controls::Button>(L"LoginRemove"),
-        ListEditor::Callbacks{.count = [this] { return m_draft.logins.size(); },
-         .label = [this](size_t i) { return loginLabel(m_draft.logins.at(i)); },
-         .add = [this] { m_draft.logins.push_back(dl::SiteLogin{.site = dl::tr("settings.newSite"), .user = L"", .password = L""}); },
-         .remove = [this](size_t i) { m_draft.logins.erase(m_draft.logins.begin() + static_cast<ptrdiff_t>(i)); },
-         .selected = [this](std::optional<size_t> i) { loadLoginForm(i); }});
+        ListEditor::Callbacks{
+            .count = [this] { return m_draft.logins.size(); },
+            .label = [this](size_t i) { return loginLabel(m_draft.logins.at(i)); },
+            .add =
+                [this] {
+                    m_draft.logins.push_back(
+                        dl::SiteLogin{.site = dl::tr("settings.newSite"), .user = L"", .password = L""});
+                },
+            .remove = [this](size_t i) { m_draft.logins.erase(m_draft.logins.begin() + static_cast<ptrdiff_t>(i)); },
+            .selected = [this](std::optional<size_t> i) { loadLoginForm(i); }});
 
     // The form next to it writes back into the selected item.
     const auto onCategoryEdit = [this](auto&&, auto&&) {
@@ -299,11 +323,26 @@ void SettingsWindow::bindButtons()
         element<controls::TextBox>(L"IgnoredSitesBox").Text(*defaultSites);
     });
 
-    element<controls::Button>(L"GeneralFolderBrowse").Click([this](auto&&, auto&&) { browseFolder(element<controls::TextBox>(L"GeneralFolderBox")); });
-    element<controls::Button>(L"CategoryFolderBrowse").Click([this](auto&&, auto&&) { browseFolder(element<controls::TextBox>(L"CategoryFolderBox")); });
-    element<controls::Button>(L"TempFolderBrowse").Click([this](auto&&, auto&&) { browseFolder(element<controls::TextBox>(L"TempFolderBox")); });
-    element<controls::Button>(L"CompletedSoundBrowse").Click([this](auto&&, auto&&) { browseSound(element<controls::TextBox>(L"CompletedSoundBox")); });
-    element<controls::Button>(L"FailedSoundBrowse").Click([this](auto&&, auto&&) { browseSound(element<controls::TextBox>(L"FailedSoundBox")); });
+    element<controls::Button>(L"GeneralFolderBrowse").Click([this](auto&&, auto&&) {
+        browseFolder(element<controls::TextBox>(L"GeneralFolderBox"));
+    });
+
+    element<controls::Button>(L"CategoryFolderBrowse").Click([this](auto&&, auto&&) {
+        browseFolder(element<controls::TextBox>(L"CategoryFolderBox"));
+    });
+
+    element<controls::Button>(L"TempFolderBrowse").Click([this](auto&&, auto&&) {
+        browseFolder(element<controls::TextBox>(L"TempFolderBox"));
+    });
+
+    element<controls::Button>(L"CompletedSoundBrowse").Click([this](auto&&, auto&&) {
+        browseSound(element<controls::TextBox>(L"CompletedSoundBox"));
+    });
+
+    element<controls::Button>(L"FailedSoundBrowse").Click([this](auto&&, auto&&) {
+        browseSound(element<controls::TextBox>(L"FailedSoundBox"));
+    });
+
     element<controls::Button>(L"CompletedSoundTest").Click([this](auto&&, auto&&) {
         playSoundFile(textOf(element<controls::TextBox>(L"CompletedSoundBox")), SoundEvent::Completed);
     });
@@ -407,12 +446,16 @@ dl::Settings SettingsWindow::read() const
     settings.duplicates = m_duplicates.get();
     settings.manualUserAgent = textOf(element<controls::TextBox>(L"UserAgentBox"));
     settings.maxConcurrent = numberOf(element<controls::NumberBox>(L"MaxConcurrentBox"), settings.maxConcurrent);
-    settings.speedLimitBytes = static_cast<uint64_t>(std::max(0, numberOf(element<controls::NumberBox>(L"SpeedLimitBox"), 0))) * BYTES_PER_KILOBYTE;
+    settings.speedLimitBytes =
+        static_cast<uint64_t>(std::max(0, numberOf(element<controls::NumberBox>(L"SpeedLimitBox"), 0))) *
+        BYTES_PER_KILOBYTE;
     settings.retryAttempts = numberOf(element<controls::NumberBox>(L"RetryAttemptsBox"), settings.retryAttempts);
     settings.retrySeconds = numberOf(element<controls::NumberBox>(L"RetrySecondsBox"), settings.retrySeconds);
-    settings.connectionsPerDownload = numberOf(element<controls::NumberBox>(L"ConnectionsBox"), settings.connectionsPerDownload);
+    settings.connectionsPerDownload =
+        numberOf(element<controls::NumberBox>(L"ConnectionsBox"), settings.connectionsPerDownload);
     settings.quotaEnabled = element<controls::ToggleSwitch>(L"QuotaSwitch").IsOn();
-    settings.quotaMegabytes = static_cast<uint64_t>(std::max(1, numberOf(element<controls::NumberBox>(L"QuotaMbBox"), 1)));
+    settings.quotaMegabytes =
+        static_cast<uint64_t>(std::max(1, numberOf(element<controls::NumberBox>(L"QuotaMbBox"), 1)));
     settings.quotaHours = numberOf(element<controls::NumberBox>(L"QuotaHoursBox"), settings.quotaHours);
     settings.proxyMode = m_proxyMode.get();
     settings.proxyHost = textOf(element<controls::TextBox>(L"ProxyHostBox"));
@@ -509,11 +552,12 @@ void SettingsWindow::browseFolder(const controls::TextBox& box)
 
 void SettingsWindow::browseSound(const controls::TextBox& box)
 {
-    const std::optional<std::wstring> file = pickOpenFile(windowHandle(m_shell.window()), textOf(box), dl::tr("settings.soundFilter").c_str(), L"*.wav");
+    const std::optional<std::wstring> file =
+        pickOpenFile(windowHandle(m_shell.window()), textOf(box), dl::tr("settings.soundFilter").c_str(), L"*.wav");
 
     if (file) {
         box.Text(*file);
     }
 }
 
-}  // namespace Downloader
+} // namespace Downloader

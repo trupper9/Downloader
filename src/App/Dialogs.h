@@ -12,6 +12,6 @@ std::optional<std::wstring> pickSaveFile(HWND owner, const std::wstring& initial
 std::optional<std::wstring> pickOpenFile(HWND owner, const std::wstring& initialPath, const wchar_t* filterName,
                                          const wchar_t* filterPattern);
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_DIALOGS_H
+#endif // DOWNLOADER_APP_DIALOGS_H

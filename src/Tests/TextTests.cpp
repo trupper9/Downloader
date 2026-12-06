@@ -1,5 +1,4 @@
 #include "Check.h"
-
 #include "Localization.h"
 #include "Text.h"
 

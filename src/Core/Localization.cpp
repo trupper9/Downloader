@@ -1,10 +1,5 @@
 #include "Localization.h"
 
-#include "Environment.h"
-#include "Text.h"
-
-#include <windows.h>
-
 #include <algorithm>
 #include <bit>
 #include <map>
@@ -12,6 +7,11 @@
 #include <optional>
 #include <shared_mutex>
 #include <unordered_map>
+
+#include <windows.h>
+
+#include "Environment.h"
+#include "Text.h"
 
 namespace dl {
 
@@ -31,7 +31,8 @@ constexpr std::wstring_view LANGUAGE_VARIABLE = L"DOWNLOADER_LANGUAGE";
 
 using Catalog = std::unordered_map<std::string, std::wstring>;
 
-struct State {
+struct State
+{
     std::shared_mutex mutex;
     bool loaded = false;
     std::wstring tag;
@@ -262,7 +263,7 @@ std::optional<std::wstring> loadedText(std::string_view key)
     return found->second;
 }
 
-}  // namespace
+} // namespace
 
 std::vector<LanguageInfo> availableLanguages()
 {
@@ -324,4 +325,4 @@ std::wstring tr(std::string_view key)
     return loadedText(key).value_or(fromUtf8(key));
 }
 
-}  // namespace dl
+} // namespace dl

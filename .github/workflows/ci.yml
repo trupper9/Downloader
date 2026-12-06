@@ -36,9 +36,13 @@ jobs:
 
       - name: Check the C++ style rules
         shell: pwsh
-        # No else/ternary and the rules spacing (scripts/style); fails before building.
+        # No else/ternary, clang-format and the rules spacing (scripts/style); fails before building.
         run: |
           python -I scripts/style/no_else.py src
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python -m pip install --quiet clang-format==22.1.3
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python -I scripts/style/format.py --check
           if ($LASTEXITCODE -ne 0) { exit 1 }
           python -I scripts/style/spacing.py --check src
           if ($LASTEXITCODE -ne 0) { exit 1 }

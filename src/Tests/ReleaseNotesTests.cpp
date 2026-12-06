@@ -1,5 +1,4 @@
 #include "Check.h"
-
 #include "ReleaseNotes.h"
 
 // The update window shows the GitHub release notes; they are written in simple Markdown.

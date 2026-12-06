@@ -1,31 +1,33 @@
 #ifndef DOWNLOADER_APP_WINDOW_SHELL_H
 #define DOWNLOADER_APP_WINDOW_SHELL_H
 
-#include "GlassBackdrop.h"
-#include "PerfTrace.h"
-#include "Settings.h"
-
 #include <functional>
 #include <memory>
 #include <string>
 
+#include "GlassBackdrop.h"
+#include "PerfTrace.h"
+#include "Settings.h"
+
 namespace Downloader {
 
-struct WindowShellOptions {
+struct WindowShellOptions
+{
     int xamlResource = 0;
     std::wstring title;
-    std::wstring titleBarElement;  // x:Name of the drag area
-    int width = 0;                 // in logical pixels (96 DPI)
+    std::wstring titleBarElement; // x:Name of the drag area
+    int width = 0;                // in logical pixels (96 DPI)
     int height = 0;
-    bool dialog = false;           // fixed size, no maximize/minimize, always on top
-    bool fitHeight = false;        // height from the language labels (long data does not change the size)
+    bool dialog = false;    // fixed size, no maximize/minimize, always on top
+    bool fitHeight = false; // height from the language labels (long data does not change the size)
 };
 
 // Reusable window shell: creates the window once (own title bar, presenter,
 // icon, glass) and then only shows and hides it. Building the frame of a WinUI window costs ~100 ms
 // (extending the title bar and changing the presenter are synchronous calls to DWM); by reusing it,
 // that cost is paid only once, ideally before anyone asks for the window (prewarm).
-class WindowShell {
+class WindowShell
+{
 public:
     WindowShell(const WindowShellOptions& options, HICON icon, const dl::Settings& settings);
     ~WindowShell();
@@ -81,6 +83,6 @@ Element WindowShell::element(std::wstring_view name) const
     return m_root.FindName(winrt::hstring(name)).as<Element>();
 }
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_WINDOW_SHELL_H
+#endif // DOWNLOADER_APP_WINDOW_SHELL_H

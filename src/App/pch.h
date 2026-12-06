@@ -1,6 +1,8 @@
 #ifndef DOWNLOADER_APP_PCH_H
 #define DOWNLOADER_APP_PCH_H
 
+// The order of these includes matters (WinRT before wil, Win32 before WinRT): do not sort them.
+// clang-format off
 #include <windows.h>
 #include <unknwn.h>
 #include <restrictederrorinfo.h>
@@ -43,4 +45,6 @@
 #include <string>
 #include <vector>
 
-#endif  // DOWNLOADER_APP_PCH_H
+// clang-format on
+
+#endif // DOWNLOADER_APP_PCH_H

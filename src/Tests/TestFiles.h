@@ -8,7 +8,8 @@
 #include <string_view>
 
 // A test's own temporary folder, deleted at the end.
-class TempFolder {
+class TempFolder
+{
 public:
     TempFolder()
     {
@@ -26,15 +27,9 @@ public:
     TempFolder(const TempFolder&) = delete;
     TempFolder& operator=(const TempFolder&) = delete;
 
-    std::wstring path() const
-    {
-        return m_path.wstring();
-    }
+    std::wstring path() const { return m_path.wstring(); }
 
-    std::wstring file(std::wstring_view name) const
-    {
-        return (m_path / name).wstring();
-    }
+    std::wstring file(std::wstring_view name) const { return (m_path / name).wstring(); }
 
     void write(std::wstring_view name, std::string_view content) const
     {
@@ -52,4 +47,4 @@ private:
     std::filesystem::path m_path;
 };
 
-#endif  // DOWNLOADER_TESTS_TEST_FILES_H
+#endif // DOWNLOADER_TESTS_TEST_FILES_H

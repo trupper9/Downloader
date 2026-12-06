@@ -9,11 +9,13 @@ namespace Downloader {
 
 // Icon in the notification area (tray) with a context menu and balloon notices.
 // Must be created on the window thread: its message loop delivers the clicks.
-class TrayIcon {
+class TrayIcon
+{
 public:
-    struct MenuItem {
+    struct MenuItem
+    {
         std::wstring text;
-        std::function<void()> action;  // empty = separator
+        std::function<void()> action; // empty = separator
     };
 
     // `balloonIcon` shows in the notices; the tray icon itself is changed with setIcon().
@@ -25,8 +27,8 @@ public:
     void setIcon(HICON icon);
     void setTooltip(const std::wstring& tooltip);
     void notify(const std::wstring& title, const std::wstring& text);
-    void onThemeChanged(std::function<void()> callback);  // light/dark theme or DPI changed
-    void watchClipboard(std::function<void()> callback);  // empty = stop watching
+    void onThemeChanged(std::function<void()> callback); // light/dark theme or DPI changed
+    void watchClipboard(std::function<void()> callback); // empty = stop watching
 
 private:
     static LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
@@ -45,6 +47,6 @@ private:
     UINT m_taskbarCreated = 0;
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_TRAY_ICON_H
+#endif // DOWNLOADER_APP_TRAY_ICON_H

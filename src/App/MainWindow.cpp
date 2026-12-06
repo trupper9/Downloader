@@ -2,6 +2,10 @@
 
 #include "MainWindow.h"
 
+#include <algorithm>
+#include <chrono>
+#include <format>
+
 #include "ExternalRequest.h"
 #include "Localization.h"
 #include "PartFile.h"
@@ -12,10 +16,6 @@
 #include "WindowHelpers.h"
 #include "XamlLoader.h"
 #include "resource.h"
-
-#include <algorithm>
-#include <chrono>
-#include <format>
 
 namespace Downloader {
 
@@ -32,7 +32,8 @@ constexpr std::wstring_view WINDOW_TITLE = L"Downloader";
 constexpr double CATEGORY_ICON_SIZE = 14.0;
 constexpr double CATEGORY_SPACING = 10.0;
 
-struct FilterLook {
+struct FilterLook
+{
     ListFilter::Kind kind;
     std::wstring_view glyph;
 };
@@ -46,8 +47,8 @@ constexpr std::array<FilterLook, 4> FILTER_GLYPHS = {{
 
 std::wstring_view glyphFor(ListFilter::Kind kind)
 {
-    const auto found = std::ranges::find_if(FILTER_GLYPHS,
-                                    [kind](const FilterLook& look) { return look.kind == kind; });
+    const auto found =
+        std::ranges::find_if(FILTER_GLYPHS, [kind](const FilterLook& look) { return look.kind == kind; });
 
     return found->glyph;
 }
@@ -118,19 +119,24 @@ std::wstring quotaText(const std::optional<dl::RateLimiter::Clock::time_point>& 
         return {};
     }
 
-    const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(*blockedUntil - dl::RateLimiter::Clock::now());
+    const auto seconds =
+        std::chrono::duration_cast<std::chrono::seconds>(*blockedUntil - dl::RateLimiter::Clock::now());
     const uint64_t remaining = static_cast<uint64_t>(std::max<int64_t>(seconds.count(), 0));
 
     return L"  ·  " + dl::trf("main.quotaReached", dl::formatDuration(remaining));
 }
 
-}  // namespace
+} // namespace
 
 // Closing the main window only hides it (WindowShell already does that): the app stays in the tray.
 MainWindow::MainWindow(const std::shared_ptr<PerfTrace>& trace)
     : m_icon(loadAppIcon()),
-      m_shell(WindowShellOptions{.xamlResource = IDR_MAIN_WINDOW_XAML, .title = std::wstring(WINDOW_TITLE), .titleBarElement = L"AppTitleBar", .width = WINDOW_WIDTH,
-                                 .height = WINDOW_HEIGHT, .dialog = false},
+      m_shell(WindowShellOptions{.xamlResource = IDR_MAIN_WINDOW_XAML,
+                                 .title = std::wstring(WINDOW_TITLE),
+                                 .titleBarElement = L"AppTitleBar",
+                                 .width = WINDOW_WIDTH,
+                                 .height = WINDOW_HEIGHT,
+                                 .dialog = false},
               m_icon, dl::defaultSettings())
 {
     m_root = m_shell.root();
@@ -185,9 +191,17 @@ void MainWindow::createWindowPools()
         [this] { return std::make_unique<CompletedWindow>(m_icon, m_settings); });
     m_progressPool = std::make_unique<WindowPool<ProgressWindow>>([this] {
         ProgressWindow::Actions actions;
-        actions.pause = [this](uint64_t id) { m_manager->pause(id); };
-        actions.resume = [this](uint64_t id) { m_manager->resume(id); };
-        actions.setSpeedLimit = [this](uint64_t id, uint64_t bytesPerSecond) { m_manager->setSpeedLimit(id, bytesPerSecond); };
+        actions.pause = [this](uint64_t id) {
+            m_manager->pause(id);
+        };
+
+        actions.resume = [this](uint64_t id) {
+            m_manager->resume(id);
+        };
+
+        actions.setSpeedLimit = [this](uint64_t id, uint64_t bytesPerSecond) {
+            m_manager->setSpeedLimit(id, bytesPerSecond);
+        };
 
         return std::make_unique<ProgressWindow>(m_icon, m_settings, actions);
     });
@@ -196,10 +210,8 @@ void MainWindow::createWindowPools()
 void MainWindow::prewarmWindows()
 {
     const std::vector<std::function<void()>> steps = {
-        [this] { m_capturePool->prewarm(); },
-        [this] { m_duplicatePool->prewarm(); },
-        [this] { m_completedPool->prewarm(); },
-        [this] { m_progressPool->prewarm(); },
+        [this] { m_capturePool->prewarm(); },   [this] { m_duplicatePool->prewarm(); },
+        [this] { m_completedPool->prewarm(); }, [this] { m_progressPool->prewarm(); },
         [this] { createSettingsWindow(); },
     };
 
@@ -228,8 +240,14 @@ void MainWindow::createSettingsWindow()
         }
     };
 
-    callbacks.preview = [this](const dl::Settings& settings) { applyAppearance(settings); };
-    callbacks.checkUpdates = [this] { checkForUpdates(true); };
+    callbacks.preview = [this](const dl::Settings& settings) {
+        applyAppearance(settings);
+    };
+
+    callbacks.checkUpdates = [this] {
+        checkForUpdates(true);
+    };
+
     m_settingsWindow = std::make_unique<SettingsWindow>(m_icon, m_settings, callbacks);
     reportUpdateStatus(m_updateStatus, !m_updateBusy);
     m_settingsWindow->prewarm();
@@ -499,7 +517,8 @@ void MainWindow::updateCategoryCounts()
 
     for (size_t i = 0; i < m_filters.size() && i < m_filterCounts.size(); ++i) {
         m_filter = m_filters.at(i);
-        const auto count = std::ranges::count_if(m_rows, [this](const auto& entry) { return matchesFilter(*entry.second); });
+        const auto count =
+            std::ranges::count_if(m_rows, [this](const auto& entry) { return matchesFilter(*entry.second); });
         m_filterCounts.at(i).Text(std::to_wstring(count));
     }
 
@@ -903,7 +922,8 @@ void MainWindow::updateCommands()
     m_pauseButton.IsEnabled(std::ranges::any_of(rows, [](const DownloadRow* row) { return row->canPause(); }));
     m_resumeButton.IsEnabled(std::ranges::any_of(rows, [](const DownloadRow* row) { return row->canResume(); }));
     m_removeButton.IsEnabled(!rows.empty());
-    m_clearCompletedButton.IsEnabled(std::ranges::any_of(m_rows, [](const auto& entry) { return entry.second->isCompleted(); }));
+    m_clearCompletedButton.IsEnabled(
+        std::ranges::any_of(m_rows, [](const auto& entry) { return entry.second->isCompleted(); }));
 }
 
 void MainWindow::updateFooter()
@@ -946,4 +966,4 @@ void MainWindow::updateFooter()
     }
 }
 
-}  // namespace Downloader
+} // namespace Downloader

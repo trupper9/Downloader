@@ -8,9 +8,10 @@ namespace Downloader {
 // Glass background in the Windows Terminal style (the same as OctoWatch and lumenhop):
 // very light system acrylic below and, on top, a solid layer with the opacity
 // the user chose. The Windows compositor draws the glass: it costs the app nothing.
-class GlassBackdrop {
+class GlassBackdrop
+{
 public:
-    GlassBackdrop(winrt::Microsoft::UI::Xaml::Window  window, winrt::Microsoft::UI::Xaml::FrameworkElement  root);
+    GlassBackdrop(winrt::Microsoft::UI::Xaml::Window window, winrt::Microsoft::UI::Xaml::FrameworkElement root);
     ~GlassBackdrop();
     GlassBackdrop(const GlassBackdrop&) = delete;
     GlassBackdrop& operator=(const GlassBackdrop&) = delete;
@@ -35,6 +36,6 @@ private:
     bool m_keepWhenInactive = true;
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_GLASS_BACKDROP_H
+#endif // DOWNLOADER_APP_GLASS_BACKDROP_H

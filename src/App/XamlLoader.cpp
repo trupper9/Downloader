@@ -2,10 +2,10 @@
 
 #include "XamlLoader.h"
 
+#include <stdexcept>
+
 #include "Localization.h"
 #include "Text.h"
-
-#include <stdexcept>
 
 namespace Downloader {
 
@@ -83,7 +83,7 @@ std::wstring translated(std::wstring markup)
     return markup;
 }
 
-}  // namespace
+} // namespace
 
 winrt::Microsoft::UI::Xaml::FrameworkElement loadXaml(int resourceId)
 {
@@ -93,4 +93,4 @@ winrt::Microsoft::UI::Xaml::FrameworkElement loadXaml(int resourceId)
         .as<winrt::Microsoft::UI::Xaml::FrameworkElement>();
 }
 
-}  // namespace Downloader
+} // namespace Downloader

@@ -1,21 +1,23 @@
 #ifndef DOWNLOADER_APP_PROGRESS_WINDOW_H
 #define DOWNLOADER_APP_PROGRESS_WINDOW_H
 
-#include "DownloadManager.h"
-#include "WindowShell.h"
-
 #include <cstdint>
 #include <functional>
 #include <memory>
+
+#include "DownloadManager.h"
+#include "WindowShell.h"
 
 namespace Downloader {
 
 // Window for a running download: status, size, speed, time left, where each
 // connection is in the file, its own speed limit and what to do when done.
 // One per download; reused by WindowPool.
-class ProgressWindow {
+class ProgressWindow
+{
 public:
-    struct Actions {
+    struct Actions
+    {
         std::function<void(uint64_t id)> pause;
         std::function<void(uint64_t id)> resume;
         std::function<void(uint64_t id, uint64_t bytesPerSecond)> setSpeedLimit;
@@ -51,11 +53,11 @@ private:
     uint64_t m_id = 0;
     bool m_detailsVisible = true;
     bool m_loading = false;
-    bool m_focusPending = false;  // on activation, focus goes back to Pause
+    bool m_focusPending = false; // on activation, focus goes back to Pause
     dl::DownloadProgress m_progress;
     std::function<void()> m_onClosed;
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_PROGRESS_WINDOW_H
+#endif // DOWNLOADER_APP_PROGRESS_WINDOW_H

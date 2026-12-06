@@ -11,11 +11,13 @@ namespace Downloader {
 
 // ComboBox with typed values: shows labels and returns the chosen value.
 template <typename Value>
-class Choice {
+class Choice
+{
 public:
     using Option = std::pair<std::wstring, Value>;
 
     Choice() = default;
+
     Choice(winrt::Microsoft::UI::Xaml::Controls::ComboBox box, std::vector<Option> options)
         : m_box(std::move(box)), m_options(std::move(options))
     {
@@ -47,10 +49,7 @@ public:
         return m_options[static_cast<size_t>(index)].second;
     }
 
-    winrt::Microsoft::UI::Xaml::Controls::ComboBox box() const
-    {
-        return m_box;
-    }
+    winrt::Microsoft::UI::Xaml::Controls::ComboBox box() const { return m_box; }
 
 private:
     winrt::Microsoft::UI::Xaml::Controls::ComboBox m_box{nullptr};
@@ -59,24 +58,27 @@ private:
 
 // Editable list (New / Delete) tied to a vector of the caller: the selection feeds a
 // form next to it, and the form writes back into the selected item.
-class ListEditor {
+class ListEditor
+{
 public:
-    struct Callbacks {
+    struct Callbacks
+    {
         std::function<size_t()> count;
         std::function<std::wstring(size_t)> label;
         std::function<void()> add;
         std::function<void(size_t)> remove;
-        std::function<void(std::optional<size_t>)> selected;  // empty = nothing selected
+        std::function<void(std::optional<size_t>)> selected; // empty = nothing selected
     };
 
-    ListEditor(winrt::Microsoft::UI::Xaml::Controls::ListView list, const winrt::Microsoft::UI::Xaml::Controls::Button& add,
+    ListEditor(winrt::Microsoft::UI::Xaml::Controls::ListView list,
+               const winrt::Microsoft::UI::Xaml::Controls::Button& add,
                winrt::Microsoft::UI::Xaml::Controls::Button remove, Callbacks callbacks);
     // The list events keep `this`: the editor cannot be copied or moved.
     ListEditor(const ListEditor&) = delete;
     ListEditor& operator=(const ListEditor&) = delete;
 
     void reload();                   // rebuilds the whole list
-    void refreshLabel(size_t index);  // updates only the text of one item
+    void refreshLabel(size_t index); // updates only the text of one item
     std::optional<size_t> selected() const;
 
 private:
@@ -87,6 +89,6 @@ private:
     Callbacks m_callbacks;
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_FORM_CONTROLS_H
+#endif // DOWNLOADER_APP_FORM_CONTROLS_H

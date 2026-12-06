@@ -10,6 +10,6 @@ namespace dl {
 std::wstring protectSecret(const std::wstring& plain);
 std::wstring unprotectSecret(const std::wstring& protectedBase64);
 
-}  // namespace dl
+} // namespace dl
 
-#endif  // DOWNLOADER_CORE_SECRETS_H
+#endif // DOWNLOADER_CORE_SECRETS_H

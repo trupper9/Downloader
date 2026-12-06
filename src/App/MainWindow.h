@@ -1,29 +1,30 @@
 #ifndef DOWNLOADER_APP_MAIN_WINDOW_H
 #define DOWNLOADER_APP_MAIN_WINDOW_H
 
+#include <list>
+#include <map>
+#include <memory>
+
 #include "CaptureWindow.h"
 #include "CompletedWindow.h"
 #include "DownloadManager.h"
 #include "DownloadRow.h"
 #include "DuplicateWindow.h"
 #include "ProgressWindow.h"
-#include "WindowPool.h"
-#include "WindowShell.h"
 #include "SettingsWindow.h"
 #include "TrayAnimator.h"
 #include "TrayIcon.h"
 #include "UpdateOfferWindow.h"
 #include "UpdateProgressWindow.h"
 #include "Updater.h"
-
-#include <list>
-#include <map>
-#include <memory>
+#include "WindowPool.h"
+#include "WindowShell.h"
 
 namespace Downloader {
 
 // Side panel filter: all, one category, unfinished or finished.
-struct ListFilter {
+struct ListFilter
+{
     enum class Kind { All, Category, Incomplete, Completed };
     Kind kind = Kind::All;
     std::wstring category;
@@ -31,7 +32,8 @@ struct ListFilter {
 
 // Main window. The screen comes from Ui/MainWindow.xaml; the events and state live here.
 // Closing the window only hides it: the app stays in the tray until "Exit".
-class MainWindow {
+class MainWindow
+{
 public:
     explicit MainWindow(const std::shared_ptr<PerfTrace>& trace = nullptr);
     ~MainWindow();
@@ -83,9 +85,9 @@ private:
     void resumeSelected();
     void removeSelected(bool deleteFiles);
     void removeRows(const std::vector<uint64_t>& ids, bool deleteFiles);
-    void clearCompleted();  // removes finished items from the list, without deleting the files
+    void clearCompleted(); // removes finished items from the list, without deleting the files
     void openSelectedFiles();
-    void openSelectedDetails();  // double click: a finished item opens the file, the others show the progress
+    void openSelectedDetails(); // double click: a finished item opens the file, the others show the progress
     void openProgressWindow(uint64_t id);
     ProgressWindow* progressWindowFor(uint64_t id);
     void showSelectedInFolder();
@@ -126,13 +128,13 @@ private:
 
     std::unique_ptr<dl::DownloadManager> m_manager;
     std::unique_ptr<TrayIcon> m_tray;
-    std::unique_ptr<TrayAnimator> m_trayAnimator;  // after m_tray: destroyed before it
+    std::unique_ptr<TrayAnimator> m_trayAnimator; // after m_tray: destroyed before it
     // Reused windows (creating a WinUI window on demand costs ~100 ms).
     std::unique_ptr<WindowPool<CaptureWindow>> m_capturePool;
     std::unique_ptr<WindowPool<DuplicateWindow>> m_duplicatePool;
     std::unique_ptr<WindowPool<CompletedWindow>> m_completedPool;
     std::unique_ptr<WindowPool<ProgressWindow>> m_progressPool;
-    std::map<uint64_t, ProgressWindow*> m_progressWindows;  // the open window of each download
+    std::map<uint64_t, ProgressWindow*> m_progressWindows; // the open window of each download
     std::unique_ptr<SettingsWindow> m_settingsWindow;
     std::unique_ptr<UpdateOfferWindow> m_updateOfferWindow;
     std::unique_ptr<UpdateProgressWindow> m_updateProgressWindow;
@@ -157,6 +159,6 @@ private:
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
 };
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_MAIN_WINDOW_H
+#endif // DOWNLOADER_APP_MAIN_WINDOW_H

@@ -60,12 +60,16 @@ HWND createTrayWindow()
                            GetModuleHandleW(nullptr), nullptr);
 }
 
-}  // namespace
+} // namespace
 
-TrayIcon::TrayIcon(HICON balloonIcon, std::wstring tooltip, std::function<void()> onOpen,
-                   std::vector<MenuItem> menu)
-    : m_window(createTrayWindow()), m_icon(balloonIcon), m_balloonIcon(balloonIcon), m_tooltip(std::move(tooltip)),
-      m_onOpen(std::move(onOpen)), m_menu(std::move(menu)), m_taskbarCreated(RegisterWindowMessageW(L"TaskbarCreated"))
+TrayIcon::TrayIcon(HICON balloonIcon, std::wstring tooltip, std::function<void()> onOpen, std::vector<MenuItem> menu)
+    : m_window(createTrayWindow()),
+      m_icon(balloonIcon),
+      m_balloonIcon(balloonIcon),
+      m_tooltip(std::move(tooltip)),
+      m_onOpen(std::move(onOpen)),
+      m_menu(std::move(menu)),
+      m_taskbarCreated(RegisterWindowMessageW(L"TaskbarCreated"))
 {
     SetWindowLongPtrW(m_window, GWLP_USERDATA, std::bit_cast<LONG_PTR>(this));
     SetWindowLongPtrW(m_window, GWLP_WNDPROC, std::bit_cast<LONG_PTR>(&TrayIcon::windowProc));
@@ -209,8 +213,8 @@ void TrayIcon::showMenu()
     GetCursorPos(&cursor);
     // Without this the menu does not close when clicking outside it (documented Windows behavior).
     SetForegroundWindow(m_window);
-    const UINT command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, cursor.x, cursor.y, 0,
-                                        m_window, nullptr);
+    const UINT command =
+        TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, cursor.x, cursor.y, 0, m_window, nullptr);
     DestroyMenu(menu);
 
     if (command < FIRST_MENU_COMMAND || command >= FIRST_MENU_COMMAND + m_menu.size()) {
@@ -220,4 +224,4 @@ void TrayIcon::showMenu()
     m_menu.at(command - FIRST_MENU_COMMAND).action();
 }
 
-}  // namespace Downloader
+} // namespace Downloader

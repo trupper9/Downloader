@@ -69,7 +69,10 @@ IncludeCategories:
     Priority: -1
   - Regex: '^<[a-z_]+>$'
     Priority: 1
-  - Regex: '^<.*>$'
+  # Every other Windows header needs <windows.h> before it.
+  - Regex: '^<windows[.]h>$'
     Priority: 2
-  - Regex: '^".*"$'
+  - Regex: '^<.*>$'
     Priority: 3
+  - Regex: '^".*"$'
+    Priority: 4

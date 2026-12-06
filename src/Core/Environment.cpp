@@ -31,4 +31,4 @@ bool isEnvironmentSwitchOn(const std::wstring& name)
     return environmentValue(name) == L"1";
 }
 
-}  // namespace dl
+} // namespace dl

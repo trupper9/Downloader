@@ -19,7 +19,7 @@ bool isUnfinished(const Segment& segment)
     return segment.position < segment.end;
 }
 
-}  // namespace
+} // namespace
 
 void SegmentMap::reset(uint64_t totalSize)
 {
@@ -173,4 +173,4 @@ std::optional<size_t> SegmentMap::findLargest(Predicate accepts) const
     return best;
 }
 
-}  // namespace dl
+} // namespace dl

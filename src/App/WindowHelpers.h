@@ -42,6 +42,6 @@ std::wstring_view fileTypeGlyph(const std::wstring& fileName);
 void enableMiddleTrim(const winrt::Microsoft::UI::Xaml::Controls::TextBlock& block);
 void setMiddleTrimmed(const winrt::Microsoft::UI::Xaml::Controls::TextBlock& block, const std::wstring& text);
 
-}  // namespace Downloader
+} // namespace Downloader
 
-#endif  // DOWNLOADER_APP_WINDOW_HELPERS_H
+#endif // DOWNLOADER_APP_WINDOW_HELPERS_H

@@ -1,12 +1,6 @@
 #ifndef DOWNLOADER_CORE_DOWNLOAD_MANAGER_H
 #define DOWNLOADER_CORE_DOWNLOAD_MANAGER_H
 
-#include "Download.h"
-#include "Http.h"
-#include "Paths.h"
-#include "RateLimiter.h"
-#include "Settings.h"
-
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -16,6 +10,12 @@
 #include <string>
 #include <vector>
 
+#include "Download.h"
+#include "Http.h"
+#include "Paths.h"
+#include "RateLimiter.h"
+#include "Settings.h"
+
 namespace dl {
 
 // Internal name of the default category (saved in the list); the screen shows it translated.
@@ -24,18 +24,20 @@ constexpr std::wstring_view GENERAL_CATEGORY = L"Geral";
 // Category name to show: the default one in the app language, the others as the user wrote them.
 std::wstring categoryLabel(const std::wstring& category);
 
-struct NewDownload {
+struct NewDownload
+{
     std::wstring url;
-    std::wstring directory;  // empty = the category folder
-    std::wstring fileName;   // empty = the name the server suggests
-    std::wstring category;   // empty = find out from the extension
+    std::wstring directory; // empty = the category folder
+    std::wstring fileName;  // empty = the name the server suggests
+    std::wstring category;  // empty = find out from the extension
     std::vector<std::wstring> headers;
-    bool fromBrowser = false;  // browser requests already bring its User-Agent
-    bool overwrite = false;    // replace the existing file when done
+    bool fromBrowser = false; // browser requests already bring its User-Agent
+    bool overwrite = false;   // replace the existing file when done
     bool startNow = true;
 };
 
-struct DownloadEntry {
+struct DownloadEntry
+{
     uint64_t id = 0;
     DownloadRequest request;
     DownloadProgress progress;
@@ -43,7 +45,8 @@ struct DownloadEntry {
 
 // Download queue: at most `maxConcurrent` running, the rest waits in the order it came in.
 // The list and the settings are saved in `dataDirectory` and come back when the app opens.
-class DownloadManager {
+class DownloadManager
+{
 public:
     using Listener = std::function<void(uint64_t id, const DownloadProgress& progress)>;
 
@@ -56,7 +59,7 @@ public:
     uint64_t add(const NewDownload& download);
     void pause(uint64_t id);
     void resume(uint64_t id);
-    void setSpeedLimit(uint64_t id, uint64_t bytesPerSecond);  // 0 = no limit of its own
+    void setSpeedLimit(uint64_t id, uint64_t bytesPerSecond); // 0 = no limit of its own
     void remove(uint64_t id, bool deleteFiles);
     void pauseAll();
     void resumeAll();
@@ -73,7 +76,8 @@ public:
     std::wstring categoryOf(const std::wstring& fileName) const;
 
 private:
-    struct Item {
+    struct Item
+    {
         uint64_t id = 0;
         std::shared_ptr<Download> download;
         DownloadStatus savedStatus = DownloadStatus::Queued;
@@ -99,7 +103,7 @@ private:
     const Listener m_listener;
     RateLimiter m_limiter;
 
-    mutable std::mutex m_mutex;  // guards m_items, m_settings, m_session and m_nextId
+    mutable std::mutex m_mutex; // guards m_items, m_settings, m_session and m_nextId
     std::vector<Item> m_items;
     Settings m_settings;
     std::shared_ptr<const HttpSession> m_session;
@@ -110,6 +114,6 @@ private:
     std::atomic<bool> m_shuttingDown{false};
 };
 
-}  // namespace dl
+} // namespace dl
 
-#endif  // DOWNLOADER_CORE_DOWNLOAD_MANAGER_H
+#endif // DOWNLOADER_CORE_DOWNLOAD_MANAGER_H
