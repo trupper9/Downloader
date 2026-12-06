@@ -1,5 +1,8 @@
 """End-to-end tests of the engine (dl.exe) against the local range_server.py.
 
+Also runs UnitTests.exe --live-connections (found next to dl.exe) to change the connection limit of a
+download in the middle of it.
+
 usage: python tests/engine_tests.py [path to dl.exe]
 """
 
@@ -18,7 +21,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_DL = os.path.join(HERE, "..", "bin", "x64", "Release", "dl.exe")
 THROTTLED_PORT = 8765
 FAST_PORT = 8766
+SLOW_PORT = 8767
 PER_CONNECTION_KBPS = 2048
+# Slow enough that the live connection check has time to lower and raise the limit before the end.
+SLOW_PER_CONNECTION_KBPS = 512
 MEGABYTE = 1024 * 1024
 EXIT_COMPLETED = 0
 EXIT_FAILED = 1
@@ -96,6 +102,32 @@ def test_speedup(runner, files, out):
     runner.check("8 connections finish", code8 == EXIT_COMPLETED, f"{multi:.1f}s")
     runner.check("8 connections are much faster", multi * 3 < single, f"{single / max(multi, 0.01):.1f}x")
     runner.check("hash with 8 connections", digest(os.path.join(out, "multi", "big.bin")) == files["big.bin"])
+
+
+def test_live_connections(runner, files, out):
+    # Release keeps it in tests\ next to dl.exe; the AddressSanitizer build puts both in the same folder.
+    unit_tests = os.path.join(os.path.dirname(runner.dl), "tests", "UnitTests.exe")
+    if not os.path.exists(unit_tests):
+        unit_tests = os.path.join(os.path.dirname(runner.dl), "UnitTests.exe")
+    target = fresh_dir(out, "live")
+    url = f"http://127.0.0.1:{SLOW_PORT}/plain/big.bin"
+    completed = subprocess.run([unit_tests, "--live-connections", url, target], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=180)
+    phases = {}
+
+    for line in completed.stdout.splitlines():
+        name, _, value = line.partition(" ")
+        phases[name] = value
+
+    def count(name):
+        return int(phases.get(name, "0") or "0")
+
+    runner.check("live: the download starts with 8 connections", count("started") == 8, f"{count('started')}")
+    runner.check("live: lowering to 2 closes the extra ones", 1 <= count("lowered") <= 2, f"{count('lowered')}")
+    runner.check("live: raising to 6 opens new ones", count("raised") >= 5, f"{count('raised')}")
+    runner.check("live: the download completes", completed.returncode == 0, phases.get("status", ""))
+    runner.check("live: hash after changing the connections",
+                 digest(os.path.join(target, "live.bin")) == files["big.bin"])
 
 
 def test_graceful_resume(runner, files, out):
@@ -233,11 +265,13 @@ def main():
     servers = [
         start_server(root, THROTTLED_PORT, ["--per-conn-kbps", str(PER_CONNECTION_KBPS)]),
         start_server(root, FAST_PORT, ["--max-conns", "3"]),
+        start_server(root, SLOW_PORT, ["--per-conn-kbps", str(SLOW_PER_CONNECTION_KBPS)]),
     ]
     time.sleep(SERVER_START_SECONDS)
     runner = Runner(dl, base)
     try:
         test_speedup(runner, files, out)
+        test_live_connections(runner, files, out)
         test_graceful_resume(runner, files, out)
         test_crash_resume(runner, files, out)
         test_simple_modes(runner, files, out)

@@ -20,7 +20,7 @@ namespace dl {
 namespace {
 
 constexpr uint32_t CHUNK_BYTES = 256 * 1024;
-static_assert(CHUNK_BYTES <= DEFAULT_MIN_SEGMENT_BYTES, "um bloco nunca pode passar do meio de um segmento dividido");
+static_assert(CHUNK_BYTES <= DEFAULT_MIN_SEGMENT_BYTES, "a chunk must never pass the middle of a split segment");
 
 constexpr std::chrono::milliseconds MONITOR_INTERVAL{250};
 constexpr std::chrono::seconds SAVE_INTERVAL{3};
@@ -139,6 +139,12 @@ void Download::setSpeedLimit(uint64_t bytesPerSecond)
     }
 
     m_ownLimiter.setLimit(bytesPerSecond);
+}
+
+void Download::setConnectionLimit(int connections)
+{
+    const std::scoped_lock lock(m_mutex);
+    m_request.maxConnections = std::clamp(connections, 1, MAX_CONNECTIONS);
 }
 
 void Download::setTuning(const DownloadTuning& tuning)
@@ -356,7 +362,7 @@ void Download::run()
     }
 
     setStatus(DownloadStatus::Downloading);
-    runWorkers(workerCount());
+    runWorkers();
     conclude();
 }
 
@@ -516,65 +522,115 @@ int Download::workerCount() const
     return m_request.maxConnections;
 }
 
-void Download::runWorkers(int count)
+bool Download::overLimit(int worker) const
 {
-    m_activeWorkers = count;
+    return worker >= workerCount();
+}
+
+void Download::runWorkers()
+{
+    for (std::atomic<bool>& slot : m_freeSlots) {
+        slot = true;
+    }
+
+    m_activeWorkers = 0;
     {
-        std::vector<std::jthread> workers;
-        workers.reserve(static_cast<size_t>(count));
-
-        for (int worker = 0; worker < count; ++worker) {
-            workers.emplace_back(&Download::workerLoop, this, worker);
-        }
-
-        monitor();
+        std::vector<std::jthread> workers(MAX_CONNECTIONS);
+        startMissingWorkers(workers);
+        monitor(workers);
     }
 
     saveState();
 }
 
+// Starts a worker in every free slot below the limit. A slot a worker left for any reason other than the
+// limit stays closed (the server refused it, or the retries ran out).
+void Download::startMissingWorkers(std::vector<std::jthread>& workers)
+{
+    const int limit = workerCount();
+
+    for (int worker = 0; worker < limit && !stopping(); ++worker) {
+        const auto slot = static_cast<size_t>(worker);
+
+        if (!m_freeSlots.at(slot).exchange(false)) {
+            continue;
+        }
+
+        ++m_activeWorkers;
+        // Assigning joins the thread that left this slot before, which has already ended.
+        workers.at(slot) = std::jthread(&Download::workerLoop, this, worker);
+    }
+}
+
 void Download::workerLoop(int worker)
+{
+    const bool leftForLimit = workUntilDone(worker);
+    --m_activeWorkers;
+
+    // Its slot may start again if the limit goes back up.
+    if (leftForLimit) {
+        m_freeSlots.at(static_cast<size_t>(worker)) = true;
+    }
+
+    m_wake.notify_all();
+}
+
+// Takes segments until there is nothing left; returns true when it leaves only because the limit went down.
+bool Download::workUntilDone(int worker)
 {
     const uint64_t minSegment = request().minSegmentBytes;
     const bool allowSplit = m_rangeable;
     int failures = 0;
 
     while (!stopping()) {
+        if (overLimit(worker)) {
+            return true;
+        }
+
         const std::optional<size_t> lease = m_segments.acquire(worker, minSegment, allowSplit);
 
         if (!lease) {
-            break;
+            return false;
         }
 
-        const FetchOutcome outcome = fetchSegment(*lease);
+        const FetchOutcome outcome = fetchSegment(*lease, worker);
         m_segments.release(*lease);
+
+        if (outcome == FetchOutcome::OverLimit) {
+            return true;
+        }
 
         if (outcome == FetchOutcome::Done) {
             failures = 0;
             continue;
         }
 
-        if (outcome == FetchOutcome::Stopped || outcome == FetchOutcome::Fatal) {
-            break;
-        }
-
-        // The server refused one more connection: carry on with fewer, but never with none.
-        if (outcome == FetchOutcome::Throttled && m_activeWorkers > 1) {
-            break;
-        }
-
-        ++failures;
-
-        if (retryLimitReached(failures) || !waitFor(retryDelay())) {
-            break;
+        if (!retryAfter(outcome, failures)) {
+            return false;
         }
     }
 
-    --m_activeWorkers;
-    m_wake.notify_all();
+    return false;
 }
 
-Download::FetchOutcome Download::fetchSegment(size_t index)
+// After a fetch that did not finish its segment: true to try again (after the retry delay).
+bool Download::retryAfter(FetchOutcome outcome, int& failures)
+{
+    if (outcome == FetchOutcome::Stopped || outcome == FetchOutcome::Fatal) {
+        return false;
+    }
+
+    // The server refused one more connection: carry on with fewer, but never with none.
+    if (outcome == FetchOutcome::Throttled && m_activeWorkers > 1) {
+        return false;
+    }
+
+    ++failures;
+
+    return !retryLimitReached(failures) && waitFor(retryDelay());
+}
+
+Download::FetchOutcome Download::fetchSegment(size_t index, int worker)
 {
     if (!m_rangeable) {
         m_segments.rewind(index);
@@ -598,7 +654,7 @@ Download::FetchOutcome Download::fetchSegment(size_t index)
         return *rejected;
     }
 
-    return streamBody(http, index);
+    return streamBody(http, index, worker);
 }
 
 RequestSpec Download::segmentRequest(uint64_t position, uint64_t end) const
@@ -664,11 +720,16 @@ std::optional<Download::FetchOutcome> Download::rejectResponse(const HttpRequest
     return FetchOutcome::Retry;
 }
 
-Download::FetchOutcome Download::streamBody(HttpRequest& http, size_t index)
+Download::FetchOutcome Download::streamBody(HttpRequest& http, size_t index, int worker)
 {
     std::vector<uint8_t> buffer(CHUNK_BYTES);
 
     while (!stopping()) {
+        // The limit went down: what is left of this segment goes back to the other connections.
+        if (overLimit(worker)) {
+            return FetchOutcome::OverLimit;
+        }
+
         const std::optional<uint32_t> received = http.read(buffer.data(), CHUNK_BYTES);
 
         if (!received) {
@@ -741,13 +802,14 @@ void Download::publishSpeed(double bytesPerSecond)
     m_speed = bytesPerSecond;
 }
 
-void Download::monitor()
+void Download::monitor(std::vector<std::jthread>& workers)
 {
     SpeedMeter meter;
     auto lastSave = std::chrono::steady_clock::now();
 
     while (m_activeWorkers > 0) {
         waitForWorkers();
+        startMissingWorkers(workers);
         meter.sample(receivedBytes());
         publishSpeed(meter.bytesPerSecond());
         notify();

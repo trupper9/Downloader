@@ -36,6 +36,10 @@ tests/range_server.py  local server with Range, per-connection limit and simulat
 5. Errors: retry with exponential backoff. On `429`/`503` the worker leaves and gives the segment
    back (fewer connections). If `If-Range` fails (`200` instead of `206`), the file changed: a clear
    error.
+   Changing the connection limit in the options reaches running downloads too
+   (`Download::setConnectionLimit`): a worker above the new limit leaves after the block it is reading
+   and its segment goes back to the others; when the limit goes up, the monitor starts the missing
+   workers on its next tick.
 6. Every ~3 s: `FlushFileBuffers`, then it writes the `.dlstate` (tmp + atomic rename), so the state
    never claims more data than what is actually on disk.
 7. When done: renames `.dlpart` to the final name (with a ` (1)` suffix if it already exists) and
