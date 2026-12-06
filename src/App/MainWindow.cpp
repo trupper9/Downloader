@@ -32,6 +32,22 @@ constexpr std::wstring_view WINDOW_TITLE = L"Downloader";
 constexpr double CATEGORY_ICON_SIZE = 14.0;
 constexpr double CATEGORY_SPACING = 10.0;
 
+// The list row that holds the element, or null on the empty part of the list.
+controls::ListViewItem rowContainerOf(xaml::DependencyObject element)
+{
+    while (element) {
+        const auto row = element.try_as<controls::ListViewItem>();
+
+        if (row) {
+            return row;
+        }
+
+        element = xaml::Media::VisualTreeHelper::GetParent(element);
+    }
+
+    return nullptr;
+}
+
 struct FilterLook
 {
     ListFilter::Kind kind;
@@ -281,6 +297,12 @@ void MainWindow::bindElements()
     m_resumeButton = m_shell.element<controls::AppBarButton>(L"ResumeButton");
     m_removeButton = m_shell.element<controls::AppBarButton>(L"RemoveButton");
     m_clearCompletedButton = m_shell.element<controls::AppBarButton>(L"ClearCompletedButton");
+    m_openFileItem = m_shell.element<controls::MenuFlyoutItem>(L"OpenFileItem");
+    m_resumeItem = m_shell.element<controls::MenuFlyoutItem>(L"ResumeItem");
+    m_pauseItem = m_shell.element<controls::MenuFlyoutItem>(L"PauseItem");
+    // The menu is opened by hand (showRowMenu) so that it only shows over a download row.
+    m_rowMenu = m_list.ContextFlyout().as<controls::MenuFlyout>();
+    m_list.ContextFlyout(nullptr);
     m_emptyState = m_shell.element<xaml::FrameworkElement>(L"EmptyState");
     m_footer = m_shell.element<controls::TextBlock>(L"FooterText");
 }
@@ -306,6 +328,7 @@ void MainWindow::bindCommands()
 
     m_list.SelectionChanged([this](auto&&, auto&&) { updateCommands(); });
     m_list.DoubleTapped([this](auto&&, auto&&) { openSelectedDetails(); });
+    m_list.ContextRequested([this](auto&&, const xaml::Input::ContextRequestedEventArgs& args) { showRowMenu(args); });
     m_categoryList.SelectionChanged([this](auto&&, auto&&) {
         const int32_t index = m_categoryList.SelectedIndex();
 
@@ -916,11 +939,43 @@ std::vector<DownloadRow*> MainWindow::selectedRows() const
     return rows;
 }
 
+// Right click (or the menu key) over the list: the menu only makes sense over a download row.
+void MainWindow::showRowMenu(const xaml::Input::ContextRequestedEventArgs& args)
+{
+    args.Handled(true);
+    const controls::ListViewItem row = rowContainerOf(args.OriginalSource().try_as<xaml::DependencyObject>());
+
+    if (!row) {
+        return;
+    }
+
+    // Like Explorer: a click on a row outside the selection acts on that row only.
+    if (!row.IsSelected()) {
+        m_list.SelectedItems().Clear();
+        row.IsSelected(true);
+    }
+
+    updateCommands();
+    controls::Primitives::FlyoutShowOptions options;
+    winrt::Windows::Foundation::Point position{};
+
+    if (args.TryGetPosition(row, position)) {
+        options.Position(position);
+    }
+
+    m_rowMenu.ShowAt(row, options);
+}
+
 void MainWindow::updateCommands()
 {
     const std::vector<DownloadRow*> rows = selectedRows();
-    m_pauseButton.IsEnabled(std::ranges::any_of(rows, [](const DownloadRow* row) { return row->canPause(); }));
-    m_resumeButton.IsEnabled(std::ranges::any_of(rows, [](const DownloadRow* row) { return row->canResume(); }));
+    const bool canPause = std::ranges::any_of(rows, [](const DownloadRow* row) { return row->canPause(); });
+    const bool canResume = std::ranges::any_of(rows, [](const DownloadRow* row) { return row->canResume(); });
+    m_pauseButton.IsEnabled(canPause);
+    m_resumeButton.IsEnabled(canResume);
+    m_pauseItem.IsEnabled(canPause);
+    m_resumeItem.IsEnabled(canResume);
+    m_openFileItem.IsEnabled(std::ranges::any_of(rows, [](const DownloadRow* row) { return row->isCompleted(); }));
     m_removeButton.IsEnabled(!rows.empty());
     m_clearCompletedButton.IsEnabled(
         std::ranges::any_of(m_rows, [](const auto& entry) { return entry.second->isCompleted(); }));
