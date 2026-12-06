@@ -2,44 +2,44 @@
 
 # ⬇ Downloader
 
-**Gerenciador de downloads para Windows: rápido, leve e bonito.**
-C++20 + WinUI 3 · em português, inglês e espanhol
+**A download manager for Windows: fast, lightweight and good-looking.**
+C++20 + WinUI 3 · in English, Portuguese and Spanish
 
-[![Última versão](https://img.shields.io/github/v/release/trupper9/Downloader?label=vers%C3%A3o)](https://github.com/trupper9/Downloader/releases/latest)
-[![Testes](https://github.com/trupper9/Downloader/actions/workflows/ci.yml/badge.svg)](https://github.com/trupper9/Downloader/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/trupper9/Downloader?label=release)](https://github.com/trupper9/Downloader/releases/latest)
+[![Tests](https://github.com/trupper9/Downloader/actions/workflows/ci.yml/badge.svg)](https://github.com/trupper9/Downloader/actions/workflows/ci.yml)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 
-[**Baixar o instalador**](https://github.com/trupper9/Downloader/releases/latest/download/DownloaderApp-win-Setup.exe)
+[**Download the installer**](https://github.com/trupper9/Downloader/releases/latest/download/DownloaderApp-win-Setup.exe)
 
 <br>
 
-<img src="docs/media/principal.webp" alt="Janela principal com downloads concluídos, pausados e em andamento" width="860">
+<img src="docs/media/principal.webp" alt="Main window with finished, paused and running downloads" width="860">
 
 </div>
 
 ---
 
-## 📸 Por dentro
+## 📸 A closer look
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**Capturou no navegador, confirma com Enter**
+**Caught in the browser, confirmed with Enter**
 
-<img src="docs/media/captura.png" alt="Janela de captura de download">
+<img src="docs/media/captura.png" alt="Download capture window">
 
-O link chega da extensão com cookies e referer. A categoria escolhe a pasta, e o tamanho aparece
-antes de começar.
+The link arrives from the extension with cookies and referer. The category picks the folder, and the
+size shows up before the download starts.
 
 </td>
 <td width="50%" valign="top">
 
-**Cada download na sua janela**
+**Every download in its own window**
 
-<img src="docs/media/progresso.webp" alt="Janela de progresso com oito conexões baixando">
+<img src="docs/media/progresso.webp" alt="Progress window with eight connections downloading">
 
-Velocidade, tempo restante e onde cada uma das conexões está no arquivo, em tempo real.
+Speed, time left and where each connection is in the file, in real time.
 
 </td>
 </tr>
@@ -47,116 +47,117 @@ Velocidade, tempo restante e onde cada uma das conexões está no arquivo, em te
 
 ---
 
-## ✨ O que ele faz
+## ✨ What it does
 
 | | |
 |---|---|
-| 🚀 **Downloads acelerados** | Divide cada arquivo em até 32 conexões. Quando uma termina, ela corta ao meio o maior pedaço que falta, então todas trabalham até o fim. |
-| 📊 **Acompanhe cada download** | Janela de progresso com velocidade, tempo restante, onde cada conexão está no arquivo, limite de velocidade só daquele download e o que fazer ao concluir (abrir o arquivo ou a pasta). |
-| ⏯️ **Retoma de onde parou** | Pausou, fechou o app, o PC travou ou a internet caiu: continua do ponto em que estava. Se o arquivo mudou no servidor, recomeça do zero em vez de corromper. |
-| 🌐 **Integrado ao navegador** | Extensão para Chrome e Edge manda os downloads para o app, com cookies e referer (funciona em sites com login). Alt deixa o navegador baixar; Alt+Shift força o app. |
-| 🗂️ **Organizado** | Categorias por tipo de arquivo, cada uma com sua pasta. Fila com N downloads ao mesmo tempo. |
-| 🎚️ **No seu controle** | Limite de velocidade, cota (X MB a cada N horas), conexões por servidor, proxy HTTP/SOCKS, login por site, data do servidor no arquivo. |
-| 🪟 **Feito para o Windows 11** | Fica na bandeja com ícone animado, vidro acrílico com transparência ajustável, tema claro/escuro, janelas que abrem em ~25 ms sem piscar. |
-| 🔄 **Sempre atualizado** | Procura versões novas sozinho e atualiza com um clique, baixando só o que mudou. |
-| 🔒 **Seguro** | Cookies e senhas criptografados, arquivos marcados como "vindos da internet", proteção contra redirecionamentos e nomes maliciosos. [Detalhes](docs/SEGURANCA.md). |
+| 🚀 **Accelerated downloads** | Splits each file into up to 32 connections. When one finishes, it cuts the largest remaining piece in half, so every connection keeps working until the end. |
+| 📊 **Follow every download** | A progress window with speed, time left, where each connection is in the file, a speed limit just for that download and what to do when it finishes (open the file or the folder). |
+| ⏯️ **Resumes where it left off** | Paused it, closed the app, the PC froze or the connection dropped: it continues from where it was. If the file changed on the server, it starts over instead of corrupting it. |
+| 🌐 **Integrated with the browser** | A Chrome and Edge extension sends downloads to the app, with cookies and referer (it works on sites that require a login). Alt lets the browser download; Alt+Shift forces the app. |
+| 🗂️ **Organized** | Categories by file type, each with its own folder. A queue with N downloads at the same time. |
+| 🎚️ **Under your control** | Speed limit, quota (X MB every N hours), connections per server, HTTP/SOCKS proxy, per-site login, server date on the file. |
+| 🪟 **Made for Windows 11** | Lives in the tray with an animated icon, acrylic glass with adjustable transparency, light/dark theme, windows that open in ~25 ms without flickering. |
+| 🔄 **Always up to date** | Looks for new versions on its own and updates with one click, downloading only what changed. |
+| 🔒 **Secure** | Encrypted cookies and passwords, files marked as "from the internet", protection against malicious redirects and file names. [Details](docs/SEGURANCA.md) (in Portuguese). |
 
-## 📦 Instalar
+## 📦 Installing
 
-1. Baixe o [**DownloaderApp-win-Setup.exe**](https://github.com/trupper9/Downloader/releases/latest/download/DownloaderApp-win-Setup.exe) e execute.
-   A instalação é só para o seu usuário: não pede administrador.
-2. O instalador ainda não é assinado, então o SmartScreen avisa na primeira vez:
-   **Mais informações → Executar assim mesmo**.
+1. Download [**DownloaderApp-win-Setup.exe**](https://github.com/trupper9/Downloader/releases/latest/download/DownloaderApp-win-Setup.exe) and run it.
+   It installs for your user only: no administrator prompt.
+2. The installer is not signed yet, so SmartScreen warns you the first time:
+   **More info → Run anyway**.
 
-O app vai para `%LocalAppData%\DownloaderApp`, com atalhos na Área de Trabalho e no Menu Iniciar.
-Desinstalar (Configurações → Aplicativos) mantém sua lista e suas opções em `%LocalAppData%\Downloader`.
+The app goes to `%LocalAppData%\DownloaderApp`, with shortcuts on the Desktop and in the Start menu.
+Uninstalling (Settings → Apps) keeps your list and your options in `%LocalAppData%\Downloader`.
 
-### Extensão do navegador
+### Browser extension
 
-1. Abra `chrome://extensions` ou `edge://extensions` e ligue o **Modo do desenvolvedor**.
-2. Clique em **Carregar sem compactação** e escolha `%LocalAppData%\DownloaderApp\current\extension`.
-3. Clique no ícone da extensão: deve aparecer **Conectado ao Downloader**.
+1. Open `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and choose `%LocalAppData%\DownloaderApp\current\extension`.
+3. Click the extension icon: it should say **Connected to Downloader**.
 
-> Downloads que o site gera por POST ou `blob:` não podem ser repetidos fora do navegador e ficam nele.
+> Downloads that a site generates through POST or `blob:` cannot be repeated outside the browser, so they stay in it.
 
-## 🌍 Idiomas
+## 🌍 Languages
 
-O Downloader abre no idioma do Windows (português, inglês ou espanhol; qualquer outro usa inglês).
-Para trocar: **Opções → Geral → Idioma**.
+Downloader opens in the Windows language (English, Portuguese or Spanish; anything else falls back to
+English). To change it: **Options → General → Language**.
 
-**Quer traduzir para o seu idioma?** Copie [`src/Lang/en-US.lang`](src/Lang/en-US.lang), traduza os
-textos (mantendo os `{}`), acrescente uma linha em [`src/Lang/Languages.rc`](src/Lang/Languages.rc) e
-abra um pull request. Para a extensão, crie `extension/_locales/<idioma>/messages.json`. Os testes
-conferem se nenhuma frase ficou de fora.
+**Want to translate it into your language?** Copy [`src/Lang/en-US.lang`](src/Lang/en-US.lang), translate
+the strings (keeping the `{}`), add a line to [`src/Lang/Languages.rc`](src/Lang/Languages.rc) and open
+a pull request. For the extension, create `extension/_locales/<language>/messages.json`. The tests
+check that no string was left out.
 
-## 🛠️ Para desenvolvedores
+## 🛠️ For developers
 
-### Compilar
+### Building
 
-Precisa do Visual Studio 2026 com **Desenvolvimento para desktop com C++**. O workload de WinUI
-**não** é necessário: o Windows App SDK vem por NuGet e as telas (`src/App/Ui/*.xaml`) são carregadas
-em tempo de execução.
+You need Visual Studio 2026 with **Desktop development with C++**. The WinUI workload is **not**
+required: the Windows App SDK comes from NuGet and the screens (`src/App/Ui/*.xaml`) are loaded at
+run time.
 
 ```powershell
 & "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" Downloader.sln -restore -p:Configuration=Release -p:Platform=x64 -m
 ```
 
-Sai tudo em `bin\x64\Release\`:
+Everything lands in `bin\x64\Release\`:
 
-| Arquivo | O que é |
+| File | What it is |
 |---|---|
-| `Downloader.exe` | o app |
-| `DownloaderHost.exe` | ponte com a extensão do navegador |
-| `dl.exe` | linha de comando: `dl <url> -c 8 -o C:\Downloads` |
+| `Downloader.exe` | the app |
+| `DownloaderHost.exe` | bridge to the browser extension |
+| `dl.exe` | command line: `dl <url> -c 8 -o C:\Downloads` |
 
-Para usar a extensão com o build de desenvolvimento, registre o host (só no seu usuário):
+To use the extension with a development build, register the host (for your user only):
 
 ```powershell
 .\bin\x64\Release\Downloader.exe --register-browser
 ```
 
-Para desfazer: `--unregister-browser`.
+To undo it: `--unregister-browser`.
 
-### Testar
+### Testing
 
 ```powershell
 pwsh scripts/test.ps1
 ```
 
-| Suíte | O que cobre |
+| Suite | What it covers |
 |---|---|
-| Unitários (`src/Tests`) | nomes de arquivo, URLs e redirecionamentos, idiomas, segmentos, estado de retomada, limite de velocidade, configurações, criptografia, marca da web, canal entre processos |
-| Idiomas | todas as traduções com as mesmas frases e campos, nenhuma frase usada faltando |
-| Extensão | decisão de capturar, teclas, sites ignorados, cookies, volta ao navegador |
-| Host do navegador | origem permitida, tamanho e formato das mensagens |
-| Motor de ponta a ponta | velocidade com várias conexões, pausa/retomada, kill no meio, servidor sem Range, conexões caindo, 503, arquivo alterado, redirecionamentos e cookies |
-| App abre | o app de verdade abre em cada idioma e continua aberto |
-| Memória do app | captura e downloads em série sem memória, handles, GDI/USER ou threads crescendo |
-| Memória do Core (`scripts/memory-check.ps1`) | unitários sem vazamentos em Debug, unitários e motor com AddressSanitizer |
+| Unit (`src/Tests`) | file names, URLs and redirects, languages, segments, resume state, speed limit, settings, encryption, mark of the web, inter-process channel |
+| Languages | every translation has the same strings and placeholders, and no string in use is missing |
+| Extension | the capture decision, keys, ignored sites, cookies, handing back to the browser |
+| Browser host | allowed origin, message size and format |
+| End-to-end engine | speed with several connections, pause/resume, kill in the middle, server without Range, dropped connections, 503, changed file, redirects and cookies |
+| App starts | the real app opens in each language and stays open |
+| App memory | captures and downloads in a row without memory, handles, GDI/USER objects or threads growing |
+| Core memory (`scripts/memory-check.ps1`) | unit tests without leaks in Debug, unit tests and engine under AddressSanitizer |
 
-O GitHub Actions roda tudo em cada push e antes de cada versão.
+GitHub Actions runs all of it on every push and before every release.
 
-### Publicar uma versão
+### Publishing a release
 
-1. Escreva as novidades em `docs/releases/<versão>.md` (aparecem no aviso de atualização).
-2. `git tag v0.3.0` e `git push origin v0.3.0`.
-3. O Actions compila, roda **todos os testes** e, só se passarem, gera o instalador e os pacotes de
-   atualização com o [Velopack](https://velopack.io) e publica a release.
+1. Write the release notes in `docs/releases/<version>.md` (they show up in the update notice).
+2. `git tag v0.3.0` and `git push origin v0.3.0`.
+3. Actions builds, runs **every test** and, only if they pass, generates the installer and the update
+   packages with [Velopack](https://velopack.io) and publishes the release.
 
-Localmente: `pwsh scripts/pack.ps1 -Version 0.3.0` (saída em `artifacts\releases`). Para testar a
-atualização sem o GitHub, abra o app instalado com `DOWNLOADER_UPDATE_SOURCE` apontando para essa pasta.
+Locally: `pwsh scripts/pack.ps1 -Version 0.3.0` (output in `artifacts\releases`). To test the update
+without GitHub, open the installed app with `DOWNLOADER_UPDATE_SOURCE` pointing to that folder.
 
-### Estrutura
+### Layout
 
 ```
-src/Core        motor de download (WinHTTP), fila, configurações, idiomas — sem interface
-src/App         interface WinUI 3
-src/NativeHost  ponte com a extensão (native messaging + named pipe)
+src/Core        download engine (WinHTTP), queue, settings, languages — no UI
+src/App         WinUI 3 interface
+src/NativeHost  bridge to the extension (native messaging + named pipe)
 src/Cli         dl.exe
-src/Lang        traduções
-src/Tests       testes unitários
-extension       extensão para Chrome/Edge
-tests           testes de ponta a ponta
+src/Lang        translations
+src/Tests       unit tests
+extension       Chrome/Edge extension
+tests           end-to-end tests
 ```
 
-Mais detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md) e [docs/SEGURANCA.md](docs/SEGURANCA.md).
+More details in [docs/ARQUITETURA.md](docs/ARQUITETURA.md) and [docs/SEGURANCA.md](docs/SEGURANCA.md)
+(both in Portuguese).
