@@ -108,6 +108,7 @@ private:
     void showCompletedWindow(const dl::DownloadProgress& progress);
     void openCompletedWindow(const dl::DownloadProgress& progress);
     std::vector<DownloadRow*> selectedRows() const;
+    void showRowMenu(const winrt::Microsoft::UI::Xaml::Input::ContextRequestedEventArgs& args);
     void updateCommands();
     void updateFooter();
 
@@ -123,6 +124,10 @@ private:
     winrt::Microsoft::UI::Xaml::Controls::AppBarButton m_resumeButton{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::AppBarButton m_removeButton{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::AppBarButton m_clearCompletedButton{nullptr};
+    winrt::Microsoft::UI::Xaml::Controls::MenuFlyout m_rowMenu{nullptr};
+    winrt::Microsoft::UI::Xaml::Controls::MenuFlyoutItem m_openFileItem{nullptr};
+    winrt::Microsoft::UI::Xaml::Controls::MenuFlyoutItem m_resumeItem{nullptr};
+    winrt::Microsoft::UI::Xaml::Controls::MenuFlyoutItem m_pauseItem{nullptr};
     winrt::Microsoft::UI::Xaml::FrameworkElement m_emptyState{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_footer{nullptr};
 
