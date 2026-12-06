@@ -956,7 +956,7 @@ void MainWindow::showRowMenu(const xaml::Input::ContextRequestedEventArgs& args)
     }
 
     updateCommands();
-    controls::Primitives::FlyoutShowOptions options;
+    const controls::Primitives::FlyoutShowOptions options;
     winrt::Windows::Foundation::Point position{};
 
     if (args.TryGetPosition(row, position)) {
