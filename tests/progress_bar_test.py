@@ -154,7 +154,9 @@ def sample(hwnd):
 
 
 def run(path):
-    with tempfile.TemporaryDirectory(prefix="dl-bars-") as data:
+    # The slow server may still be sending the file on a connection the killed app left behind: the folder
+    # is deleted as far as Windows allows, without failing the test.
+    with tempfile.TemporaryDirectory(prefix="dl-bars-", ignore_cleanup_errors=True) as data:
         root = os.path.join(data, "srv")
         os.makedirs(root)
 
@@ -182,6 +184,7 @@ def run(path):
             app.process.kill()
             app.process.wait(timeout=30)
             server.shutdown()
+            server.server_close()
 
 
 def main():
