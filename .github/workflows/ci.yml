@@ -46,6 +46,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           python -I scripts/style/spacing.py --check src
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          # The choice of the version auto-release.yml publishes.
+          python -I scripts/pending_release.py --self-test
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           # clang-tidy on everything that builds without the App generated headers.
           python -I scripts/style/tidy.py src/Core src/NativeHost src/Cli src/Tests
           if ($LASTEXITCODE -ne 0) { exit 1 }

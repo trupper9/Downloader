@@ -1,12 +1,22 @@
 name: Release
 
-# A v1.2.3 tag makes the 1.2.3 release: builds and runs ALL tests (ci.yml workflow); only if
-# they pass, it packs with Velopack (Setup.exe + full and delta packages) exactly the tested
-# build and publishes it on GitHub Releases. The installed app looks for new versions there.
+# Makes the release of a version: builds and runs ALL tests (ci.yml workflow); only if they pass, it
+# packs with Velopack (Setup.exe + full and delta packages) exactly the tested build and publishes it on
+# GitHub Releases, creating the v1.2.3 tag on the tested commit. The installed app looks for new
+# versions there.
+#
+# Started by auto-release.yml when the notes of a new version reach main, or by pushing a v1.2.3 tag
+# by hand.
 on:
   push:
     tags:
       - "v*"
+  workflow_call:
+    inputs:
+      version:
+        description: "Version to publish, without the v (e.g. 0.3.6)"
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -15,7 +25,7 @@ jobs:
   tests:
     uses: ./.github/workflows/ci.yml
     with:
-      version: ${{ github.ref_name }}
+      version: ${{ inputs.version || github.ref_name }}
 
   publish:
     needs: tests
@@ -45,5 +55,6 @@ jobs:
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: pwsh scripts/pack.ps1 -Version $env:RELEASE_TAG.TrimStart('v') -SkipBuild -Upload
+          RELEASE_TAG: ${{ inputs.version || github.ref_name }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        run: pwsh scripts/pack.ps1 -Version $env:RELEASE_TAG.TrimStart('v') -SkipBuild -Upload -Commit $env:RELEASE_COMMIT

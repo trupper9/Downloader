@@ -1,0 +1,46 @@
+name: Auto release
+
+# When the notes of a new version (docs/releases/1.2.3.md) reach main and that version has no tag yet,
+# releases it: release.yml runs every test and only then publishes, creating the v1.2.3 tag on this
+# commit. Changes without new notes (tests, CI, docs) never become an update for the users.
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "docs/releases/*.md"
+
+permissions:
+  contents: read
+
+# One release at a time; a second one waits instead of racing for the same tag.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pending.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find the version waiting for a release
+        id: pending
+        run: |
+          version="$(python3 -I scripts/pending_release.py)"
+          echo "Pending release: ${version:-none}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: version
+    if: needs.version.outputs.version != ''
+    uses: ./.github/workflows/release.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    # release.yml gives write access only to its publish job.
+    permissions:
+      contents: write
+    secrets: inherit

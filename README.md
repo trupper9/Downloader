@@ -138,10 +138,15 @@ GitHub Actions runs all of it on every push and before every release.
 
 ### Publishing a release
 
-1. Write the release notes in `docs/releases/<version>.md` (they show up in the update notice).
-2. `git tag v0.3.0` and `git push origin v0.3.0`.
-3. Actions builds, runs **every test** and, only if they pass, generates the installer and the update
-   packages with [Velopack](https://velopack.io) and publishes the release.
+Releases are automatic: the notes of a new version are what ask for it.
+
+1. In the pull request with the change, write the release notes in `docs/releases/<version>.md` (they
+   show up in the update window). Changes that are not for the users (tests, CI, docs) need no notes.
+2. When it reaches `main`, Actions sees a version with notes and no tag, builds it, runs **every
+   test** and, only if they pass, generates the installer and the update packages with
+   [Velopack](https://velopack.io), publishes the release and creates the `v<version>` tag on that commit.
+
+Pushing a `v<version>` tag by hand still releases that version the same way.
 
 Locally: `pwsh scripts/pack.ps1 -Version 0.3.0` (output in `artifacts\releases`). To test the update
 without GitHub, open the installed app with `DOWNLOADER_UPDATE_SOURCE` pointing to that folder.
