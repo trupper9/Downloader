@@ -3,7 +3,9 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
+#include <vector>
 
 #include "DownloadManager.h"
 #include "WindowShell.h"
@@ -45,6 +47,9 @@ private:
     void showTitle(const dl::DownloadProgress& progress);
     void showNumbers(const dl::DownloadProgress& progress);
     void showParts(const dl::DownloadProgress& progress);
+    void showDoneStretches(const dl::DownloadProgress& progress);
+    void showPartRows(const dl::DownloadProgress& progress);
+    void clearParts();
     void showPauseButton(const dl::DownloadProgress& progress);
     void finishIfCompleted(const dl::DownloadProgress& progress);
 
@@ -55,6 +60,9 @@ private:
     bool m_loading = false;
     bool m_focusPending = false; // on activation, focus goes back to Pause
     dl::DownloadProgress m_progress;
+    // Rectangles of the main bar, by the part that follows each stretch (see doneStretches).
+    std::map<uint64_t, winrt::Microsoft::UI::Xaml::Shapes::Rectangle> m_doneBars;
+    std::vector<uint64_t> m_partStarts; // start of the part shown in each connection row
     std::function<void()> m_onClosed;
 };
 

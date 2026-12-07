@@ -12,7 +12,8 @@ Runs every Downloader test (CI runs this same script before each version).
   6. The real app opens in each language and stays open, with the main window.
   7. Update: with a simulated new version, the window with the release notes opens by itself, Enter
      opens the progress window and the app closes by itself to restart.
-  8. App memory: opens and cancels the capture and downloads dozens of files, and checks that memory,
+  8. Progress bars: during a slow download the bars of the progress window only grow, they never blink.
+  9. App memory: opens and cancels the capture and downloads dozens of files, and checks that memory,
      handles, GDI/USER objects and threads do not keep growing.
 
 The Core memory check (Debug + AddressSanitizer) lives in scripts/memory-check.ps1.
@@ -39,6 +40,7 @@ Invoke-Suite 'Browser host' { python -I (Join-Path $root 'tests\host_tests.py') 
 Invoke-Suite 'Engine' { python -I (Join-Path $root 'tests\engine_tests.py') (Join-Path $bin 'dl.exe') }
 Invoke-Suite 'App opens' { python -I (Join-Path $root 'tests\app_smoke_test.py') (Join-Path $bin 'Downloader.exe') }
 Invoke-Suite 'Update' { python -I (Join-Path $root 'tests\update_window_test.py') (Join-Path $bin 'Downloader.exe') }
+Invoke-Suite 'Progress bars' { python -I (Join-Path $root 'tests\progress_bar_test.py') (Join-Path $bin 'Downloader.exe') }
 Invoke-Suite 'App memory' { python -I (Join-Path $root 'tests\memory_test.py') (Join-Path $bin 'Downloader.exe') }
 
 if ($failed.Count -gt 0) {
