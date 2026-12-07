@@ -3,9 +3,10 @@ Builds the installer (Setup.exe) and the Downloader update packages with Velopac
 
   pwsh scripts/pack.ps1 -Version 0.1.0                  builds and packs into artifacts/releases
   pwsh scripts/pack.ps1 -Version 0.1.0 -BuildOnly       only builds (used before the tests in CI)
-  pwsh scripts/pack.ps1 -Version 0.1.0 -SkipBuild -Upload
+  pwsh scripts/pack.ps1 -Version 0.1.0 -SkipBuild -Upload [-Commit <sha>]
                                                         packs what was already built and publishes the
-                                                        release on GitHub (needs GITHUB_TOKEN)
+                                                        release on GitHub (needs GITHUB_TOKEN); with
+                                                        -Commit the v0.1.0 tag is created on that commit
 
 With -Upload the previous release is downloaded first, so vpk can make the delta package (small update).
 #>
@@ -14,6 +15,7 @@ param(
     [switch]$BuildOnly,
     [switch]$SkipBuild,
     [switch]$Upload,
+    [string]$Commit = '',
     [string]$Toolset = ''
 )
 
@@ -87,6 +89,8 @@ if (-not $Upload) {
     Write-Host "Packages in $releasesDir"
     return
 }
-& $vpk upload github --repoUrl $repoUrl --token $env:GITHUB_TOKEN --outputDir $releasesDir `
-    --publish --tag "v$Version" --releaseName "Downloader $Version"
+$uploadArguments = @('upload', 'github', '--repoUrl', $repoUrl, '--token', $env:GITHUB_TOKEN, '--outputDir', $releasesDir,
+    '--publish', '--tag', "v$Version", '--releaseName', "Downloader $Version")
+if ($Commit) { $uploadArguments += @('--targetCommitish', $Commit) }
+& $vpk @uploadArguments
 if ($LASTEXITCODE -ne 0) { throw "vpk upload failed ($LASTEXITCODE)" }
