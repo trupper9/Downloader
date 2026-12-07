@@ -180,13 +180,8 @@ chrome.runtime.onMessage.addListener((message, sender) => {
   lastClick = { keys: message.keys, time: Date.now(), menu: message.menu === true };
 });
 
-chrome.downloads.onCreated.addListener(async (item) => {
-  const url = item.finalUrl || item.url;
-
-  if (!(await shouldCapture(item, url))) {
-    return;
-  }
-
+// Takes the download from the browser, or hands it back if the app cannot take it.
+async function capture(item, url) {
   await chrome.downloads.cancel(item.id);
   await chrome.downloads.erase({ id: item.id });
   const result = await talkToHost(await buildRequest(url, item.referrer, baseName(item.filename)));
@@ -197,6 +192,28 @@ chrome.downloads.onCreated.addListener(async (item) => {
 
   console.warn("Downloader is not available, handing back to the browser:", result.error);
   returnToBrowser(url);
+}
+
+// Every new download goes through here before the browser picks its name. Deciding at this step matters:
+// with "Ask where to save each file" on, the browser opens its own "Save as" right after it, and a
+// download cancelled later (onCreated) left that window open next to ours.
+async function decide(item, suggest) {
+  const url = item.finalUrl || item.url;
+  const wanted = await shouldCapture(item, url).catch(() => false);
+
+  if (!wanted) {
+    suggest();
+    return;
+  }
+
+  await capture(item, url);
+}
+
+chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+  decide(item, suggest);
+
+  // The answer (suggest) comes later, after asking the app for its settings.
+  return true;
 });
 
 chrome.runtime.onInstalled.addListener(() => {
