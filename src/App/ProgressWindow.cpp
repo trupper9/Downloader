@@ -3,8 +3,13 @@
 #include "ProgressWindow.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <format>
+#include <map>
+#include <vector>
+
+#include <winrt/Microsoft.UI.Xaml.Media.Animation.h>
 
 #include "Localization.h"
 #include "ProgressText.h"
@@ -20,6 +25,7 @@ namespace {
 namespace xaml = winrt::Microsoft::UI::Xaml;
 namespace controls = winrt::Microsoft::UI::Xaml::Controls;
 namespace shapes = winrt::Microsoft::UI::Xaml::Shapes;
+namespace animation = winrt::Microsoft::UI::Xaml::Media::Animation;
 
 constexpr int WINDOW_WIDTH = 660;
 constexpr int WINDOW_HEIGHT = 560;
@@ -31,6 +37,10 @@ constexpr double NUMBER_COLUMN = 24.0;
 constexpr double RECEIVED_COLUMN = 170.0;
 constexpr double COLUMN_SPACING = 12.0;
 constexpr double PART_BAR_HEIGHT = 6.0;
+constexpr uint32_t PART_BAR_INDEX = 1;
+constexpr uint32_t PART_AMOUNT_INDEX = 2;
+// Same as the engine progress interval: each animation ends when the next update arrives.
+constexpr winrt::Windows::Foundation::TimeSpan FILL_DURATION = std::chrono::milliseconds(250);
 
 WindowShellOptions shellOptions()
 {
@@ -135,9 +145,31 @@ double partPercent(const dl::Segment& segment)
            static_cast<double>(segment.end - segment.start);
 }
 
+// Moves a value to `value` in FILL_DURATION, starting from where it is now (even in the middle of the
+// previous animation), so the bars fill continuously between two progress updates. Without `smooth` it
+// jumps at once: the element now shows another part of the file.
+void animateTo(const xaml::DependencyObject& target, const winrt::hstring& property, double value, bool smooth)
+{
+    animation::DoubleAnimation const fill;
+    fill.To(value);
+    fill.Duration(xaml::DurationHelper::FromTimeSpan(winrt::Windows::Foundation::TimeSpan{}));
+
+    if (smooth) {
+        fill.Duration(xaml::DurationHelper::FromTimeSpan(FILL_DURATION));
+    }
+
+    // Width and ProgressBar.Value are layout properties: animating them runs on the UI thread.
+    fill.EnableDependentAnimation(true);
+    animation::Storyboard::SetTarget(fill, target);
+    animation::Storyboard::SetTargetProperty(fill, property);
+    animation::Storyboard const storyboard;
+    storyboard.Children().Append(fill);
+    storyboard.Begin();
+}
+
 // Row for one connection: number, a small bar for its part and how much came in. What the connection
-// is doing (receiving or waiting) goes in the tooltip.
-controls::Grid partRow(size_t number, const dl::Segment& segment)
+// is doing (receiving or waiting) goes in the tooltip. Built once and updated by updatePartRow.
+controls::Grid partRow(size_t number)
 {
     controls::Grid row;
     row.ColumnSpacing(COLUMN_SPACING);
@@ -151,6 +183,25 @@ controls::Grid partRow(size_t number, const dl::Segment& segment)
         row.ColumnDefinitions().Append(column);
     }
 
+    controls::ProgressBar const bar;
+    bar.Maximum(PERCENT);
+    bar.MinHeight(PART_BAR_HEIGHT);
+    bar.VerticalAlignment(xaml::VerticalAlignment::Center);
+    controls::Grid::SetColumn(bar, 1);
+
+    controls::TextBlock const amount = cell(L"", 2);
+    amount.TextAlignment(xaml::TextAlignment::Right);
+    amount.Opacity(0.8);
+
+    row.Children().Append(cell(std::to_wstring(number), 0));
+    row.Children().Append(bar);
+    row.Children().Append(amount);
+
+    return row;
+}
+
+void updatePartRow(const controls::Grid& row, const dl::Segment& segment, bool smooth)
+{
     std::wstring info = dl::tr("progress.partWaiting");
 
     if (segment.owner != dl::NO_OWNER) {
@@ -163,63 +214,63 @@ controls::Grid partRow(size_t number, const dl::Segment& segment)
         received = dl::trf("progress.of", received, dl::formatBytes(segment.end - segment.start));
     }
 
-    controls::ProgressBar const bar;
-    bar.Maximum(PERCENT);
-    bar.Value(partPercent(segment));
-    bar.MinHeight(PART_BAR_HEIGHT);
-    bar.VerticalAlignment(xaml::VerticalAlignment::Center);
-    controls::Grid::SetColumn(bar, 1);
-
-    controls::TextBlock const amount = cell(received, 2);
-    amount.TextAlignment(xaml::TextAlignment::Right);
-    amount.Opacity(0.8);
-
-    row.Children().Append(cell(std::to_wstring(number), 0));
-    row.Children().Append(bar);
-    row.Children().Append(amount);
+    animateTo(row.Children().GetAt(PART_BAR_INDEX), L"Value", partPercent(segment), smooth);
+    row.Children().GetAt(PART_AMOUNT_INDEX).as<controls::TextBlock>().Text(received);
     controls::ToolTipService::SetToolTip(row, winrt::box_value(winrt::hstring(info)));
-
-    return row;
 }
 
-void addDoneRange(const controls::Canvas& canvas, double left, double right)
+shapes::Rectangle doneBar(const controls::Canvas& canvas)
 {
-    if (right <= left) {
-        return;
-    }
-
     shapes::Rectangle const done;
-    done.Width(std::max(1.0, right - left));
     done.Height(canvas.ActualHeight());
     done.Fill(xaml::Application::Current()
                   .Resources()
                   .Lookup(winrt::box_value(L"AccentFillColorDefaultBrush"))
                   .as<xaml::Media::Brush>());
-    controls::Canvas::SetLeft(done, left);
     canvas.Children().Append(done);
+
+    return done;
 }
 
-// What came in is everything outside the pending ranges (from `position` to `end` of each part):
-// paints those ranges with the accent color over the neutral background of the bar.
-void drawDoneRanges(const controls::Canvas& canvas, const dl::DownloadProgress& progress, double width)
+// A stretch of the main bar that already came in, in pixels. `key` names the part right after it (its
+// start), or END_KEY for the stretch at the end of the file: the same stretch keeps the same key while it
+// grows, so its rectangle is reused and only animates.
+struct DoneStretch
+{
+    uint64_t key = 0;
+    double left = 0;
+    double right = 0;
+};
+
+constexpr uint64_t END_KEY = UINT64_MAX;
+
+// What came in is everything outside the pending ranges (from `position` to `end` of each part).
+std::vector<DoneStretch> doneStretches(const dl::DownloadProgress& progress, double width)
 {
     const auto total = static_cast<double>(*progress.totalBytes);
-    std::vector<std::pair<uint64_t, uint64_t>> missing;
-    missing.reserve(progress.segments.size());
-
-    for (const dl::Segment& segment : progress.segments) {
-        missing.emplace_back(segment.position, std::min<uint64_t>(segment.end, *progress.totalBytes));
-    }
-
-    std::ranges::sort(missing);
+    std::vector<dl::Segment> pending = progress.segments;
+    std::ranges::sort(pending, {}, &dl::Segment::position);
+    std::vector<DoneStretch> stretches;
     uint64_t cursor = 0;
 
-    for (const auto& [start, end] : missing) {
-        addDoneRange(canvas, width * static_cast<double>(cursor) / total, width * static_cast<double>(start) / total);
-        cursor = std::max(cursor, end);
+    for (const dl::Segment& segment : pending) {
+        const double left = width * static_cast<double>(cursor) / total;
+        const double right = width * static_cast<double>(segment.position) / total;
+
+        if (right > left) {
+            stretches.push_back(DoneStretch{.key = segment.start, .left = left, .right = right});
+        }
+
+        cursor = std::max(cursor, std::min<uint64_t>(segment.end, *progress.totalBytes));
     }
 
-    addDoneRange(canvas, width * static_cast<double>(cursor) / total, width);
+    const double left = width * static_cast<double>(cursor) / total;
+
+    if (width > left) {
+        stretches.push_back(DoneStretch{.key = END_KEY, .left = left, .right = width});
+    }
+
+    return stretches;
 }
 
 } // namespace
@@ -282,6 +333,7 @@ void ProgressWindow::open(const dl::DownloadEntry& entry, const dl::Settings& se
 {
     m_id = entry.id;
     m_progress = {};
+    clearParts();
     m_loading = true;
     m_shell.applyAppearance(settings);
     setMiddleTrimmed(element<controls::TextBlock>(L"ProgressUrl"), entry.request.url);
@@ -430,25 +482,87 @@ void ProgressWindow::showNumbers(const dl::DownloadProgress& progress)
 // missing, so you can see the connections "eating" the file from several points at once.
 void ProgressWindow::showParts(const dl::DownloadProgress& progress)
 {
-    const auto canvas = element<controls::Canvas>(L"PartsCanvas");
-    const auto list = element<controls::StackPanel>(L"PartsList");
-    canvas.Children().Clear();
-    list.Children().Clear();
     element<controls::TextBlock>(L"PartsCaption").Text(dl::trf("progress.parts", progress.connections));
+    showDoneStretches(progress);
+    showPartRows(progress);
+}
 
+// The rectangles stay on the canvas between updates: recreating them every update made the bar blink.
+void ProgressWindow::showDoneStretches(const dl::DownloadProgress& progress)
+{
+    const auto canvas = element<controls::Canvas>(L"PartsCanvas");
     const double width = canvas.ActualWidth();
-    const bool drawable = progress.totalBytes && *progress.totalBytes > 0 && width > 0;
+    std::vector<DoneStretch> stretches;
 
-    if (drawable) {
-        drawDoneRanges(canvas, progress, width);
+    if (progress.totalBytes && *progress.totalBytes > 0 && width > 0) {
+        stretches = doneStretches(progress, width);
     }
 
-    size_t number = 1;
+    std::map<uint64_t, shapes::Rectangle> kept;
 
-    for (const dl::Segment& segment : progress.segments) {
-        list.Children().Append(partRow(number, segment));
-        ++number;
+    for (const DoneStretch& stretch : stretches) {
+        const auto found = m_doneBars.find(stretch.key);
+        const bool known = found != m_doneBars.end();
+        shapes::Rectangle bar{nullptr};
+
+        if (known) {
+            bar = found->second;
+            m_doneBars.erase(found);
+        }
+
+        if (!known) {
+            bar = doneBar(canvas);
+        }
+
+        animateTo(bar, L"(Canvas.Left)", stretch.left, known);
+        animateTo(bar, L"Width", std::max(1.0, stretch.right - stretch.left), known);
+        kept.emplace(stretch.key, bar);
     }
+
+    for (const auto& [key, bar] : m_doneBars) {
+        uint32_t index = 0;
+
+        if (canvas.Children().IndexOf(bar, index)) {
+            canvas.Children().RemoveAt(index);
+        }
+    }
+
+    m_doneBars = std::move(kept);
+}
+
+// One row per pending part, reused between updates. A row whose part changed (one part finished and
+// the list moved up) jumps to the new value instead of sliding to it.
+void ProgressWindow::showPartRows(const dl::DownloadProgress& progress)
+{
+    const auto list = element<controls::StackPanel>(L"PartsList");
+    const size_t count = progress.segments.size();
+
+    while (list.Children().Size() > count) {
+        list.Children().RemoveAtEnd();
+    }
+
+    m_partStarts.resize(count, UINT64_MAX);
+
+    for (size_t index = 0; index < count; ++index) {
+        const dl::Segment& segment = progress.segments.at(index);
+
+        if (index >= list.Children().Size()) {
+            list.Children().Append(partRow(index + 1));
+        }
+
+        const bool samePart = m_partStarts.at(index) == segment.start;
+        updatePartRow(list.Children().GetAt(static_cast<uint32_t>(index)).as<controls::Grid>(), segment, samePart);
+        m_partStarts.at(index) = segment.start;
+    }
+}
+
+// A reused window starts empty: the bars of the previous download must not animate into this one.
+void ProgressWindow::clearParts()
+{
+    element<controls::Canvas>(L"PartsCanvas").Children().Clear();
+    element<controls::StackPanel>(L"PartsList").Children().Clear();
+    m_doneBars.clear();
+    m_partStarts.clear();
 }
 
 void ProgressWindow::showPauseButton(const dl::DownloadProgress& progress)
