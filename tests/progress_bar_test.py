@@ -37,6 +37,8 @@ FRAMES = 60
 FRAME_GAP_SECONDS = 0.03
 # A frame with less than this share of the previous one's filled pixels counts as a blink.
 DROP_RATIO = 0.9
+# Difference between the strongest and the weakest channel for a pixel to count as colored.
+MIN_SATURATION = 60
 
 user32 = ctypes.windll.user32
 gdi32 = ctypes.windll.gdi32
@@ -83,13 +85,14 @@ def grab(hwnd):
 
 
 def fill_color(frame):
-    """The most common strongly blue pixel: the solid accent fill of the bars."""
+    """The most common strongly colored pixel: the solid accent fill of the bars, whatever the accent color
+    of the machine is (blue here, something else on the CI runners). Gray, white and black are skipped."""
     colors = collections.Counter()
 
     for offset in range(0, len(frame), 4):
-        blue, green, red = frame[offset], frame[offset + 1], frame[offset + 2]
+        channels = frame[offset:offset + 3]
 
-        if blue > 180 and red < 120 and green > 120:
+        if max(channels) - min(channels) >= MIN_SATURATION:
             colors[frame[offset:offset + 4]] += 1
 
     if not colors:
@@ -129,7 +132,12 @@ def progress_window(pid):
 def sample(hwnd):
     first = grab(hwnd)
     color = fill_color(first)
-    check("the bars have a filled part", color is not None)
+    detail = ""
+
+    if color is not None:
+        detail = f"color #{color[2]:02x}{color[1]:02x}{color[0]:02x}, {first.count(color)} pixels"
+
+    check("the bars have a filled part", color is not None, detail)
 
     if color is None:
         return
