@@ -34,7 +34,7 @@ function event() {
 // Builds the extension with the host answering `hostReply` to "add" requests.
 function load({ config = DEFAULT_CONFIG, hostReply = { ok: true }, enabled = true } = {}) {
   const sent = [];
-  const calls = { cancel: [], erase: [], download: [] };
+  const calls = { cancel: [], erase: [], download: [], suggest: [] };
   const chrome = {
     runtime: {
       id: OUR_ID,
@@ -57,7 +57,7 @@ function load({ config = DEFAULT_CONFIG, hostReply = { ok: true }, enabled = tru
     storage: { local: { get: async () => ({ enabled }) } },
     cookies: { getAll: async ({ url }) => [{ name: "sessao", value: `de-${new URL(url).host}` }] },
     downloads: {
-      onCreated: event(),
+      onDeterminingFilename: event(),
       cancel: async (id) => calls.cancel.push(id),
       erase: async ({ id }) => calls.erase.push(id),
       download: ({ url }) => calls.download.push(url),
@@ -66,6 +66,9 @@ function load({ config = DEFAULT_CONFIG, hostReply = { ok: true }, enabled = tru
   };
   const context = vm.createContext({ chrome, console: { warn: () => {} }, navigator: { userAgent: "UA-teste" }, URL, Date, Set });
   vm.runInContext(SOURCE, context);
+  // A new download, as the browser announces it before naming the file: waits for the extension to decide
+  // (suggest = the browser keeps it and goes on, including its own "Save as" when that is turned on).
+  chrome.downloads.offer = (item) => context.decide(item, () => calls.suggest.push(item.id));
 
   return { context, chrome, sent, calls };
 }
@@ -108,7 +111,7 @@ test("wildcards do not become dangerous regular expressions", () => {
 
 test("a file of a captured type goes to the app with the site's own cookies", async () => {
   const { chrome, sent, calls } = load();
-  await chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "C:\\Users\\x\\Downloads\\f.zip"));
+  await chrome.downloads.offer(download("https://site.com/f.zip", "C:\\Users\\x\\Downloads\\f.zip"));
   const [request] = addRequests(sent);
 
   assert.deepEqual(calls.cancel, [7]);
@@ -121,28 +124,28 @@ test("a file of a captured type goes to the app with the site's own cookies", as
 
 test("a type not in the list stays with the browser", async () => {
   const { chrome, calls } = load();
-  await chrome.downloads.onCreated.fire(download("https://site.com/pagina.html", "pagina.html"));
+  await chrome.downloads.offer(download("https://site.com/pagina.html", "pagina.html"));
 
   assert.deepEqual(calls.cancel, []);
 });
 
 test("an ignored site stays with the browser", async () => {
   const { chrome, calls } = load();
-  await chrome.downloads.onCreated.fire(download("https://cdn.ignorado.com/f.zip", "f.zip"));
+  await chrome.downloads.offer(download("https://cdn.ignorado.com/f.zip", "f.zip"));
 
   assert.deepEqual(calls.cancel, []);
 });
 
 test("capture turned off in the popup captures nothing", async () => {
   const { chrome, calls } = load({ enabled: false });
-  await chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+  await chrome.downloads.offer(download("https://site.com/f.zip", "f.zip"));
 
   assert.deepEqual(calls.cancel, []);
 });
 
 test("without the app (empty config) the browser downloads normally", async () => {
   const { chrome, calls } = load({ config: null });
-  await chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+  await chrome.downloads.offer(download("https://site.com/f.zip", "f.zip"));
 
   assert.deepEqual(calls.cancel, []);
 });
@@ -150,43 +153,43 @@ test("without the app (empty config) the browser downloads normally", async () =
 test("Alt lets the browser download; Alt+Shift forces the app", async () => {
   const prevent = load();
   await prevent.chrome.runtime.onMessage.fire({ type: "click", keys: KEY_ALT }, { id: OUR_ID });
-  await prevent.chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+  await prevent.chrome.downloads.offer(download("https://site.com/f.zip", "f.zip"));
   assert.deepEqual(prevent.calls.cancel, []);
 
   const force = load();
   await force.chrome.runtime.onMessage.fire({ type: "click", keys: KEY_ALT | KEY_SHIFT }, { id: OUR_ID });
-  await force.chrome.downloads.onCreated.fire(download("https://site.com/pagina.html", "pagina.html"));
+  await force.chrome.downloads.offer(download("https://site.com/pagina.html", "pagina.html"));
   assert.deepEqual(force.calls.cancel, [7]);
 });
 
 test("a click notice from outside or invalid is ignored", async () => {
   const outsider = load();
   await outsider.chrome.runtime.onMessage.fire({ type: "click", keys: KEY_ALT }, { id: "outra-extensao" });
-  await outsider.chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+  await outsider.chrome.downloads.offer(download("https://site.com/f.zip", "f.zip"));
   assert.deepEqual(outsider.calls.cancel, [7]);
 
   const invalid = load();
   await invalid.chrome.runtime.onMessage.fire({ type: "click", keys: "1; alert(1)" }, { id: OUR_ID });
   await invalid.chrome.runtime.onMessage.fire({ type: "click", keys: 999 }, { id: OUR_ID });
-  await invalid.chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+  await invalid.chrome.downloads.offer(download("https://site.com/f.zip", "f.zip"));
   assert.deepEqual(invalid.calls.cancel, [7]);
 });
 
 test("if the app fails, the download goes back to the browser only once", async () => {
   const { chrome, calls } = load({ hostReply: { ok: false, error: "fechado" } });
   const item = download("https://site.com/f.zip", "f.zip");
-  await chrome.downloads.onCreated.fire(item);
+  await chrome.downloads.offer(item);
 
   assert.deepEqual(calls.download, ["https://site.com/f.zip"]);
 
   // The browser starts the download again: this time it is not captured again.
-  await chrome.downloads.onCreated.fire(item);
+  await chrome.downloads.offer(item);
   assert.deepEqual(calls.cancel, [7]);
 });
 
 test("a binary without extension is recognized by its MIME type", async () => {
   const { chrome, calls } = load();
-  await chrome.downloads.onCreated.fire(download("https://site.com/baixar", "", "application/octet-stream"));
+  await chrome.downloads.offer(download("https://site.com/baixar", "", "application/octet-stream"));
 
   assert.deepEqual(calls.cancel, [7]);
 });
@@ -194,8 +197,8 @@ test("a binary without extension is recognized by its MIME type", async () => {
 test("\"Save as\" from the right-click menu stays with the browser", async () => {
   const { chrome, calls } = load();
   await chrome.runtime.onMessage.fire({ type: "click", keys: 0, menu: true }, { id: OUR_ID });
-  await chrome.downloads.onCreated.fire(download("https://site.com/imagem", "", "application/octet-stream"));
-  await chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+  await chrome.downloads.offer(download("https://site.com/imagem", "", "application/octet-stream"));
+  await chrome.downloads.offer(download("https://site.com/f.zip", "f.zip"));
 
   assert.deepEqual(calls.cancel, []);
 });
@@ -204,7 +207,7 @@ test("menu opened and then a normal click captures again", async () => {
   const { chrome, calls } = load();
   await chrome.runtime.onMessage.fire({ type: "click", keys: 0, menu: true }, { id: OUR_ID });
   await chrome.runtime.onMessage.fire({ type: "click", keys: 0, menu: false }, { id: OUR_ID });
-  await chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+  await chrome.downloads.offer(download("https://site.com/f.zip", "f.zip"));
 
   assert.deepEqual(calls.cancel, [7]);
 });
@@ -212,7 +215,7 @@ test("menu opened and then a normal click captures again", async () => {
 test("with the option on, \"Save as\" from the menu is captured too", async () => {
   const { chrome, calls } = load({ config: { ...DEFAULT_CONFIG, captureMenu: true } });
   await chrome.runtime.onMessage.fire({ type: "click", keys: 0, menu: true }, { id: OUR_ID });
-  await chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+  await chrome.downloads.offer(download("https://site.com/f.zip", "f.zip"));
 
   assert.deepEqual(calls.cancel, [7]);
 });
@@ -220,7 +223,40 @@ test("with the option on, \"Save as\" from the menu is captured too", async () =
 test("Alt+Shift on the menu still forces the app", async () => {
   const { chrome, calls } = load();
   await chrome.runtime.onMessage.fire({ type: "click", keys: KEY_ALT | KEY_SHIFT, menu: true }, { id: OUR_ID });
-  await chrome.downloads.onCreated.fire(download("https://site.com/f.zip", "f.zip"));
+  await chrome.downloads.offer(download("https://site.com/f.zip", "f.zip"));
 
   assert.deepEqual(calls.cancel, [7]);
+});
+
+test("the decision comes before the browser names the file, so its own \"Save as\" never opens", async () => {
+  const { chrome, calls } = load();
+  const answers = await chrome.downloads.onDeterminingFilename.fire(download("https://site.com/f.zip", "f.zip"), () => {
+    calls.suggest.push("early");
+  });
+
+  // true: the browser waits for the answer instead of going on to its "Save as".
+  assert.deepEqual(answers, [true]);
+});
+
+test("a captured download is cancelled without letting the browser go on", async () => {
+  const { chrome, calls } = load();
+  await chrome.downloads.offer(download("https://site.com/f.zip", "f.zip"));
+
+  assert.deepEqual(calls.cancel, [7]);
+  assert.deepEqual(calls.suggest, []);
+});
+
+test("a download that stays with the browser gets its answer exactly once", async () => {
+  const { chrome, calls } = load();
+  await chrome.downloads.offer(download("https://site.com/pagina.html", "pagina.html"));
+
+  assert.deepEqual(calls.cancel, []);
+  assert.deepEqual(calls.suggest, [7]);
+});
+
+test("even a broken link gets an answer, so the browser never waits forever", async () => {
+  const { chrome, calls } = load();
+  await chrome.downloads.offer({ ...download("https://site.com/f.zip", "f.zip"), finalUrl: "https://[quebrado" });
+
+  assert.deepEqual(calls.suggest, [7]);
 });
