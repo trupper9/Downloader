@@ -164,7 +164,12 @@ void WindowShell::present(const std::shared_ptr<PerfTrace>& trace)
     perfMark(trace, L"activated");
     afterFrames(frames, trace, [this, trace] {
         if (m_visible) {
-            setCloaked(windowHandle(m_window), false);
+            HWND shown = windowHandle(m_window);
+            setCloaked(shown, false);
+            // While covered, Windows skips this window: if the one that opened it hides in the meantime (the
+            // new download window after "Download"), the focus goes to the browser behind. Now that it shows,
+            // it takes the focus back (allowed: the last click was in this app).
+            SetForegroundWindow(shown);
         }
 
         perfMark(trace, L"VISIBLE");
