@@ -28,6 +28,10 @@ int WINAPI wWinMain([[maybe_unused]] HINSTANCE hInstance, [[maybe_unused]] HINST
     // Install, update and uninstall call the exe with their own arguments: handle them and exit here.
     Downloader::runInstallerHooks();
 
+    // Started from the install folder, the app (and every program it opens) would keep that folder in use
+    // and the next update could not swap it.
+    dl::leaveStartFolder();
+
     if (Downloader::hasArgument(Downloader::REGISTER_BROWSER_ARGUMENT)) {
         Downloader::registerBrowserHost();
         return 0;

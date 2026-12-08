@@ -16,7 +16,6 @@ namespace controls = winrt::Microsoft::UI::Xaml::Controls;
 
 constexpr int WINDOW_WIDTH = 520;
 constexpr int WINDOW_HEIGHT = 200;
-constexpr double FULL_PERCENT = 100;
 constexpr std::wstring_view UPDATE_GLYPH = L"";
 constexpr std::wstring_view ERROR_GLYPH = L"";
 
@@ -70,16 +69,6 @@ void UpdateProgressWindow::showDownloading(int percent)
     bar.IsIndeterminate(percent <= 0);
     bar.Value(percent);
     m_shell.element<controls::TextBlock>(L"UpdateProgressPercent").Text(std::format(L"{}%", percent));
-}
-
-void UpdateProgressWindow::showPreparing()
-{
-    showWorking(true);
-    showStatus(dl::tr("updateProgress.preparing"));
-    const auto bar = m_shell.element<controls::ProgressBar>(L"UpdateProgressBar");
-    bar.IsIndeterminate(false);
-    bar.Value(FULL_PERCENT);
-    m_shell.element<controls::TextBlock>(L"UpdateProgressPercent").Text(std::format(L"{}%", FULL_PERCENT));
 }
 
 void UpdateProgressWindow::showRestarting()

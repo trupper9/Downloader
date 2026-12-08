@@ -52,6 +52,7 @@
     <ClCompile Include="SettingsTests.cpp" />
     <ClCompile Include="SecurityTests.cpp" />
     <ClCompile Include="ReleaseNotesTests.cpp" />
+    <ClCompile Include="UpdateAttemptTests.cpp" />
     <ClCompile Include="LiveConnections.cpp" />
   </ItemGroup>
   <ItemGroup>

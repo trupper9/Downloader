@@ -235,6 +235,8 @@ int WINAPI wWinMain([[maybe_unused]] HINSTANCE hInstance, [[maybe_unused]] HINST
                     [[maybe_unused]] PWSTR lpCmdLine, [[maybe_unused]] int nShowCmd)
 {
     SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    // The browser starts the host inside the install folder; staying there keeps it in use during an update.
+    dl::leaveStartFolder();
 
     if (!calledByOurExtension()) {
         writeMessage(reply(false, "origin not allowed"));

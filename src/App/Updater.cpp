@@ -6,8 +6,10 @@
 #include "Environment.h"
 #include "ExternalRequest.h"
 #include "Localization.h"
+#include "Paths.h"
 #include "Shell.h"
 #include "Text.h"
+#include "UpdateAttempt.h"
 
 #pragma warning(push, 0)
 #include "Velopack.hpp"
@@ -99,6 +101,19 @@ std::wstring Updater::currentVersion()
     }
 }
 
+bool Updater::failedToInstall(const std::wstring& version)
+{
+    const std::wstring path = dl::updateAttemptPath();
+
+    if (dl::isRepeatedUpdateOffer(dl::lastUpdateAttempt(path), version)) {
+        return true;
+    }
+
+    dl::forgetUpdateAttempt(path);
+
+    return false;
+}
+
 std::optional<UpdateOffer> Updater::check(std::wstring& error)
 {
     const std::scoped_lock lock(m_mutex);
@@ -108,12 +123,16 @@ std::optional<UpdateOffer> Updater::check(std::wstring& error)
         m_state->pending = manager->CheckForUpdates();
 
         if (!m_state->pending) {
+            dl::forgetUpdateAttempt(dl::updateAttemptPath());
             return std::nullopt;
         }
 
         const Velopack::VelopackAsset& release = m_state->pending->TargetFullRelease;
+        const std::wstring version = dl::fromUtf8(release.Version);
 
-        return UpdateOffer{.version = dl::fromUtf8(release.Version), .notes = dl::fromUtf8(release.NotesMarkdown)};
+        return UpdateOffer{.version = version,
+                           .notes = dl::fromUtf8(release.NotesMarkdown),
+                           .installFailed = failedToInstall(version)};
     } catch (const std::exception& exception) {
         error = describe(exception);
         return std::nullopt;
@@ -156,13 +175,19 @@ bool Updater::applyOnExit(bool startInTray, std::wstring& error)
         restartArguments.push_back(dl::toUtf8(TRAY_ARGUMENT));
     }
 
+    // Noted before the installer starts: if the old version comes back, it knows the swap failed.
+    const std::wstring attemptPath = dl::updateAttemptPath();
+    dl::rememberUpdateAttempt(attemptPath, dl::fromUtf8(m_state->pending->TargetFullRelease.Version));
+
     try {
         const auto manager = createManager();
         manager->WaitExitThenApplyUpdates(*m_state->pending, true, true, restartArguments);
 
         return true;
     } catch (const std::exception& exception) {
+        dl::forgetUpdateAttempt(attemptPath);
         error = describe(exception);
+
         return false;
     }
 }
