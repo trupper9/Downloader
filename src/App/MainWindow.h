@@ -99,6 +99,8 @@ private:
     winrt::fire_and_forget installUpdate();
     void showUpdateOffer(const UpdateOffer& offer, bool manual);
     void openUpdateOffer();
+    void openUpdateProgress(const std::wstring& version);
+    void showInstallFailure(const std::wstring& version);
     void showUpdateProgress(int percent);
     void updateFailed(const std::wstring& error);
     void reportUpdateStatus(const std::wstring& status, bool canCheck);

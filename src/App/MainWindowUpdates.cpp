@@ -22,7 +22,8 @@ namespace controls = winrt::Microsoft::UI::Xaml::Controls;
 constexpr std::chrono::seconds FIRST_CHECK_DELAY{15};
 constexpr std::chrono::seconds FAKE_FIRST_CHECK_DELAY{2};
 constexpr std::chrono::hours CHECK_INTERVAL{6};
-// Long enough for "Restarting..." to be seen before the app closes.
+// Long enough for "Restarting..." to be seen before the app closes. The pause comes before the installer
+// starts: once it runs, it does not wait for the app and swaps the install folder within seconds.
 constexpr std::chrono::milliseconds RESTART_PAUSE{800};
 
 // DOWNLOADER_FAKE_UPDATE=1 pretends a new version is out and simulates the download, so tests
@@ -89,7 +90,11 @@ void MainWindow::startUpdateChecks()
     m_updateTimer = dispatcher().CreateTimer();
     m_updateTimer.Interval(firstCheckDelay());
     m_updateTimer.Tick([this](auto&&, auto&&) {
+        // A running timer keeps its old interval for one more round: without the restart, the second check
+        // came seconds after the first.
+        m_updateTimer.Stop();
         m_updateTimer.Interval(CHECK_INTERVAL);
+        m_updateTimer.Start();
 
         if (m_settings.checkUpdates) {
             checkForUpdates(false);
@@ -119,7 +124,9 @@ winrt::fire_and_forget MainWindow::checkForUpdates(bool manual)
     std::optional<UpdateOffer> offer;
 
     if (fake) {
-        offer = UpdateOffer{.version = std::wstring(FAKE_VERSION), .notes = std::wstring(FAKE_NOTES)};
+        offer = UpdateOffer{.version = std::wstring(FAKE_VERSION),
+                            .notes = std::wstring(FAKE_NOTES),
+                            .installFailed = Updater::failedToInstall(std::wstring(FAKE_VERSION))};
     }
 
     if (installed && !fake) {
@@ -176,10 +183,36 @@ void MainWindow::showUpdateOffer(const UpdateOffer& offer, bool manual)
     reportUpdateStatus(dl::trf("update.versionAvailable", offer.version), true);
 
     // The update window opens by itself once per version; the bar stays as a reminder after "Later".
-    if (manual || m_announcedVersion != offer.version) {
-        m_announcedVersion = offer.version;
-        openUpdateOffer();
+    const bool announced = m_announcedVersion == offer.version;
+    m_announcedVersion = offer.version;
+
+    if (announced && !manual) {
+        return;
     }
+
+    // The app already exited to install this version and the old one came back. Offering it again would
+    // bring the same window back on every restart: say what happened and let the user try again.
+    if (offer.installFailed && !manual) {
+        showInstallFailure(offer.version);
+        return;
+    }
+
+    openUpdateOffer();
+}
+
+void MainWindow::showInstallFailure(const std::wstring& version)
+{
+    openUpdateProgress(version);
+    updateFailed(dl::tr("update.folderInUse"));
+}
+
+void MainWindow::openUpdateProgress(const std::wstring& version)
+{
+    if (!m_updateProgressWindow) {
+        m_updateProgressWindow = std::make_unique<UpdateProgressWindow>(m_icon, m_settings);
+    }
+
+    m_updateProgressWindow->open(version, m_settings, [this] { installUpdate(); });
 }
 
 void MainWindow::openUpdateOffer()
@@ -206,11 +239,7 @@ winrt::fire_and_forget MainWindow::installUpdate()
     m_updateBar.Severity(controls::InfoBarSeverity::Informational);
     m_updateBar.Message(dl::tr("update.downloading"));
 
-    if (!m_updateProgressWindow) {
-        m_updateProgressWindow = std::make_unique<UpdateProgressWindow>(m_icon, m_settings);
-    }
-
-    m_updateProgressWindow->open(m_offer->version, m_settings, [this] { installUpdate(); });
+    openUpdateProgress(m_offer->version);
     // Reopens the way it is now: with the window, or only in the tray.
     const bool startInTray = !m_shell.isVisible();
     const bool fake = isFakeUpdate();
@@ -240,7 +269,16 @@ winrt::fire_and_forget MainWindow::installUpdate()
         co_return;
     }
 
-    m_updateProgressWindow->showPreparing();
+    m_updateBar.Message(dl::tr("update.restarting"));
+    m_updateProgressWindow->showRestarting();
+
+    co_await winrt::resume_after(RESTART_PAUSE);
+
+    co_await wil::resume_foreground(queue);
+
+    if (!isAlive(alive)) {
+        co_return;
+    }
 
     co_await winrt::resume_background();
     bool ready = fake;
@@ -260,18 +298,8 @@ winrt::fire_and_forget MainWindow::installUpdate()
         co_return;
     }
 
-    m_updateBar.Message(dl::tr("update.restarting"));
-    m_updateProgressWindow->showRestarting();
-
-    co_await winrt::resume_after(RESTART_PAUSE);
-
-    co_await wil::resume_foreground(queue);
-
-    if (!isAlive(alive)) {
-        co_return;
-    }
-
-    // A normal exit (downloads save their state); Velopack swaps the version and starts the app again.
+    // A normal exit (downloads save their state), with no wait in between: the installer is already running,
+    // swaps the version and starts the app again.
     exitApp();
 }
 

@@ -2,6 +2,8 @@
 
 #include "Shell.h"
 
+#include <filesystem>
+
 #include "ExternalRequest.h"
 
 #pragma comment(lib, "shell32.lib")
@@ -33,7 +35,15 @@ std::wstring executableDirectory()
 
 void openWithShell(const std::wstring& target)
 {
-    ShellExecuteW(nullptr, L"open", target.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    // The opened program starts in the folder of the file, like a double click in Explorer does.
+    const std::wstring folder = std::filesystem::path(target).parent_path().wstring();
+    const wchar_t* startFolder = nullptr;
+
+    if (!folder.empty()) {
+        startFolder = folder.c_str();
+    }
+
+    ShellExecuteW(nullptr, L"open", target.c_str(), nullptr, startFolder, SW_SHOWNORMAL);
 }
 
 void showInExplorer(const std::wstring& filePath)

@@ -18,6 +18,7 @@ namespace {
 constexpr std::wstring_view DATA_FOLDER = L"Downloader";
 constexpr std::wstring_view SETTINGS_FILE = L"settings.txt";
 constexpr std::wstring_view LIST_FILE = L"downloads.txt";
+constexpr std::wstring_view UPDATE_ATTEMPT_FILE = L"update-attempt.txt";
 constexpr std::wstring_view DATA_DIRECTORY_VARIABLE = L"DOWNLOADER_DATA_DIR";
 constexpr std::wstring_view TEST_DOWNLOADS_FOLDER = L"Downloads";
 
@@ -75,6 +76,24 @@ std::wstring settingsFilePath()
 std::wstring downloadListPath()
 {
     return joinPath(defaultDataDirectory(), std::wstring(LIST_FILE));
+}
+
+std::wstring updateAttemptPath()
+{
+    return joinPath(defaultDataDirectory(), std::wstring(UPDATE_ATTEMPT_FILE));
+}
+
+void leaveStartFolder()
+{
+    std::wstring folder(MAX_PATH, L'\0');
+    const UINT length = GetSystemDirectoryW(folder.data(), static_cast<UINT>(folder.size()));
+
+    if (length == 0 || length >= folder.size()) {
+        return;
+    }
+
+    folder.resize(length);
+    SetCurrentDirectoryW(folder.c_str());
 }
 
 } // namespace dl

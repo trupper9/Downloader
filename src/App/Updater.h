@@ -13,6 +13,8 @@ struct UpdateOffer
 {
     std::wstring version;
     std::wstring notes; // release notes in markdown
+    // An earlier run downloaded this version and exited to install it, and the old version came back.
+    bool installFailed = false;
 };
 
 // Installer and updates through Velopack (GitHub releases). Only works in the app installed by
@@ -28,11 +30,14 @@ public:
 
     static bool isInstalled();
     static std::wstring currentVersion();
+    // Tells if an earlier run already exited to install this version (and the old one came back). The
+    // note of any other attempt is dropped: that update happened, or a newer one replaced it.
+    static bool failedToInstall(const std::wstring& version);
 
     std::optional<UpdateOffer> check(std::wstring& error);
     bool download(const std::function<void(int percent)>& progress, std::wstring& error);
-    // Schedules the version swap for when the app closes and starts it again afterwards. After that,
-    // the caller must exit the app (Velopack waits up to 60 s).
+    // Starts the installer, which swaps the version and starts the app again. It does not wait for the
+    // app: the caller must exit right after this, with nothing else left to do.
     bool applyOnExit(bool startInTray, std::wstring& error);
 
 private:

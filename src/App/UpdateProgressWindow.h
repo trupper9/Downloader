@@ -8,7 +8,7 @@
 
 namespace Downloader {
 
-// Shows the update being done: download progress, then preparing, then restarting. On failure it
+// Shows the update being done: download progress, then restarting. On failure it
 // shows the error and offers to try again.
 class UpdateProgressWindow
 {
@@ -17,7 +17,6 @@ public:
 
     void open(const std::wstring& version, const dl::Settings& settings, std::function<void()> retry);
     void showDownloading(int percent);
-    void showPreparing();
     void showRestarting();
     void showFailed(const std::wstring& error);
 
