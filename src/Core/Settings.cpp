@@ -163,6 +163,7 @@ const std::vector<Field>& scalarFields()
         boolField(L"capture-context-menu", &Settings::captureContextMenu),
         wordsField(L"capture-types", &Settings::captureExtensions),
         wordsField(L"ignored-sites", &Settings::ignoredSites),
+        wordsField(L"browser-links", &Settings::browserLinks),
         textField(L"directory", &Settings::defaultDirectory),
         textField(L"temp-directory", &Settings::tempDirectory),
         boolField(L"server-time", &Settings::useServerTime),

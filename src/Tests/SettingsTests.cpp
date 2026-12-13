@@ -204,6 +204,17 @@ TEST_CASE(progressWindowSettingRoundTrip)
     CHECK(!dl::loadSettings(folder.file(L"settings.txt")).showProgressWindow);
 }
 
+TEST_CASE(browserLinksRoundTrip)
+{
+    const TempFolder folder;
+    dl::Settings settings = dl::defaultSettings();
+
+    CHECK(settings.browserLinks.empty());
+    settings.browserLinks = {L"https://site.com/get?a=download", L"https://outro.com/f.exe"};
+    dl::saveSettings(folder.file(L"settings.txt"), settings);
+    CHECK(dl::loadSettings(folder.file(L"settings.txt")).browserLinks == settings.browserLinks);
+}
+
 TEST_CASE(wordListsRoundTrip)
 {
     CHECK_EQ(dl::joinWords(dl::splitWords(L"  zip   rar\t7z ")), L"zip rar 7z");

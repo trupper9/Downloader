@@ -66,6 +66,7 @@ struct Settings
     // File types
     std::vector<std::wstring> captureExtensions;
     std::vector<std::wstring> ignoredSites;
+    std::vector<std::wstring> browserLinks; // links the browser always keeps (never captured)
 
     // Saving
     std::wstring defaultDirectory; // "General" category

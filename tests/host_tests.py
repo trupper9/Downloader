@@ -68,7 +68,8 @@ def main():
     check("extra browser arguments do not get in the way", reply == {"ok": True}, str(reply))
 
     reply = talk(host, [OUR_ORIGIN], message("config"))
-    has_lists = reply is not None and isinstance(reply.get("captureTypes"), list) and isinstance(reply.get("ignoredSites"), list)
+    lists = ("captureTypes", "ignoredSites", "browserLinks")
+    has_lists = reply is not None and all(isinstance(reply.get(name), list) for name in lists)
     check("config returns the capture lists", reply is not None and reply.get("ok") is True and has_lists)
     check("config returns the keys", reply is not None and isinstance(reply.get("preventKeys"), int))
     check("config returns menu \"Save as\" turned off", reply is not None and reply.get("captureMenu") is False)

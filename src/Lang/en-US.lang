@@ -120,6 +120,12 @@ duplicate.remember = Don't ask again (change it in Options → Downloads)
 duplicate.ok = Continue
 duplicate.cancel = Cancel
 
+browserOffer.title = Download with the browser?
+browserOffer.text = You cancelled this download twice. Leave it to the browser?
+browserOffer.hint = The link goes to Options → File types and the browser downloads it from now on. It opens in the browser now.
+browserOffer.yes = Download with the browser
+browserOffer.no = Not now
+
 # Download list
 row.unknownName = Finding out the file name…
 status.queued = Queued
@@ -173,6 +179,8 @@ settings.checkNow = Check now
 
 settings.captureTypes = Capture downloads with these extensions (separated by spaces; * matches anything)
 settings.ignoredSites = Never capture from these sites (separated by spaces; *.site.com covers subdomains)
+settings.browserLinks = Links always downloaded with the browser (separated by spaces)
+settings.browserLinksHint = Added when you choose "Download with the browser" after cancelling the same download twice. Delete a link to capture it again.
 
 settings.generalFolder = Folder of the "General" category (files that match no category)
 settings.newCategory = New

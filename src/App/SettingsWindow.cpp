@@ -393,6 +393,7 @@ void SettingsWindow::load(const dl::Settings& settings)
     element<controls::ToggleSwitch>(L"CaptureMenuSwitch").IsOn(settings.captureContextMenu);
     element<controls::TextBox>(L"CaptureTypesBox").Text(dl::joinWords(settings.captureExtensions));
     element<controls::TextBox>(L"IgnoredSitesBox").Text(dl::joinWords(settings.ignoredSites));
+    element<controls::TextBox>(L"BrowserLinksBox").Text(dl::joinWords(settings.browserLinks));
     element<controls::TextBox>(L"GeneralFolderBox").Text(settings.defaultDirectory);
     element<controls::TextBox>(L"TempFolderBox").Text(settings.tempDirectory);
     element<controls::CheckBox>(L"ServerTimeCheck").IsChecked(settings.useServerTime);
@@ -438,6 +439,8 @@ dl::Settings SettingsWindow::read() const
     settings.captureContextMenu = element<controls::ToggleSwitch>(L"CaptureMenuSwitch").IsOn();
     settings.captureExtensions = dl::splitWords(textOf(element<controls::TextBox>(L"CaptureTypesBox")));
     settings.ignoredSites = dl::splitWords(dl::toLower(textOf(element<controls::TextBox>(L"IgnoredSitesBox"))));
+    // Links keep their case: the query part of a link can depend on it.
+    settings.browserLinks = dl::splitWords(textOf(element<controls::TextBox>(L"BrowserLinksBox")));
     settings.defaultDirectory = textOf(element<controls::TextBox>(L"GeneralFolderBox"));
     settings.tempDirectory = textOf(element<controls::TextBox>(L"TempFolderBox"));
     settings.useServerTime = element<controls::CheckBox>(L"ServerTimeCheck").IsChecked().Value();

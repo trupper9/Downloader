@@ -124,6 +124,15 @@
                             <Button x:Name="IgnoredSitesDefault" Content="[[settings.default]]" />
                         </StackPanel>
                     </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel Spacing="8">
+                            <TextBox x:Name="BrowserLinksBox" Header="[[settings.browserLinks]]"
+                                     TextWrapping="Wrap" MinHeight="72" />
+                            <TextBlock Text="[[settings.browserLinksHint]]" TextWrapping="Wrap"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <!-- Saving and categories -->

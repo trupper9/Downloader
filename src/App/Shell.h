@@ -8,6 +8,8 @@ namespace Downloader {
 
 // Windows integration: opening files, Explorer, startup and clipboard.
 void openWithShell(const std::wstring& target);
+// Opens a web link in the default browser.
+void openInBrowser(const std::wstring& url);
 std::wstring executablePath();
 std::wstring executableDirectory();
 void showInExplorer(const std::wstring& filePath);

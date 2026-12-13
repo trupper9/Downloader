@@ -14,6 +14,7 @@
 #define IDR_PROGRESS_WINDOW_XAML 107
 #define IDR_UPDATE_OFFER_WINDOW_XAML 108
 #define IDR_UPDATE_PROGRESS_WINDOW_XAML 109
+#define IDR_BROWSER_OFFER_WINDOW_XAML 110
 
 // Tray icon frames (generated in TrayIcons.rc2):
 // id = theme base + frame index.

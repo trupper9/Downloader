@@ -27,6 +27,7 @@ std::wstring categoryLabel(const std::wstring& category);
 struct NewDownload
 {
     std::wstring url;
+    std::wstring link;      // the link clicked in the browser, before redirects (empty = url)
     std::wstring directory; // empty = the category folder
     std::wstring fileName;  // empty = the name the server suggests
     std::wstring category;  // empty = find out from the extension

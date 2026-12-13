@@ -4,7 +4,6 @@
 
 const HOST = "com.downloader.host";
 const MENU_ID = "send-to-downloader";
-const CONFIG_MAX_AGE_MS = 60 * 1000;
 const CLICK_MAX_AGE_MS = 4000;
 // Time to pick "Save as" in the menu after opening it.
 const MENU_MAX_AGE_MS = 60 * 1000;
@@ -13,8 +12,8 @@ const BINARY_MIME_TYPES = ["application/octet-stream", "application/x-msdownload
 // URLs we handed back to the browser ourselves: they must not be captured again.
 const returnedToBrowser = new Set();
 let lastClick = { keys: 0, time: 0, menu: false };
+// Last answer from the app, used only when it cannot answer now.
 let config = null;
-let configTime = 0;
 
 function isWebUrl(url) {
   return /^https?:\/\//i.test(url || "");
@@ -62,16 +61,12 @@ function talkToHost(message) {
   });
 }
 
+// Asked on every download: a link the app just added to the browser list must count at once.
 async function currentConfig() {
-  if (config && Date.now() - configTime < CONFIG_MAX_AGE_MS) {
-    return config;
-  }
-
   const response = await talkToHost({ action: "config" });
 
   if (response.ok) {
     config = response;
-    configTime = Date.now();
   }
 
   return config;
@@ -140,6 +135,13 @@ async function shouldCapture(item, url) {
     return false;
   }
 
+  // Links the user chose to always download with the browser.
+  const browserLinks = settings.browserLinks || [];
+
+  if (browserLinks.includes(item.url) || browserLinks.includes(url)) {
+    return false;
+  }
+
   return isWantedType(settings, item, url);
 }
 
@@ -149,10 +151,11 @@ async function cookieHeader(url) {
   return cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join("; ");
 }
 
-async function buildRequest(url, referrer, fileName) {
+async function buildRequest(url, referrer, fileName, link) {
   return {
     action: "add",
     url,
+    link: link || url,
     referrer: referrer || "",
     fileName: fileName || "",
     cookies: await cookieHeader(url),
@@ -184,7 +187,7 @@ chrome.runtime.onMessage.addListener((message, sender) => {
 async function capture(item, url) {
   await chrome.downloads.cancel(item.id);
   await chrome.downloads.erase({ id: item.id });
-  const result = await talkToHost(await buildRequest(url, item.referrer, baseName(item.filename)));
+  const result = await talkToHost(await buildRequest(url, item.referrer, baseName(item.filename), item.url));
 
   if (result.ok) {
     return;

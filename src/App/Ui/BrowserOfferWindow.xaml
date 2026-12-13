@@ -1,0 +1,43 @@
+<Grid
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Padding="20,12,20,20" RowSpacing="14">
+    <Grid.RowDefinitions>
+        <RowDefinition Height="32" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <StackPanel x:Name="BrowserOfferTitleBar" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <FontIcon Glyph="&#xE774;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        <TextBlock Text="[[browserOffer.title]]" Style="{StaticResource CaptionTextBlockStyle}" />
+    </StackPanel>
+
+    <Grid Grid.Row="1" ColumnSpacing="14">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border Width="44" Height="44" CornerRadius="12" Background="{ThemeResource AccentFillColorDefaultBrush}">
+            <FontIcon Glyph="&#xE774;" FontSize="18" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="[[browserOffer.text]]" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+            <!-- Link on one line: when too long, it is cut in the middle and the full text goes in the tooltip. -->
+            <TextBlock x:Name="BrowserOfferLink" Style="{StaticResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+        </StackPanel>
+    </Grid>
+
+    <TextBlock Grid.Row="2" Text="[[browserOffer.hint]]" TextWrapping="Wrap"
+               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+    <!-- "Download with the browser" comes first in the tab order: the window opens focused on it. -->
+    <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button x:Name="BrowserOfferNo" Content="[[browserOffer.no]]" MinWidth="96" TabIndex="2" />
+        <Button x:Name="BrowserOfferYes" Content="[[browserOffer.yes]]" Style="{StaticResource AccentButtonStyle}"
+                MinWidth="110" TabIndex="1" />
+    </StackPanel>
+</Grid>
