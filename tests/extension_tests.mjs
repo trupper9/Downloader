@@ -136,6 +136,35 @@ test("an ignored site stays with the browser", async () => {
   assert.deepEqual(calls.cancel, []);
 });
 
+test("a link on the browser list stays with the browser, by the clicked link or the final one", async () => {
+  const redirected = { ...download("https://site.com/get", "f.zip"), finalUrl: "https://cdn.site.com/f.zip?sig=1" };
+  const byLink = load({ config: { ...DEFAULT_CONFIG, browserLinks: ["https://site.com/get"] } });
+  await byLink.chrome.downloads.offer(redirected);
+  const byFinal = load({ config: { ...DEFAULT_CONFIG, browserLinks: ["https://cdn.site.com/f.zip?sig=1"] } });
+  await byFinal.chrome.downloads.offer(redirected);
+
+  assert.deepEqual(byLink.calls.cancel, []);
+  assert.deepEqual(byLink.calls.suggest, [7]);
+  assert.deepEqual(byFinal.calls.cancel, []);
+});
+
+test("the request carries the clicked link, before redirects", async () => {
+  const { chrome, sent } = load();
+  await chrome.downloads.offer({ ...download("https://site.com/get", "f.zip"), finalUrl: "https://cdn.site.com/f.zip" });
+  const [request] = addRequests(sent);
+
+  assert.equal(request.url, "https://cdn.site.com/f.zip");
+  assert.equal(request.link, "https://site.com/get");
+});
+
+test("the options are asked again on every download, so a new browser link counts at once", async () => {
+  const { chrome, sent } = load();
+  await chrome.downloads.offer(download("https://site.com/a.zip", "a.zip"));
+  await chrome.downloads.offer(download("https://site.com/b.zip", "b.zip"));
+
+  assert.equal(sent.filter((message) => message.action === "config").length, 2);
+});
+
 test("capture turned off in the popup captures nothing", async () => {
   const { chrome, calls } = load({ enabled: false });
   await chrome.downloads.offer(download("https://site.com/f.zip", "f.zip"));

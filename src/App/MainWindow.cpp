@@ -31,6 +31,8 @@ constexpr int WINDOW_HEIGHT = 680;
 constexpr std::wstring_view WINDOW_TITLE = L"Downloader";
 constexpr double CATEGORY_ICON_SIZE = 14.0;
 constexpr double CATEGORY_SPACING = 10.0;
+// Cancels of the same browser download before offering to leave it to the browser.
+constexpr int CANCELS_BEFORE_BROWSER_OFFER = 2;
 
 // The list row that holds the element, or null on the empty part of the list.
 controls::ListViewItem rowContainerOf(xaml::DependencyObject element)
@@ -177,6 +179,7 @@ MainWindow::~MainWindow()
     *m_alive = false;
     m_capturePool.reset();
     m_duplicatePool.reset();
+    m_browserOfferWindow.reset();
     m_completedPool.reset();
     m_progressWindows.clear();
     m_progressPool.reset();
@@ -409,6 +412,7 @@ void MainWindow::exitApp()
     m_exiting = true;
     m_capturePool.reset();
     m_duplicatePool.reset();
+    m_browserOfferWindow.reset();
     m_completedPool.reset();
     m_progressWindows.clear();
     m_progressPool.reset();
@@ -629,6 +633,68 @@ void MainWindow::showExisting(uint64_t id)
     show();
 }
 
+// The browser link of a download: what the user clicked, before redirects.
+std::wstring MainWindow::browserLinkOf(const dl::NewDownload& download)
+{
+    if (download.link.empty()) {
+        return download.url;
+    }
+
+    return download.link;
+}
+
+// The same browser download cancelled twice: offer to leave that link to the browser.
+void MainWindow::countCancel(const dl::NewDownload& proposal)
+{
+    if (!proposal.fromBrowser) {
+        return;
+    }
+
+    const std::wstring link = browserLinkOf(proposal);
+    int& cancels = m_captureCancels[link];
+    ++cancels;
+
+    if (cancels < CANCELS_BEFORE_BROWSER_OFFER) {
+        return;
+    }
+
+    m_captureCancels.erase(link);
+    offerBrowser(link);
+}
+
+void MainWindow::offerBrowser(const std::wstring& link)
+{
+    if (!m_browserOfferWindow) {
+        m_browserOfferWindow = std::make_unique<BrowserOfferWindow>(m_icon, m_settings);
+    }
+
+    // Shared pointer: copying the handler can then never throw.
+    const auto shared = std::make_shared<const std::wstring>(link);
+    m_browserOfferWindow->open(link, m_settings, [this, shared](bool useBrowser) {
+        if (useBrowser) {
+            leaveToBrowser(*shared);
+        }
+    });
+}
+
+// The link goes to the browser list in the Options (the extension stops capturing it) and opens in the browser.
+void MainWindow::leaveToBrowser(const std::wstring& link)
+{
+    if (!m_manager) {
+        return;
+    }
+
+    dl::Settings settings = m_manager->settings();
+
+    if (std::ranges::find(settings.browserLinks, link) == settings.browserLinks.end()) {
+        settings.browserLinks.push_back(link);
+        m_manager->applySettings(settings);
+        applySettings(m_manager->settings());
+    }
+
+    openInBrowser(link);
+}
+
 void MainWindow::showCaptureWindow(const dl::NewDownload& proposal)
 {
     auto submit = [this](const dl::NewDownload& download) {
@@ -636,6 +702,7 @@ void MainWindow::showCaptureWindow(const dl::NewDownload& proposal)
             return;
         }
 
+        m_captureCancels.erase(browserLinkOf(download));
         const uint64_t id = m_manager->add(download);
 
         if (m_settings.showProgressWindow && download.startNow) {
@@ -643,7 +710,10 @@ void MainWindow::showCaptureWindow(const dl::NewDownload& proposal)
         }
     };
 
-    m_capturePool->acquire().open(proposal, m_settings, submit, PerfTrace::start(L"capture"));
+    const auto shared = std::make_shared<const dl::NewDownload>(proposal);
+    CaptureWindow& window = m_capturePool->acquire();
+    window.onCancelled([this, shared] { countCancel(*shared); });
+    window.open(proposal, m_settings, submit, PerfTrace::start(L"capture"));
 }
 
 winrt::fire_and_forget MainWindow::confirmRemoveWithFiles()

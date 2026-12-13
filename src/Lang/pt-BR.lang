@@ -117,6 +117,12 @@ duplicate.remember = Não perguntar de novo (muda em Opções → Downloads)
 duplicate.ok = Continuar
 duplicate.cancel = Cancelar
 
+browserOffer.title = Baixar pelo navegador?
+browserOffer.text = Você cancelou este download duas vezes. Deixar com o navegador?
+browserOffer.hint = O link vai para Opções → Tipos de arquivo e passa a ser baixado pelo navegador. Ele abre no navegador agora.
+browserOffer.yes = Baixar pelo navegador
+browserOffer.no = Agora não
+
 # Lista de downloads
 row.unknownName = Descobrindo o nome do arquivo…
 status.queued = Na fila
@@ -170,6 +176,8 @@ settings.checkNow = Procurar agora
 
 settings.captureTypes = Capturar downloads com estas extensões (separadas por espaço; * vale qualquer coisa)
 settings.ignoredSites = Nunca capturar destes sites (separados por espaço; *.site.com vale os subdomínios)
+settings.browserLinks = Links baixados sempre pelo navegador (separados por espaço)
+settings.browserLinksHint = Entram aqui quando você escolhe "Baixar pelo navegador" depois de cancelar o mesmo download duas vezes. Apague o link para voltar a capturar.
 
 settings.generalFolder = Pasta da categoria "Geral" (arquivos que não casam com nenhuma categoria)
 settings.newCategory = Nova

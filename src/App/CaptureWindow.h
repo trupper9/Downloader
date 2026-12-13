@@ -15,11 +15,15 @@ class CaptureWindow
 {
 public:
     using Submit = std::function<void(const dl::NewDownload& download)>;
+    // Closed without starting (Cancel, X or Esc).
+    using Cancelled = std::function<void()>;
 
     CaptureWindow(HICON icon, const dl::Settings& settings);
 
     void open(const dl::NewDownload& proposal, const dl::Settings& settings, Submit submit,
               const std::shared_ptr<PerfTrace>& trace = nullptr);
+    // For the next opening only: called if it closes without starting the download.
+    void onCancelled(Cancelled cancelled);
     void prewarm();
     void onClosed(std::function<void()> callback);
 
@@ -43,6 +47,7 @@ private:
     dl::NewDownload m_proposal;
     dl::Settings m_settings;
     Submit m_submit;
+    Cancelled m_cancelled;     // cleared when the download starts, so closing after it is not a cancel
     uint64_t m_generation = 0; // ignores server answers from an earlier opening
     bool m_pathEdited = false;
     bool m_categoryPicked = false;

@@ -46,6 +46,11 @@ void openWithShell(const std::wstring& target)
     ShellExecuteW(nullptr, L"open", target.c_str(), nullptr, startFolder, SW_SHOWNORMAL);
 }
 
+void openInBrowser(const std::wstring& url)
+{
+    ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
+
 void showInExplorer(const std::wstring& filePath)
 {
     const std::wstring arguments = L"/select,\"" + filePath + L"\"";

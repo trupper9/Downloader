@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 
+#include "BrowserOfferWindow.h"
 #include "CaptureWindow.h"
 #include "CompletedWindow.h"
 #include "DownloadManager.h"
@@ -80,6 +81,10 @@ private:
     void resolveDuplicate(const dl::NewDownload& proposal, dl::DuplicatePolicy choice);
     void showExisting(uint64_t id);
     void showCaptureWindow(const dl::NewDownload& proposal);
+    static std::wstring browserLinkOf(const dl::NewDownload& download);
+    void countCancel(const dl::NewDownload& proposal);
+    void offerBrowser(const std::wstring& link);
+    void leaveToBrowser(const std::wstring& link);
     winrt::fire_and_forget confirmRemoveWithFiles();
     void pauseSelected();
     void resumeSelected();
@@ -139,6 +144,8 @@ private:
     // Reused windows (creating a WinUI window on demand costs ~100 ms).
     std::unique_ptr<WindowPool<CaptureWindow>> m_capturePool;
     std::unique_ptr<WindowPool<DuplicateWindow>> m_duplicatePool;
+    std::unique_ptr<BrowserOfferWindow> m_browserOfferWindow; // created the first time it is needed
+    std::map<std::wstring, int> m_captureCancels;             // browser link -> times its capture was cancelled
     std::unique_ptr<WindowPool<CompletedWindow>> m_completedPool;
     std::unique_ptr<WindowPool<ProgressWindow>> m_progressPool;
     std::map<uint64_t, ProgressWindow*> m_progressWindows; // the open window of each download

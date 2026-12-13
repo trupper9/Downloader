@@ -91,6 +91,11 @@ CaptureWindow::CaptureWindow(HICON icon, const dl::Settings& settings)
     bindElements();
 }
 
+void CaptureWindow::onCancelled(Cancelled cancelled)
+{
+    m_cancelled = std::move(cancelled);
+}
+
 void CaptureWindow::open(const dl::NewDownload& proposal, const dl::Settings& settings, Submit submit,
                          const std::shared_ptr<PerfTrace>& trace)
 {
@@ -134,7 +139,18 @@ void CaptureWindow::prewarm()
 
 void CaptureWindow::onClosed(std::function<void()> callback)
 {
-    m_shell.onDismissed(std::move(callback));
+    m_shell.onDismissed([this, callback = std::move(callback)] {
+        // Still set here only when the window closed without starting the download.
+        if (m_cancelled) {
+            const Cancelled cancelled = std::move(m_cancelled);
+            m_cancelled = nullptr;
+            cancelled();
+        }
+
+        if (callback) {
+            callback();
+        }
+    });
 }
 
 void CaptureWindow::bindElements()
@@ -303,6 +319,7 @@ void CaptureWindow::submit(bool startNow)
     download.directory = path.parent_path().wstring();
     download.fileName = path.filename().wstring();
     download.startNow = startNow;
+    m_cancelled = nullptr;
     m_submit(download);
     close();
 }

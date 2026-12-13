@@ -215,9 +215,10 @@ std::string configReply()
     const dl::Settings settings = dl::loadSettings(dl::settingsFilePath());
 
     return R"({"ok":true,"captureTypes":)" + jsonList(settings.captureExtensions) + R"(,"ignoredSites":)" +
-           jsonList(settings.ignoredSites) + R"(,"preventKeys":)" + std::to_string(settings.preventCaptureKeys) +
-           R"(,"forceKeys":)" + std::to_string(settings.forceCaptureKeys) + R"(,"captureMenu":)" +
-           jsonBool(settings.captureContextMenu) + "}";
+           jsonList(settings.ignoredSites) + R"(,"browserLinks":)" + jsonList(settings.browserLinks) +
+           R"(,"preventKeys":)" + std::to_string(settings.preventCaptureKeys) + R"(,"forceKeys":)" +
+           std::to_string(settings.forceCaptureKeys) + R"(,"captureMenu":)" + jsonBool(settings.captureContextMenu) +
+           "}";
 }
 
 std::string reply(bool ok, std::string_view error)

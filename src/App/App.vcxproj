@@ -75,6 +75,7 @@
   <ItemGroup>
     <ResourceCompile Include="App.rc" />
     <None Include="TrayIcons.rc2" />
+    <None Include="Ui\BrowserOfferWindow.xaml" />
     <None Include="Ui\DuplicateWindow.xaml" />
     <None Include="Ui\ProgressWindow.xaml" />
     <None Include="Ui\UpdateOfferWindow.xaml" />
@@ -105,6 +106,7 @@
     <ClInclude Include="BrowserIntegration.h" />
     <ClInclude Include="WindowPool.h" />
     <ClInclude Include="PerfTrace.h" />
+    <ClInclude Include="BrowserOfferWindow.h" />
     <ClInclude Include="DuplicateWindow.h" />
     <ClInclude Include="ProgressWindow.h" />
     <ClInclude Include="UpdateOfferWindow.h" />
@@ -137,6 +139,7 @@
     <ClCompile Include="Updater.cpp" />
     <ClCompile Include="BrowserIntegration.cpp" />
     <ClCompile Include="PerfTrace.cpp" />
+    <ClCompile Include="BrowserOfferWindow.cpp" />
     <ClCompile Include="DuplicateWindow.cpp" />
     <ClCompile Include="ProgressWindow.cpp" />
     <ClCompile Include="UpdateOfferWindow.cpp" />

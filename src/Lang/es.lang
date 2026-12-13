@@ -117,6 +117,12 @@ duplicate.remember = No volver a preguntar (se cambia en Opciones → Descargas)
 duplicate.ok = Continuar
 duplicate.cancel = Cancelar
 
+browserOffer.title = ¿Descargar con el navegador?
+browserOffer.text = Cancelaste esta descarga dos veces. ¿Dejarla al navegador?
+browserOffer.hint = El enlace va a Opciones → Tipos de archivo y el navegador lo descarga desde ahora. Se abre en el navegador ahora.
+browserOffer.yes = Descargar con el navegador
+browserOffer.no = Ahora no
+
 # Lista de descargas
 row.unknownName = Averiguando el nombre del archivo…
 status.queued = En cola
@@ -170,6 +176,8 @@ settings.checkNow = Buscar ahora
 
 settings.captureTypes = Capturar descargas con estas extensiones (separadas por espacios; * vale cualquier cosa)
 settings.ignoredSites = Nunca capturar de estos sitios (separados por espacios; *.sitio.com incluye los subdominios)
+settings.browserLinks = Enlaces descargados siempre con el navegador (separados por espacios)
+settings.browserLinksHint = Se agregan cuando eliges "Descargar con el navegador" después de cancelar la misma descarga dos veces. Borra un enlace para capturarlo de nuevo.
 
 settings.generalFolder = Carpeta de la categoría "General" (archivos que no coinciden con ninguna categoría)
 settings.newCategory = Nueva

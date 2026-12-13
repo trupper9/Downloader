@@ -79,6 +79,9 @@ Uninstalling (Settings → Apps) keeps your list and your options in `%LocalAppD
 
 > Downloads that a site generates through POST or `blob:` cannot be repeated outside the browser, so they stay in it.
 
+> Cancelled the same download twice? The app offers to leave that link to the browser for good. The links it keeps are
+> listed in **Options → File types**; delete one there to capture it again.
+
 ## 🌍 Languages
 
 Downloader opens in the Windows language (English, Portuguese or Spanish; anything else falls back to
@@ -127,10 +130,11 @@ pwsh scripts/test.ps1
 |---|---|
 | Unit (`src/Tests`) | file names, URLs and redirects, languages, segments, resume state, speed limit, settings, encryption, mark of the web, inter-process channel |
 | Languages | every translation has the same strings and placeholders, and no string in use is missing |
-| Extension | the capture decision, keys, ignored sites, cookies, handing back to the browser |
+| Extension | the capture decision, keys, ignored sites and browser links, cookies, handing back to the browser |
 | Browser host | allowed origin, message size and format |
 | End-to-end engine | speed with several connections, pause/resume, kill in the middle, server without Range, dropped connections, 503, changed file, redirects and cookies |
 | App starts | the real app opens in each language and stays open |
+| Browser offer | the same browser download cancelled twice offers the browser; "Not now" saves nothing |
 | App memory | captures and downloads in a row without memory, handles, GDI/USER objects or threads growing |
 | Core memory (`scripts/memory-check.ps1`) | unit tests without leaks in Debug, unit tests and engine under AddressSanitizer |
 

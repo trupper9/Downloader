@@ -137,6 +137,7 @@ std::optional<ExternalRequest> parseExternalRequest(const std::string& message)
 
     dl::NewDownload download;
     download.url = url;
+    download.link = dl::trim(stringField(object, L"link"));
     download.fileName = stringField(object, L"fileName");
 
     for (const HeaderField& field : HEADER_FIELDS) {
