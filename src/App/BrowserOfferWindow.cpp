@@ -28,7 +28,8 @@ WindowShellOptions shellOptions()
 
 } // namespace
 
-BrowserOfferWindow::BrowserOfferWindow(HICON icon, const dl::Settings& settings) : m_shell(shellOptions(), icon, settings)
+BrowserOfferWindow::BrowserOfferWindow(HICON icon, const dl::Settings& settings)
+    : m_shell(shellOptions(), icon, settings)
 {
     enableMiddleTrim(m_shell.element<controls::TextBlock>(L"BrowserOfferLink"));
     m_shell.element<controls::Button>(L"BrowserOfferYes").Click([this](auto&&, auto&&) { decide(true); });
