@@ -8,7 +8,8 @@ Runs every Downloader test (CI runs this same script before each version).
   3. Browser extension (Node).
   4. Browser host (DownloaderHost.exe): origin, limits and broken messages.
   5. End-to-end engine (dl.exe against a local server): speed, resume, failures,
-     redirects, mark of the web.
+     redirects, mark of the web. Videos: HLS and DASH lists, quality choice, DRM and live refused,
+     pause and resume; with FFmpeg installed, real clips joined into an MP4.
   6. The real app opens in each language and stays open, with the main window.
   7. Update: with a simulated new version, the window with the release notes opens by itself, Enter
      opens the progress window and the app closes by itself to restart.
@@ -40,6 +41,7 @@ Invoke-Suite 'Languages' { python -I (Join-Path $root 'tests\lang_tests.py') }
 Invoke-Suite 'Extension' { node --test (Join-Path $root 'tests\extension_tests.mjs') }
 Invoke-Suite 'Browser host' { python -I (Join-Path $root 'tests\host_tests.py') (Join-Path $bin 'DownloaderHost.exe') }
 Invoke-Suite 'Engine' { python -I (Join-Path $root 'tests\engine_tests.py') (Join-Path $bin 'dl.exe') }
+Invoke-Suite 'Videos' { python -I (Join-Path $root 'tests\media_tests.py') (Join-Path $bin 'dl.exe') }
 Invoke-Suite 'App opens' { python -I (Join-Path $root 'tests\app_smoke_test.py') (Join-Path $bin 'Downloader.exe') }
 Invoke-Suite 'Update' { python -I (Join-Path $root 'tests\update_window_test.py') (Join-Path $bin 'Downloader.exe') }
 Invoke-Suite 'Browser offer' { python -I (Join-Path $root 'tests\browser_offer_test.py') (Join-Path $bin 'Downloader.exe') (Join-Path $bin 'DownloaderHost.exe') }

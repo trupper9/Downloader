@@ -54,6 +54,7 @@
     <ClCompile Include="ReleaseNotesTests.cpp" />
     <ClCompile Include="UpdateAttemptTests.cpp" />
     <ClCompile Include="LiveConnections.cpp" />
+    <ClCompile Include="PlaylistTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Check.h" />

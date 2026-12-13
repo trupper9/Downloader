@@ -55,6 +55,7 @@ Speed, time left and where each connection is in the file, in real time.
 | 📊 **Follow every download** | A progress window with speed, time left, where each connection is in the file, a speed limit just for that download and what to do when it finishes (open the file or the folder). |
 | ⏯️ **Resumes where it left off** | Paused it, closed the app, the PC froze or the connection dropped: it continues from where it was. If the file changed on the server, it starts over instead of corrupting it. |
 | 🌐 **Integrated with the browser** | A Chrome and Edge extension sends downloads to the app, with cookies and referer (it works on sites that require a login). Alt lets the browser download; Alt+Shift forces the app. |
+| 🎬 **Videos from pages** | The extension spots the videos a page plays (HLS and DASH streams, plain video files) and puts a button over the player. Pick the quality, and the pieces come down with several connections and are joined into one MP4. YouTube and other sites with their own players go through [yt-dlp](https://github.com/yt-dlp/yt-dlp). DRM-protected videos and live streams are refused. |
 | 🗂️ **Organized** | Categories by file type, each with its own folder. A queue with N downloads at the same time. |
 | 🎚️ **Under your control** | Speed limit, quota (X MB every N hours), connections per server, HTTP/SOCKS proxy, per-site login, server date on the file. |
 | 🪟 **Made for Windows 11** | Lives in the tray with an animated icon, acrylic glass with adjustable transparency, light/dark theme, windows that open in ~25 ms without flickering. |
@@ -78,6 +79,25 @@ Uninstalling (Settings → Apps) keeps your list and your options in `%LocalAppD
 3. Click the extension icon: it should say **Connected to Downloader**.
 
 > Downloads that a site generates through POST or `blob:` cannot be repeated outside the browser, so they stay in it.
+
+### Videos
+
+Videos that come as one file need nothing else. For the rest, install two free tools (the app finds them on its own;
+**Options → Downloads → Videos** shows where they are):
+
+```powershell
+winget install Gyan.FFmpeg
+```
+
+```powershell
+winget install yt-dlp.yt-dlp
+```
+
+- **FFmpeg** joins the video and the audio that DASH streams and most sites send apart. Without it, only streams with
+  both in one track are kept (as `.ts` or `.mp4`).
+- **yt-dlp** reads YouTube and other sites whose player does not expose the video address.
+
+Videos protected by DRM (Netflix, Prime Video, Disney+ and the like) are not downloaded, and neither are live streams.
 
 > Cancelled the same download twice? The app offers to leave that link to the browser for good. The links it keeps are
 > listed in **Options → File types**; delete one there to capture it again.
@@ -133,6 +153,7 @@ pwsh scripts/test.ps1
 | Extension | the capture decision, keys, ignored sites and browser links, cookies, handing back to the browser |
 | Browser host | allowed origin, message size and format |
 | End-to-end engine | speed with several connections, pause/resume, kill in the middle, server without Range, dropped connections, 503, changed file, redirects and cookies |
+| Videos | HLS and DASH lists joined in order, quality choice, DRM and live refused, pause/resume of the pieces; with FFmpeg, real clips joined into an MP4 with video and audio |
 | App starts | the real app opens in each language and stays open |
 | Browser offer | the same browser download cancelled twice offers the browser; "Not now" saves nothing |
 | App memory | captures and downloads in a row without memory, handles, GDI/USER objects or threads growing |

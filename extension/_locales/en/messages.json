@@ -24,5 +24,49 @@
   },
   "hostNoAnswer": {
     "message": "the host didn't answer"
+  },
+  "popupVideos": {
+    "message": "Videos on this page"
+  },
+  "popupDownload": {
+    "message": "Download"
+  },
+  "popupSiteVideo": {
+    "message": "Download this video"
+  },
+  "popupNoVideos": {
+    "message": "No video found yet. Play it, then open this again."
+  },
+  "popupTryPage": {
+    "message": "Try with the page address"
+  },
+  "popupKindFile": {
+    "message": "file"
+  },
+  "popupSent": {
+    "message": "Sent to Downloader."
+  },
+  "popupSendFailed": {
+    "message": "Could not send: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "videoButton": {
+    "message": "Download video"
+  },
+  "videoButtonSent": {
+    "message": "Sent to Downloader"
+  },
+  "videoButtonFailed": {
+    "message": "Could not send"
+  },
+  "videoNotFound": {
+    "message": "this video is no longer on the list"
+  },
+  "videoBadAddress": {
+    "message": "the address is not a web link"
   }
 }

@@ -10,7 +10,8 @@ namespace Downloader {
 
 // A request that comes from outside the window: command line, second instance or extension.
 // JSON format: {"action":"add","url":"...","fileName":"...","referrer":"...",
-//               "cookies":"...","userAgent":"..."}, {"action":"show"} or {"action":"tray"}
+//               "cookies":"...","userAgent":"...","media":"hls|dash|site","title":"..."}, {"action":"show"} or
+//               {"action":"tray"}
 struct ExternalRequest
 {
     std::optional<dl::NewDownload> download;

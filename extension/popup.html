@@ -10,12 +10,29 @@
     #status { margin-top: 12px; opacity: .75; }
     #status.ok::before { content: "● "; color: #3fb950; }
     #status.fail::before { content: "● "; color: #f85149; }
+    #videos { margin-top: 14px; border-top: 1px solid rgba(128, 128, 128, .35); padding-top: 10px; }
+    h2 { font-size: 13px; margin: 0 0 8px; }
+    #video-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    #video-list li { display: flex; gap: 8px; align-items: center; }
+    .video-text { flex: 1; min-width: 0; }
+    .video-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .video-meta { font-size: 11px; opacity: .7; }
+    button { font: inherit; padding: 3px 10px; cursor: pointer; }
+    #video-hint { margin: 0 0 8px; opacity: .75; }
+    #video-result { margin-top: 8px; opacity: .75; }
   </style>
 </head>
 <body>
   <h1>Downloader</h1>
   <label><input type="checkbox" id="enabled"> <span data-i18n="popupCapture"></span></label>
   <div id="status" data-i18n="popupChecking"></div>
+  <section id="videos" hidden>
+    <h2 data-i18n="popupVideos"></h2>
+    <ul id="video-list"></ul>
+    <p id="video-hint" data-i18n="popupNoVideos" hidden></p>
+    <button id="try-page" type="button" data-i18n="popupTryPage" hidden></button>
+    <div id="video-result"></div>
+  </section>
   <script src="popup.js"></script>
 </body>
 </html>

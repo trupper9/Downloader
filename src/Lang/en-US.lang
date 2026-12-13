@@ -99,6 +99,13 @@ capture.size = {}
 capture.noRanges = the server doesn't allow splitting into connections or resuming
 capture.probeFailed = Couldn't reach the server ({}). You can still try to download.
 capture.invalid = Choose where to save with the folder button.
+capture.quality = Quality
+capture.video = Video
+capture.mediaFailed = Could not read the video ({}). You can try to download it anyway.
+capture.noFfmpeg = without FFmpeg the quality may be lower ({})
+media.original = Original
+media.best = Best
+media.audioOnly = Audio only
 
 # Download complete window
 completed.title = Download complete
@@ -198,6 +205,11 @@ settings.dup.ask = Show a window and ask what to do
 settings.dup.rename = Add it again and number the file
 settings.dup.show = Show the finished one, or resume it
 settings.userAgent = User-Agent for downloads added by hand
+settings.videos = Videos
+settings.ffmpegPath = FFmpeg path (empty = find it automatically)
+settings.ytDlpPath = yt-dlp path (empty = find it automatically)
+settings.toolFound = {}: {}
+settings.toolMissing = {} not found. Install it with: {}
 settings.maxConcurrent = Downloads at the same time
 settings.speedLimit = Speed limit in KB/s (0 = no limit)
 settings.retryAttempts = Attempts per connection (0 = unlimited)
@@ -258,6 +270,14 @@ error.cancelled = cancelled
 error.tooManyRedirects = Too many redirects
 error.badRedirect = The server redirected to an address that isn't a web link
 error.insecureRedirect = The server tried to switch from HTTPS to an insecure HTTP connection
+error.mediaList = The video list could not be read
+error.mediaKey = The video key is not valid
+error.mediaDrm = This video is protected (DRM) and cannot be downloaded
+error.mediaLive = Live streams cannot be downloaded
+error.mediaEmpty = The video list has nothing to download
+error.mediaNeedsFfmpeg = Video and audio come apart and FFmpeg is needed to join them. Install it with: {}
+error.toolMissing = {} was not found. Install it with: {}
+error.toolFailed = {} failed: {}
 step.connect = connect
 step.openRequest = open request
 step.send = send

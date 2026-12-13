@@ -59,6 +59,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock Grid.ColumnSpan="2" Text="[[capture.saveAs]]" TextWrapping="Wrap" />
             <!-- Read-only: the destination changes through the category or the folder button (Windows Save As).
@@ -73,6 +74,9 @@
             </Button>
             <ComboBox x:Name="CaptureCategory" Grid.Row="2" Grid.ColumnSpan="2" Header="[[capture.category]]"
                       HorizontalAlignment="Stretch" TabIndex="4" />
+            <!-- Videos only: the qualities the stream (or yt-dlp) offers, the best first. -->
+            <ComboBox x:Name="CaptureQuality" Grid.Row="3" Grid.ColumnSpan="2" Header="[[capture.quality]]"
+                      HorizontalAlignment="Stretch" TabIndex="4" Visibility="Collapsed" />
         </Grid>
     </Border>
 

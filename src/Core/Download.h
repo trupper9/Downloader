@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "Http.h"
+#include "Media.h"
 #include "PartFile.h"
 #include "RateLimiter.h"
 #include "Remote.h"
@@ -46,6 +47,9 @@ struct DownloadRequest
     int maxConnections = DEFAULT_CONNECTIONS;
     uint64_t minSegmentBytes = DEFAULT_MIN_SEGMENT_BYTES;
     uint64_t speedLimit = 0; // bytes/s for this download only, on top of the global limit; 0 = no limit
+    MediaKind media = MediaKind::File;
+    std::wstring quality; // videos: the quality chosen in the capture window; empty = the best
+    std::wstring audio;   // videos: the audio track chosen; empty = automatic
 };
 
 constexpr int DEFAULT_RETRY_LIMIT = 10;
@@ -60,6 +64,8 @@ struct DownloadTuning
     std::chrono::seconds retryDelay = DEFAULT_RETRY_DELAY;
     std::optional<Credentials> login;
     bool useServerTime = false;
+    std::wstring ffmpegPath; // videos: empty = look for it
+    std::wstring ytDlpPath;
 };
 
 struct DownloadProgress
@@ -154,6 +160,11 @@ private:
     void publishSpeed(double bytesPerSecond);
     void monitor(std::vector<std::jthread>& workers);
 
+    void runMedia();
+    void finishMedia(const std::wstring& outputPath);
+    std::wstring mediaFolder() const;
+    bool isMedia() const;
+
     void conclude();
     void finishCompleted();
     void finishRun(DownloadStatus status);
@@ -203,6 +214,7 @@ private:
     std::atomic<bool> m_pauseRequested{false};
     std::atomic<bool> m_aborted{false};
     std::atomic<int> m_activeWorkers{0};
+    std::atomic<uint64_t> m_mediaReceived{0}; // videos have no byte map: the pieces count what arrived
     // Worker slots that may (re)start: never started in this run, or left because the limit went down.
     std::array<std::atomic<bool>, MAX_CONNECTIONS> m_freeSlots{};
 

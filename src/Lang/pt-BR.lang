@@ -96,6 +96,13 @@ capture.size = {}
 capture.noRanges = o servidor não permite dividir em conexões nem retomar
 capture.probeFailed = Não foi possível consultar o servidor ({}). Dá para tentar baixar mesmo assim.
 capture.invalid = Escolha onde salvar pelo botão da pasta.
+capture.quality = Qualidade
+capture.video = Vídeo
+capture.mediaFailed = Não foi possível ler o vídeo ({}). Dá para tentar baixar mesmo assim.
+capture.noFfmpeg = sem o FFmpeg a qualidade pode ser menor ({})
+media.original = Original
+media.best = Melhor
+media.audioOnly = Só o áudio
 
 # Download concluído
 completed.title = Download concluído
@@ -195,6 +202,11 @@ settings.dup.ask = Mostrar uma janela e perguntar o que fazer
 settings.dup.rename = Adicionar de novo e numerar o arquivo
 settings.dup.show = Mostrar o concluído, ou então retomá-lo
 settings.userAgent = User-Agent dos downloads adicionados à mão
+settings.videos = Vídeos
+settings.ffmpegPath = Caminho do FFmpeg (vazio = procurar sozinho)
+settings.ytDlpPath = Caminho do yt-dlp (vazio = procurar sozinho)
+settings.toolFound = {}: {}
+settings.toolMissing = {} não encontrado. Instale com: {}
 settings.maxConcurrent = Downloads ao mesmo tempo
 settings.speedLimit = Limite de velocidade em KB/s (0 = sem limite)
 settings.retryAttempts = Tentativas por conexão (0 = infinitas)
@@ -255,6 +267,14 @@ error.cancelled = cancelado
 error.tooManyRedirects = Redirecionamentos demais
 error.badRedirect = O servidor redirecionou para um endereço que não é um link da web
 error.insecureRedirect = O servidor tentou trocar HTTPS por uma conexão HTTP sem segurança
+error.mediaList = Não foi possível ler a lista do vídeo
+error.mediaKey = A chave do vídeo não é válida
+error.mediaDrm = Este vídeo é protegido (DRM) e não pode ser baixado
+error.mediaLive = Transmissões ao vivo não podem ser baixadas
+error.mediaEmpty = A lista do vídeo não tem nada para baixar
+error.mediaNeedsFfmpeg = O vídeo e o áudio vêm separados e é preciso o FFmpeg para juntar. Instale com: {}
+error.toolMissing = O {} não foi encontrado. Instale com: {}
+error.toolFailed = O {} falhou: {}
 step.connect = conectar
 step.openRequest = abrir requisição
 step.send = enviar

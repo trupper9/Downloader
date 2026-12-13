@@ -24,5 +24,49 @@
   },
   "hostNoAnswer": {
     "message": "el host no respondió"
+  },
+  "popupVideos": {
+    "message": "Vídeos en esta página"
+  },
+  "popupDownload": {
+    "message": "Descargar"
+  },
+  "popupSiteVideo": {
+    "message": "Descargar este vídeo"
+  },
+  "popupNoVideos": {
+    "message": "Aún no se encontró ningún vídeo. Reprodúcelo y vuelve a abrir esto."
+  },
+  "popupTryPage": {
+    "message": "Probar con la dirección de la página"
+  },
+  "popupKindFile": {
+    "message": "archivo"
+  },
+  "popupSent": {
+    "message": "Enviado a Downloader."
+  },
+  "popupSendFailed": {
+    "message": "No se pudo enviar: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "videoButton": {
+    "message": "Descargar vídeo"
+  },
+  "videoButtonSent": {
+    "message": "Enviado a Downloader"
+  },
+  "videoButtonFailed": {
+    "message": "No se pudo enviar"
+  },
+  "videoNotFound": {
+    "message": "este vídeo ya no está en la lista"
+  },
+  "videoBadAddress": {
+    "message": "la dirección no es un enlace web"
   }
 }

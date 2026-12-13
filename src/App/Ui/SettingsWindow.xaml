@@ -213,6 +213,15 @@
                             <NumberBox x:Name="RetrySecondsBox" Header="[[settings.retrySeconds]]" Minimum="1" Maximum="3600" SpinButtonPlacementMode="Inline" />
                         </StackPanel>
                     </Border>
+                    <!-- Videos: the external tools. Empty = found on their own (PATH, WinGet). -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="[[settings.videos]]" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBox x:Name="FfmpegPathBox" Header="[[settings.ffmpegPath]]" />
+                            <TextBox x:Name="YtDlpPathBox" Header="[[settings.ytDlpPath]]" />
+                            <TextBlock x:Name="VideoToolsHint" Style="{StaticResource Hint}" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <!-- Connection -->

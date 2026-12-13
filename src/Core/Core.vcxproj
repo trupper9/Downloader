@@ -47,6 +47,11 @@
     <ClCompile Include="ReleaseNotes.cpp" />
     <ClCompile Include="Environment.cpp" />
     <ClCompile Include="UpdateAttempt.cpp" />
+    <ClCompile Include="Playlist.cpp" />
+    <ClCompile Include="StreamCrypto.cpp" />
+    <ClCompile Include="ExternalTool.cpp" />
+    <ClCompile Include="Media.cpp" />
+    <ClCompile Include="MediaFetch.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Text.h" />
@@ -69,6 +74,11 @@
     <ClInclude Include="ReleaseNotes.h" />
     <ClInclude Include="Environment.h" />
     <ClInclude Include="UpdateAttempt.h" />
+    <ClInclude Include="Playlist.h" />
+    <ClInclude Include="StreamCrypto.h" />
+    <ClInclude Include="ExternalTool.h" />
+    <ClInclude Include="Media.h" />
+    <ClInclude Include="MediaFetch.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

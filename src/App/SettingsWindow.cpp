@@ -7,6 +7,7 @@
 #include <format>
 
 #include "Dialogs.h"
+#include "ExternalTool.h"
 #include "Localization.h"
 #include "Sounds.h"
 #include "Text.h"
@@ -97,6 +98,24 @@ std::wstring serverLabel(const dl::ServerConnections& server)
 std::wstring loginLabel(const dl::SiteLogin& login)
 {
     return std::format(L"{}  ·  {}", login.site, login.user);
+}
+
+// Says where each tool was found, or how to install it.
+std::wstring toolLine(dl::Tool tool, std::wstring_view name, const std::wstring& configured)
+{
+    const std::wstring found = dl::findTool(tool, configured);
+
+    if (found.empty()) {
+        return dl::trf("settings.toolMissing", name, dl::installCommand(tool));
+    }
+
+    return dl::trf("settings.toolFound", name, found);
+}
+
+std::wstring videoToolsHint(const dl::Settings& settings)
+{
+    return toolLine(dl::Tool::Ffmpeg, L"FFmpeg", settings.ffmpegPath) + L"\n" +
+           toolLine(dl::Tool::YtDlp, L"yt-dlp", settings.ytDlpPath);
 }
 
 } // namespace
@@ -401,6 +420,9 @@ void SettingsWindow::load(const dl::Settings& settings)
     element<controls::ToggleSwitch>(L"ProgressWindowSwitch").IsOn(settings.showProgressWindow);
     m_duplicates.set(settings.duplicates);
     element<controls::TextBox>(L"UserAgentBox").Text(settings.manualUserAgent);
+    element<controls::TextBox>(L"FfmpegPathBox").Text(settings.ffmpegPath);
+    element<controls::TextBox>(L"YtDlpPathBox").Text(settings.ytDlpPath);
+    element<controls::TextBlock>(L"VideoToolsHint").Text(videoToolsHint(settings));
     element<controls::NumberBox>(L"MaxConcurrentBox").Value(settings.maxConcurrent);
     const uint64_t limitKilobytes = settings.speedLimitBytes / BYTES_PER_KILOBYTE;
     element<controls::NumberBox>(L"SpeedLimitBox").Value(static_cast<double>(limitKilobytes));
@@ -448,6 +470,8 @@ dl::Settings SettingsWindow::read() const
     settings.showProgressWindow = element<controls::ToggleSwitch>(L"ProgressWindowSwitch").IsOn();
     settings.duplicates = m_duplicates.get();
     settings.manualUserAgent = textOf(element<controls::TextBox>(L"UserAgentBox"));
+    settings.ffmpegPath = dl::trim(textOf(element<controls::TextBox>(L"FfmpegPathBox")));
+    settings.ytDlpPath = dl::trim(textOf(element<controls::TextBox>(L"YtDlpPathBox")));
     settings.maxConcurrent = numberOf(element<controls::NumberBox>(L"MaxConcurrentBox"), settings.maxConcurrent);
     settings.speedLimitBytes =
         static_cast<uint64_t>(std::max(0, numberOf(element<controls::NumberBox>(L"SpeedLimitBox"), 0))) *

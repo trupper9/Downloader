@@ -1,5 +1,5 @@
 // dl.exe - uses the engine straight from the terminal. It is the test bench of Core.
-//   dl <url> [-o folder] [-n name] [-c connections] [-l KB/s] [-q]
+//   dl <url> [-o folder] [-n name] [-c connections] [-l KB/s] [-m hls|dash|site] [-Q quality] [-q]
 // Ctrl+C pauses and saves the state; running the same command again resumes.
 
 #include <windows.h>
@@ -8,6 +8,7 @@
 
 #include "Download.h"
 #include "Localization.h"
+#include "Media.h"
 #include "Text.h"
 
 #pragma comment(lib, "shell32.lib")
@@ -75,6 +76,19 @@ const std::map<std::wstring, OptionHandler>& optionHandlers()
          [](CliOptions& options, const std::wstring& value) {
              options.request.headers.push_back(value);
              return value.find(L':') != std::wstring::npos;
+         }},
+        // Video: the link is a stream list (hls, dash) or a page for yt-dlp (site).
+        {L"-m",
+         [](CliOptions& options, const std::wstring& value) {
+             const std::optional<dl::MediaKind> media = dl::mediaFromKey(value);
+             options.request.media = media.value_or(dl::MediaKind::File);
+
+             return media.has_value();
+         }},
+        {L"-Q",
+         [](CliOptions& options, const std::wstring& value) {
+             options.request.quality = value;
+             return true;
          }},
         {L"-l",
          [](CliOptions& options, const std::wstring& value) {
@@ -154,6 +168,10 @@ std::optional<CliOptions> parseArguments(const std::vector<std::wstring>& argume
 
     if (options.request.url.empty()) {
         return std::nullopt;
+    }
+
+    if (options.request.media != dl::MediaKind::File && options.request.fileName.empty()) {
+        options.request.fileName = std::wstring(dl::DEFAULT_VIDEO_NAME);
     }
 
     return options;

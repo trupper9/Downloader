@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Downloader",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "__MSG_extDescription__",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3PfNjtomrGYbwM6XLJ4hR4Ep9iQdcDixVPLXYIzX1nvpUPbkXRqWBmHFnjxW4x5lB3n93P/KZ/rSUC00Xe8HHvhv8iniJ+i2qVk7T2uXA+Q75Sk9UifKRmrizVzXZlnS9KFyUFWwzVvOoNGBnSSlqUMomGfvM3ZSmAjWARPbt26B7gMtLXLuDBhn6RNCcvK0C2tJzrLLtmit6yQ1HaYV/kyeQLuEynvmQdgyPHyfRhMiifKLovuhgSwuNUYRehitnyZEYWVAc79wuKwZIYbV36Tl+93SSWTtbfm3lgBaYJcH+TPkdHjYnIrG65ZmFhEHRy7hsW4ZxX0OWgRA105kPQIDAQAB",
   "permissions": [
@@ -9,7 +9,8 @@
     "nativeMessaging",
     "cookies",
     "contextMenus",
-    "storage"
+    "storage",
+    "webRequest"
   ],
   "host_permissions": [
     "<all_urls>"

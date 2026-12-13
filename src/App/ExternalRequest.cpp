@@ -7,6 +7,7 @@
 #include <span>
 #include <vector>
 
+#include "Media.h"
 #include "Text.h"
 
 namespace Downloader {
@@ -18,6 +19,8 @@ using winrt::Windows::Data::Json::JsonObject;
 constexpr std::wstring_view ACTION_ADD = L"add";
 constexpr std::wstring_view ACTION_SHOW = L"show";
 constexpr std::wstring_view ACTION_TRAY = L"tray";
+constexpr size_t MAX_TITLE_LENGTH = 150;
+constexpr std::wstring_view VIDEO_EXTENSION = L".mp4";
 
 struct HeaderField
 {
@@ -74,6 +77,22 @@ std::wstring firstUrlArgument()
 void setString(JsonObject& object, std::wstring_view key, std::wstring_view value)
 {
     object.SetNamedValue(winrt::hstring(key), winrt::Windows::Data::Json::JsonValue::CreateStringValue(value));
+}
+
+// A video has no file name in its link: the page title names it.
+std::wstring videoFileName(const std::wstring& title)
+{
+    std::wstring name = dl::trim(dl::sanitizeFileName(dl::trim(title)));
+
+    if (name.size() > MAX_TITLE_LENGTH) {
+        name.resize(MAX_TITLE_LENGTH);
+    }
+
+    if (name.empty()) {
+        return std::wstring(dl::DEFAULT_VIDEO_NAME);
+    }
+
+    return name + std::wstring(VIDEO_EXTENSION);
 }
 
 } // namespace
@@ -139,6 +158,11 @@ std::optional<ExternalRequest> parseExternalRequest(const std::string& message)
     download.url = url;
     download.link = dl::trim(stringField(object, L"link"));
     download.fileName = stringField(object, L"fileName");
+    download.media = dl::mediaFromKey(stringField(object, L"media")).value_or(dl::MediaKind::File);
+
+    if (download.media != dl::MediaKind::File && download.fileName.empty()) {
+        download.fileName = videoFileName(stringField(object, L"title"));
+    }
 
     for (const HeaderField& field : HEADER_FIELDS) {
         const std::wstring value = stringField(object, field.jsonKey);

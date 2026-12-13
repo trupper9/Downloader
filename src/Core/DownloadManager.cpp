@@ -89,6 +89,12 @@ const std::map<std::wstring, ItemField>& itemFields()
         {L"path", [](SavedItem& item, const std::wstring& value) { item.filePath = value; }},
         {L"size", [](SavedItem& item, const std::wstring& value) { item.size = parseUnsigned(value).value_or(0); }},
         {L"error", [](SavedItem& item, const std::wstring& value) { item.error = value; }},
+        {L"media",
+         [](SavedItem& item, const std::wstring& value) {
+             item.request.media = mediaFromKey(value).value_or(MediaKind::File);
+         }},
+        {L"quality", [](SavedItem& item, const std::wstring& value) { item.request.quality = value; }},
+        {L"audio", [](SavedItem& item, const std::wstring& value) { item.request.audio = value; }},
     };
 
     return fields;
@@ -150,6 +156,12 @@ void appendItem(KeyValueLines& lines, uint64_t id, const DownloadRequest& reques
     lines.emplace_back(L"path", progress.filePath);
     lines.emplace_back(L"size", std::to_wstring(progress.totalBytes.value_or(0)));
     lines.emplace_back(L"error", progress.error);
+
+    if (request.media != MediaKind::File) {
+        lines.emplace_back(L"media", mediaKey(request.media));
+        lines.emplace_back(L"quality", request.quality);
+        lines.emplace_back(L"audio", request.audio);
+    }
 }
 
 void restoreItem(Download& download, const SavedItem& saved)
@@ -269,9 +281,17 @@ uint64_t DownloadManager::add(const NewDownload& download)
     request.headers = download.headers;
     request.category = download.category;
     request.overwrite = download.overwrite;
+    request.media = download.media;
+    request.quality = download.quality;
+    request.audio = download.audio;
 
     if (!download.fileName.empty()) {
         request.fileName = sanitizeFileName(download.fileName);
+    }
+
+    // A video has no name from the server: the work folder and the final file need one from the start.
+    if (request.media != MediaKind::File && request.fileName.empty()) {
+        request.fileName = std::wstring(DEFAULT_VIDEO_NAME);
     }
 
     if (request.category.empty()) {
@@ -496,6 +516,8 @@ DownloadTuning DownloadManager::tuningFor(const DownloadRequest& request) const
     tuning.retryAttempts = m_settings.retryAttempts;
     tuning.retryDelay = std::chrono::seconds(m_settings.retrySeconds);
     tuning.useServerTime = m_settings.useServerTime;
+    tuning.ffmpegPath = m_settings.ffmpegPath;
+    tuning.ytDlpPath = m_settings.ytDlpPath;
     const std::optional<SiteLogin> login = loginFor(m_settings, request.url);
 
     if (login) {

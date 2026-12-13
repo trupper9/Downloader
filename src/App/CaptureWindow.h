@@ -1,10 +1,12 @@
 #ifndef DOWNLOADER_APP_CAPTURE_WINDOW_H
 #define DOWNLOADER_APP_CAPTURE_WINDOW_H
 
+#include <atomic>
 #include <functional>
 #include <memory>
 
 #include "DownloadManager.h"
+#include "MediaFetch.h"
 #include "WindowShell.h"
 
 namespace Downloader {
@@ -32,6 +34,10 @@ private:
     void fillCategories();
     winrt::fire_and_forget probeServer(uint64_t generation);
     void showRemoteInfo(const dl::ProbeResult& result);
+    winrt::fire_and_forget probeMedia(uint64_t generation);
+    void showMediaInfo(const dl::MediaDetails& details);
+    void resetQualities();
+    std::wstring selectedQuality() const;
     void applyFileName(const std::wstring& fileName);
     void applyCategory(const std::wstring& category);
     std::wstring selectedCategory() const;
@@ -54,11 +60,14 @@ private:
     bool m_updating = false;
     bool m_focusStart = false; // on activation, focus goes back to "Start download"
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
+    // Stops the yt-dlp of an earlier opening (a page that takes long to read) when the window is reused.
+    std::shared_ptr<std::atomic<bool>> m_inspectCancel = std::make_shared<std::atomic<bool>>(false);
 
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_url{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_name{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::FontIcon m_icon{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::ComboBox m_category{nullptr};
+    winrt::Microsoft::UI::Xaml::Controls::ComboBox m_quality{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_path{nullptr};
     std::wstring m_pathValue; // the full path (the field may show it cut in the middle)
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_info{nullptr};

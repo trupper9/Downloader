@@ -32,6 +32,9 @@ struct NewDownload
     std::wstring fileName;  // empty = the name the server suggests
     std::wstring category;  // empty = find out from the extension
     std::vector<std::wstring> headers;
+    MediaKind media = MediaKind::File;
+    std::wstring quality; // videos: see DownloadRequest
+    std::wstring audio;
     bool fromBrowser = false; // browser requests already bring its User-Agent
     bool overwrite = false;   // replace the existing file when done
     bool startNow = true;

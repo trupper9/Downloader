@@ -79,6 +79,8 @@ struct Settings
     bool showProgressWindow = true; // open the progress window when a download starts
     DuplicatePolicy duplicates = DuplicatePolicy::Ask;
     std::wstring manualUserAgent;
+    std::wstring ffmpegPath; // videos: empty = look for it (PATH, WinGet)
+    std::wstring ytDlpPath;
     int retryAttempts = DEFAULT_RETRY_ATTEMPTS;
     int retrySeconds = DEFAULT_RETRY_SECONDS;
     int maxConcurrent = DEFAULT_MAX_CONCURRENT;

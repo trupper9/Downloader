@@ -2,11 +2,14 @@
 
 #include <algorithm>
 #include <array>
+#include <filesystem>
 #include <format>
+#include <thread>
 
 #include <shlobj.h>
 
 #include "Localization.h"
+#include "MediaFetch.h"
 #include "Remote.h"
 #include "SpeedMeter.h"
 #include "StateFile.h"
@@ -27,6 +30,7 @@ constexpr std::chrono::seconds SAVE_INTERVAL{3};
 
 constexpr std::wstring_view PART_EXTENSION = L".dlpart";
 constexpr std::wstring_view STATE_EXTENSION = L".dlstate";
+constexpr std::wstring_view MEDIA_FOLDER_EXTENSION = L".dlmedia";
 constexpr std::wstring_view WEAK_ETAG_PREFIX = L"W/";
 
 struct StatusText
@@ -303,12 +307,17 @@ void Download::markCompleted(const std::wstring& filePath, uint64_t size)
 
     m_segments.reset(size);
     m_segments.advance(0, size);
+    m_mediaReceived = size;
 }
 
 void Download::discardPartialFiles()
 {
     if (m_running) {
         return;
+    }
+
+    if (isMedia()) {
+        removeWorkFolder(mediaFolder());
     }
 
     DeleteFileW(partPath().c_str());
@@ -353,6 +362,11 @@ DownloadRequest Download::request() const
 
 void Download::run()
 {
+    if (isMedia()) {
+        runMedia();
+        return;
+    }
+
     setStatus(DownloadStatus::Connecting);
     const std::optional<RemoteFile> remote = probe();
 
@@ -822,6 +836,139 @@ void Download::monitor(std::vector<std::jthread>& workers)
     }
 }
 
+bool Download::isMedia() const
+{
+    return request().media != MediaKind::File;
+}
+
+// Pieces and intermediate files of a video, next to where the .dlpart of a file would be.
+std::wstring Download::mediaFolder() const
+{
+    return joinPath(partDirectory(), request().fileName + std::wstring(MEDIA_FOLDER_EXTENSION));
+}
+
+void Download::runMedia()
+{
+    setStatus(DownloadStatus::Connecting);
+    const DownloadRequest current = request();
+    const DownloadTuning settings = tuning();
+    MediaJob job;
+    job.session = m_runSession.get();
+    job.kind = current.media;
+    job.url = current.url;
+    job.headers = current.headers;
+    job.login = settings.login;
+    job.quality = current.quality;
+    job.audio = current.audio;
+    job.workFolder = mediaFolder();
+    job.connections = current.maxConnections;
+    job.retryAttempts = settings.retryAttempts;
+    job.retryDelay = settings.retryDelay;
+    job.ffmpegPath = settings.ffmpegPath;
+    job.ytDlpPath = settings.ytDlpPath;
+    job.limiter = &m_limiter;
+    job.ownLimiter = &m_ownLimiter;
+    job.stop = &m_stopFlag;
+    job.track = [this](HttpRequest& http, bool active) {
+        const std::scoped_lock lock(m_requestsMutex);
+
+        if (active) {
+            m_requests.insert(&http);
+            return;
+        }
+
+        m_requests.erase(&http);
+    };
+
+    job.progress = [this](uint64_t received, std::optional<uint64_t> total) {
+        m_mediaReceived = received;
+        {
+            const std::scoped_lock lock(m_mutex);
+            m_totalSize = total;
+        }
+
+        notify();
+    };
+
+    job.downloading = [this] {
+        setStatus(DownloadStatus::Downloading);
+    };
+
+    SpeedMeter meter;
+    std::atomic<bool> measuring{true};
+    // The speed comes from the bytes counted, like the file downloads.
+    std::jthread speed([this, &meter, &measuring] {
+        while (measuring && !stopping()) {
+            meter.sample(m_mediaReceived);
+            publishSpeed(meter.bytesPerSecond());
+            std::this_thread::sleep_for(MONITOR_INTERVAL);
+        }
+    });
+
+    const MediaOutcome outcome = fetchMedia(job);
+    measuring = false;
+    speed = {};
+    publishSpeed(0.0);
+
+    if (outcome.kind == MediaOutcome::Kind::Done) {
+        finishMedia(outcome.outputPath);
+        return;
+    }
+
+    if (outcome.kind == MediaOutcome::Kind::Stopped && m_pauseRequested) {
+        finishRun(DownloadStatus::Paused);
+        return;
+    }
+
+    recordError(outcome.error);
+    finishRun(DownloadStatus::Failed);
+}
+
+// The finished video takes the chosen name, with the extension of what really came out (.mp4, .ts, .webm...).
+void Download::finishMedia(const std::wstring& outputPath)
+{
+    const DownloadRequest current = request();
+    const std::filesystem::path chosen(current.fileName);
+    const std::wstring extension = std::filesystem::path(outputPath).extension().wstring();
+    const std::wstring wanted = chosen.stem().wstring() + extension;
+    const std::wstring directory = current.directory;
+    const bool overwrite = current.overwrite;
+    const auto isTaken = [&directory, overwrite](const std::wstring& name) {
+        return !overwrite && fileExists(joinPath(directory, name));
+    };
+
+    const std::wstring finalName = uniqueFileName(wanted, isTaken);
+    const std::wstring finalPath = joinPath(directory, finalName);
+    DWORD moveFlags = MOVEFILE_WRITE_THROUGH | MOVEFILE_COPY_ALLOWED;
+
+    if (overwrite) {
+        moveFlags |= MOVEFILE_REPLACE_EXISTING;
+    }
+
+    if (MoveFileExW(outputPath.c_str(), finalPath.c_str(), moveFlags) == 0) {
+        recordError(trf("error.rename", describeSystemError(GetLastError())));
+        finishRun(DownloadStatus::Failed);
+
+        return;
+    }
+
+    const std::wstring folder = mediaFolder();
+    std::error_code sizeError;
+    const uint64_t size = std::filesystem::file_size(finalPath, sizeError);
+    markFromInternet(finalPath, current.url, referrerOf(current.headers));
+    {
+        const std::scoped_lock lock(m_mutex);
+        m_request.fileName = finalName;
+        m_completedPath = finalPath;
+        m_totalSize = size;
+        m_error.clear();
+    }
+
+    m_mediaReceived = size;
+    removeWorkFolder(folder);
+    finishRun(DownloadStatus::Completed);
+}
+
 void Download::conclude()
 {
     publishSpeed(0.0);
@@ -966,6 +1113,10 @@ void Download::notify()
 
 uint64_t Download::receivedBytes() const
 {
+    if (isMedia()) {
+        return m_mediaReceived;
+    }
+
     const std::vector<Segment> pending = m_segments.pending();
     std::optional<uint64_t> total;
     {

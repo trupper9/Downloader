@@ -173,6 +173,8 @@ const std::vector<Field>& scalarFields()
          .read = [](Settings& s, const std::wstring& v) { s.duplicates = enumFrom(v, DUPLICATE_NAMES); },
          .write = [](const Settings& s) { return enumText(s.duplicates, DUPLICATE_NAMES); }},
         textField(L"user-agent", &Settings::manualUserAgent),
+        textField(L"ffmpeg-path", &Settings::ffmpegPath),
+        textField(L"ytdlp-path", &Settings::ytDlpPath),
         intField(L"retry-attempts", &Settings::retryAttempts),
         intField(L"retry-seconds", &Settings::retrySeconds),
         intField(L"max-concurrent", &Settings::maxConcurrent),
