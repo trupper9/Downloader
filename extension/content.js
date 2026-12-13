@@ -71,6 +71,7 @@ const overlay = {
   scanTimer: 0,
   hideTimer: 0,
   frame: 0,
+  jobs: new Set(),
 };
 
 function isBigEnough(rect) {
@@ -262,8 +263,6 @@ function scheduleHide() {
 }
 
 function updateHover() {
-  overlay.frame = 0;
-
   if (!overlay.enabled) {
     return;
   }
@@ -280,10 +279,24 @@ function updateHover() {
   }
 }
 
+// One animation frame runs every job asked for since the last one (follow the mouse, move the button).
+// The frame is released before the jobs run, so a job can always ask for the next frame.
 function nextFrame(work) {
-  if (!overlay.frame) {
-    overlay.frame = requestAnimationFrame(work);
+  overlay.jobs.add(work);
+
+  if (overlay.frame) {
+    return;
   }
+
+  overlay.frame = requestAnimationFrame(() => {
+    overlay.frame = 0;
+    const jobs = [...overlay.jobs];
+    overlay.jobs.clear();
+
+    for (const job of jobs) {
+      job();
+    }
+  });
 }
 
 function onPointerMove(event) {

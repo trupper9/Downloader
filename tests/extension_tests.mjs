@@ -668,3 +668,190 @@ test("turning capture off clears the badge, and on again shows the count", async
   await chrome.storage.toggle(true);
   assert.equal(lastBadge(calls), "1");
 });
+
+// ---------------------------------------------------------------------------------------------------
+// "Download video" button over the player (content.js), on a minimal fake page: one video, the mouse,
+// animation frames and timers run by hand.
+
+const CONTENT_SOURCE = readFileSync(join(HERE, "..", "extension", "content.js"), "utf8");
+const VIDEO_RECT = { left: 100, top: 100, right: 740, bottom: 460, width: 640, height: 360 };
+
+class FakeElement {
+  constructor(tag) {
+    this.tagName = tag.toUpperCase();
+    this.listeners = {};
+    this.children = [];
+    this.parentNode = null;
+    this.isConnected = true;
+    this.offsetWidth = 120;
+    this.disabled = false;
+    this.textContent = "";
+    this.style = { values: {}, setProperty(name, value) { this.values[name] = value; } };
+  }
+
+  addEventListener(type, listener) {
+    (this.listeners[type] ||= []).push(listener);
+  }
+
+  fire(type) {
+    for (const listener of this.listeners[type] || []) {
+      listener({ type, preventDefault() {}, stopPropagation() {} });
+    }
+  }
+
+  append(...nodes) {
+    for (const node of nodes) {
+      node.parentNode = this;
+      this.children.push(node);
+    }
+  }
+
+  attachShadow() {
+    return new FakeElement("shadow-root");
+  }
+
+  setAttribute() {}
+
+  getBoundingClientRect() {
+    return VIDEO_RECT;
+  }
+}
+
+function loadVideoButton() {
+  const frames = [];
+  const timers = new Map();
+  let nextTimer = 1;
+  const resizeCallbacks = [];
+  const windowListeners = {};
+  const video = new FakeElement("video");
+  const root = new FakeElement("html");
+  let button = null;
+  const document = {
+    documentElement: root,
+    fullscreenElement: null,
+    addEventListener() {},
+    getElementsByTagName: (tag) => (tag === "video" ? [video] : []),
+    createElementNS: (namespace, tag) => new FakeElement(tag),
+    createElement(tag) {
+      const element = new FakeElement(tag);
+
+      if (tag === "button") {
+        button = element;
+      }
+
+      return element;
+    },
+  };
+  const context = vm.createContext({
+    document,
+    location: { protocol: "https:" },
+    window: { addEventListener: (type, listener) => (windowListeners[type] ||= []).push(listener) },
+    chrome: {
+      runtime: { sendMessage: async () => ({ ok: true }) },
+      i18n: { getMessage: (key) => key },
+      storage: { local: { get: async () => ({ enabled: true }) }, onChanged: { addListener() {} } },
+    },
+    getComputedStyle: () => ({ visibility: "visible", opacity: "1" }),
+    requestAnimationFrame: (callback) => frames.push(callback),
+    setTimeout: (callback) => {
+      timers.set(nextTimer, callback);
+      return nextTimer++;
+    },
+    clearTimeout: (id) => timers.delete(id),
+    IntersectionObserver: class {
+      constructor(callback) {
+        this.callback = callback;
+      }
+
+      observe(target) {
+        this.callback([{ target, isIntersecting: true }]);
+      }
+    },
+    ResizeObserver: class {
+      constructor(callback) {
+        resizeCallbacks.push(callback);
+      }
+
+      observe() {}
+
+      disconnect() {}
+    },
+    MutationObserver: class {
+      observe() {}
+    },
+  });
+  vm.runInContext(CONTENT_SOURCE, context);
+  const runFrames = () => {
+    for (const callback of frames.splice(0)) {
+      callback();
+    }
+  };
+  const runTimers = () => {
+    const pending = [...timers.values()];
+    timers.clear();
+
+    for (const callback of pending) {
+      callback();
+    }
+  };
+  const page = {
+    runTimers,
+    moveMouse(x, y) {
+      for (const listener of windowListeners.mousemove || []) {
+        listener({ clientX: x, clientY: y });
+      }
+
+      runFrames();
+    },
+    // The browser tells the button the video was resized (it also does so as soon as it starts watching).
+    resize() {
+      for (const callback of resizeCallbacks) {
+        callback();
+      }
+
+      runFrames();
+    },
+    shown: () => vm.runInContext("overlay.host?.style.values.display", context) === "block",
+    button: () => button,
+  };
+
+  return page;
+}
+
+async function startedVideoButton() {
+  const page = loadVideoButton();
+  // The storage answer arrives after a tick; then the scan of the page finds the video.
+  await new Promise((resolve) => setImmediate(resolve));
+  page.runTimers();
+
+  return page;
+}
+
+test("the video button shows again after the mouse goes over it and leaves", async () => {
+  const page = await startedVideoButton();
+  page.moveMouse(300, 300);
+  page.resize();
+  assert.equal(page.shown(), true);
+
+  page.button().fire("mouseenter");
+  page.button().fire("mouseleave");
+  page.moveMouse(5, 5);
+  page.runTimers();
+  assert.equal(page.shown(), false);
+
+  page.moveMouse(300, 300);
+  assert.equal(page.shown(), true);
+});
+
+test("the video button shows again after a resize and the mouse leaving the page", async () => {
+  const page = await startedVideoButton();
+  page.moveMouse(300, 300);
+  page.resize();
+  page.resize();
+  page.moveMouse(5, 5);
+  page.runTimers();
+  assert.equal(page.shown(), false);
+
+  page.moveMouse(320, 200);
+  assert.equal(page.shown(), true);
+});
