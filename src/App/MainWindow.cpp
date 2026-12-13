@@ -668,9 +668,11 @@ void MainWindow::offerBrowser(const std::wstring& link)
         m_browserOfferWindow = std::make_unique<BrowserOfferWindow>(m_icon, m_settings);
     }
 
-    m_browserOfferWindow->open(link, m_settings, [this, link](bool useBrowser) {
+    // Shared pointer: copying the handler can then never throw.
+    const auto shared = std::make_shared<const std::wstring>(link);
+    m_browserOfferWindow->open(link, m_settings, [this, shared](bool useBrowser) {
         if (useBrowser) {
-            leaveToBrowser(link);
+            leaveToBrowser(*shared);
         }
     });
 }
@@ -708,11 +710,10 @@ void MainWindow::showCaptureWindow(const dl::NewDownload& proposal)
         }
     };
 
-    auto cancelled = [this, proposal] {
-        countCancel(proposal);
-    };
-
-    m_capturePool->acquire().open(proposal, m_settings, submit, cancelled, PerfTrace::start(L"capture"));
+    const auto shared = std::make_shared<const dl::NewDownload>(proposal);
+    CaptureWindow& window = m_capturePool->acquire();
+    window.onCancelled([this, shared] { countCancel(*shared); });
+    window.open(proposal, m_settings, submit, PerfTrace::start(L"capture"));
 }
 
 winrt::fire_and_forget MainWindow::confirmRemoveWithFiles()

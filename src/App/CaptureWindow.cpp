@@ -91,14 +91,18 @@ CaptureWindow::CaptureWindow(HICON icon, const dl::Settings& settings)
     bindElements();
 }
 
+void CaptureWindow::onCancelled(Cancelled cancelled)
+{
+    m_cancelled = std::move(cancelled);
+}
+
 void CaptureWindow::open(const dl::NewDownload& proposal, const dl::Settings& settings, Submit submit,
-                         Cancelled cancelled, const std::shared_ptr<PerfTrace>& trace)
+                         const std::shared_ptr<PerfTrace>& trace)
 {
     ++m_generation;
     m_proposal = proposal;
     m_settings = settings;
     m_submit = std::move(submit);
-    m_cancelled = std::move(cancelled);
     m_pathEdited = false;
     m_categoryPicked = !proposal.category.empty();
     m_shell.applyAppearance(settings);

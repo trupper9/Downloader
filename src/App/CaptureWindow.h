@@ -20,8 +20,10 @@ public:
 
     CaptureWindow(HICON icon, const dl::Settings& settings);
 
-    void open(const dl::NewDownload& proposal, const dl::Settings& settings, Submit submit, Cancelled cancelled,
+    void open(const dl::NewDownload& proposal, const dl::Settings& settings, Submit submit,
               const std::shared_ptr<PerfTrace>& trace = nullptr);
+    // For the next opening only: called if it closes without starting the download.
+    void onCancelled(Cancelled cancelled);
     void prewarm();
     void onClosed(std::function<void()> callback);
 
