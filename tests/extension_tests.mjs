@@ -811,6 +811,9 @@ function loadVideoButton() {
 
       runFrames();
     },
+    fullscreen: (element) => {
+      document.fullscreenElement = element;
+    },
     shown: () => vm.runInContext("overlay.host?.style.values.display", context) === "block",
     button: () => button,
   };
@@ -853,5 +856,19 @@ test("the video button shows again after a resize and the mouse leaving the page
   assert.equal(page.shown(), false);
 
   page.moveMouse(320, 200);
+  assert.equal(page.shown(), true);
+});
+
+test("the video button stays hidden while the page is in fullscreen", async () => {
+  const page = await startedVideoButton();
+  page.moveMouse(300, 300);
+  assert.equal(page.shown(), true);
+
+  page.fullscreen({ tagName: "DIV" });
+  page.moveMouse(310, 300);
+  assert.equal(page.shown(), false);
+
+  page.fullscreen(null);
+  page.moveMouse(300, 300);
   assert.equal(page.shown(), true);
 });

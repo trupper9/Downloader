@@ -107,16 +107,6 @@ function videoAt(x, y) {
   return null;
 }
 
-function overlayParent() {
-  const full = document.fullscreenElement;
-
-  if (full && full.tagName !== "VIDEO") {
-    return full;
-  }
-
-  return document.documentElement;
-}
-
 function showResult(ok) {
   let key = "videoButtonFailed";
 
@@ -225,8 +215,8 @@ function showButton(video) {
     createOverlay();
   }
 
-  if (overlay.host.parentNode !== overlayParent()) {
-    overlayParent().append(overlay.host);
+  if (overlay.host.parentNode !== document.documentElement) {
+    document.documentElement.append(overlay.host);
   }
 
   if (overlay.video !== video) {
@@ -262,8 +252,14 @@ function scheduleHide() {
   }, VIDEO_HIDE_DELAY_MS);
 }
 
+// Nothing over a video in fullscreen: it would only get in the way of watching.
 function updateHover() {
   if (!overlay.enabled) {
+    return;
+  }
+
+  if (document.fullscreenElement) {
+    hideButton();
     return;
   }
 
