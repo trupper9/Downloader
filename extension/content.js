@@ -32,7 +32,8 @@ document.addEventListener("auxclick", report, true);
 document.addEventListener("contextmenu", report, true);
 
 // ---------------------------------------------------------------------------------------------------
-// "Download video" button: shown at the top-right corner of a video while the mouse is over it.
+// "Download video" button: shown just outside a video, above its top-right corner (below it when there is
+// no room above), while the mouse is over the video. Only when there is no room outside does it go inside.
 // It lives in a closed shadow root, so the page CSS does not reach it, and only the button takes clicks.
 
 const VIDEO_MIN_WIDTH = 240;
@@ -41,6 +42,7 @@ const VIDEO_SCAN_DELAY_MS = 500;
 const VIDEO_HIDE_DELAY_MS = 400;
 const VIDEO_RESULT_MS = 2000;
 const BUTTON_MARGIN = 8;
+const BUTTON_GAP = 4;
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DOWNLOAD_ICON_PATH = "M7.25 1.5h1.5v7.19l2.47-2.47 1.06 1.06L8 11.56 3.72 7.28l1.06-1.06 2.47 2.47zM2.5 13h11v1.5h-11z";
 const BUTTON_STYLE = `
@@ -202,10 +204,29 @@ function placeButton() {
     return;
   }
 
-  const width = overlay.button.offsetWidth;
-  const left = Math.max(rect.left + BUTTON_MARGIN, rect.right - width - BUTTON_MARGIN);
-  const top = Math.min(Math.max(rect.top, 0) + BUTTON_MARGIN, rect.bottom - BUTTON_MARGIN);
+  const size = { width: overlay.button.offsetWidth, height: overlay.button.offsetHeight };
+  const { left, top } = buttonPosition(rect, size, window.innerHeight);
   overlay.button.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+}
+
+// Right-aligned with the video, outside it so it does not cover the picture.
+function buttonPosition(rect, size, viewportHeight) {
+  const left = Math.max(rect.left, rect.right - size.width);
+  const above = rect.top - size.height - BUTTON_GAP;
+
+  if (above >= 0) {
+    return { left, top: above };
+  }
+
+  const below = rect.bottom + BUTTON_GAP;
+
+  if (below + size.height <= viewportHeight) {
+    return { left, top: below };
+  }
+
+  const inside = Math.max(rect.left + BUTTON_MARGIN, rect.right - size.width - BUTTON_MARGIN);
+
+  return { left: inside, top: Math.max(rect.top, 0) + BUTTON_MARGIN };
 }
 
 function showButton(video) {
