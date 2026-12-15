@@ -47,9 +47,9 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const DOWNLOAD_ICON_PATH = "M7.25 1.5h1.5v7.19l2.47-2.47 1.06 1.06L8 11.56 3.72 7.28l1.06-1.06 2.47 2.47zM2.5 13h11v1.5h-11z";
 const BUTTON_STYLE = `
   button {
-    position: fixed; top: 0; left: 0; pointer-events: auto; display: flex; align-items: center; gap: 4px;
-    margin: 0; padding: 2px 7px; border: 1px solid rgba(255, 255, 255, .25); border-radius: 4px;
-    background: rgba(24, 24, 24, .88); color: #fff; font: 600 11px/14px "Segoe UI", system-ui, sans-serif;
+    position: fixed; top: 0; left: 0; pointer-events: auto; display: flex; align-items: center; gap: 3px;
+    margin: 0; padding: 1px 5px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 3px;
+    background: rgba(24, 24, 24, .88); color: #fff; font: 500 10px/12px "Segoe UI", system-ui, sans-serif;
     cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); white-space: nowrap;
   }
   button:hover { background: rgba(0, 95, 184, .95); }
@@ -142,8 +142,8 @@ function sendVideo(event) {
 function downloadIcon() {
   const svg = document.createElementNS(SVG_NS, "svg");
   const path = document.createElementNS(SVG_NS, "path");
-  svg.setAttribute("width", "12");
-  svg.setAttribute("height", "12");
+  svg.setAttribute("width", "10");
+  svg.setAttribute("height", "10");
   svg.setAttribute("viewBox", "0 0 16 16");
   svg.setAttribute("aria-hidden", "true");
   path.setAttribute("fill", "currentColor");
