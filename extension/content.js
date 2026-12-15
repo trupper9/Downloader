@@ -32,7 +32,8 @@ document.addEventListener("auxclick", report, true);
 document.addEventListener("contextmenu", report, true);
 
 // ---------------------------------------------------------------------------------------------------
-// "Download video" button: shown at the top-right corner of a video while the mouse is over it.
+// "Download video" button: shown just outside a video, above its top-right corner (below it when there is
+// no room above), while the mouse is over the video. Only when there is no room outside does it go inside.
 // It lives in a closed shadow root, so the page CSS does not reach it, and only the button takes clicks.
 
 const VIDEO_MIN_WIDTH = 240;
@@ -41,14 +42,15 @@ const VIDEO_SCAN_DELAY_MS = 500;
 const VIDEO_HIDE_DELAY_MS = 400;
 const VIDEO_RESULT_MS = 2000;
 const BUTTON_MARGIN = 8;
+const BUTTON_GAP = 4;
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DOWNLOAD_ICON_PATH = "M7.25 1.5h1.5v7.19l2.47-2.47 1.06 1.06L8 11.56 3.72 7.28l1.06-1.06 2.47 2.47zM2.5 13h11v1.5h-11z";
 const BUTTON_STYLE = `
   button {
-    position: fixed; top: 0; left: 0; pointer-events: auto; display: flex; align-items: center; gap: 6px;
-    margin: 0; padding: 5px 10px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 6px;
-    background: rgba(24, 24, 24, .88); color: #fff; font: 600 12px/16px "Segoe UI", system-ui, sans-serif;
-    cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); white-space: nowrap;
+    position: fixed; top: 0; left: 0; pointer-events: auto; display: flex; align-items: center; gap: 3px;
+    margin: 0; padding: 1px 5px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 3px;
+    background: rgba(24, 24, 24, .88); color: #fff; font: 500 10px/12px "Segoe UI", system-ui, sans-serif;
+    cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); white-space: nowrap;
   }
   button:hover { background: rgba(0, 95, 184, .95); }
   button:disabled { cursor: default; }
@@ -140,8 +142,8 @@ function sendVideo(event) {
 function downloadIcon() {
   const svg = document.createElementNS(SVG_NS, "svg");
   const path = document.createElementNS(SVG_NS, "path");
-  svg.setAttribute("width", "14");
-  svg.setAttribute("height", "14");
+  svg.setAttribute("width", "10");
+  svg.setAttribute("height", "10");
   svg.setAttribute("viewBox", "0 0 16 16");
   svg.setAttribute("aria-hidden", "true");
   path.setAttribute("fill", "currentColor");
@@ -202,10 +204,29 @@ function placeButton() {
     return;
   }
 
-  const width = overlay.button.offsetWidth;
-  const left = Math.max(rect.left + BUTTON_MARGIN, rect.right - width - BUTTON_MARGIN);
-  const top = Math.min(Math.max(rect.top, 0) + BUTTON_MARGIN, rect.bottom - BUTTON_MARGIN);
+  const size = { width: overlay.button.offsetWidth, height: overlay.button.offsetHeight };
+  const { left, top } = buttonPosition(rect, size, window.innerHeight);
   overlay.button.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+}
+
+// Right-aligned with the video, outside it so it does not cover the picture.
+function buttonPosition(rect, size, viewportHeight) {
+  const left = Math.max(rect.left, rect.right - size.width);
+  const above = rect.top - size.height - BUTTON_GAP;
+
+  if (above >= 0) {
+    return { left, top: above };
+  }
+
+  const below = rect.bottom + BUTTON_GAP;
+
+  if (below + size.height <= viewportHeight) {
+    return { left, top: below };
+  }
+
+  const inside = Math.max(rect.left + BUTTON_MARGIN, rect.right - size.width - BUTTON_MARGIN);
+
+  return { left: inside, top: Math.max(rect.top, 0) + BUTTON_MARGIN };
 }
 
 function showButton(video) {
