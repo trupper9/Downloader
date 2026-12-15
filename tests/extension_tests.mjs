@@ -684,7 +684,7 @@ class FakeElement {
     this.parentNode = null;
     this.isConnected = true;
     this.offsetWidth = 120;
-    this.offsetHeight = 28;
+    this.offsetHeight = 20;
     this.disabled = false;
     this.textContent = "";
     this.style = { values: {}, setProperty(name, value) { this.values[name] = value; } };
@@ -813,7 +813,7 @@ function loadVideoButton() {
       runFrames();
     },
     position: (rect, viewportHeight) =>
-      JSON.parse(vm.runInContext(`JSON.stringify(buttonPosition(${JSON.stringify(rect)}, { width: 120, height: 28 }, ${viewportHeight}))`, context)),
+      JSON.parse(vm.runInContext(`JSON.stringify(buttonPosition(${JSON.stringify(rect)}, { width: 120, height: 20 }, ${viewportHeight}))`, context)),
     fullscreen: (element) => {
       document.fullscreenElement = element;
     },
@@ -879,7 +879,7 @@ test("the video button stays hidden while the page is in fullscreen", async () =
 test("the video button sits outside the video: above, below when there is no room, inside as a last resort", async () => {
   const page = await startedVideoButton();
 
-  assert.deepEqual(page.position(VIDEO_RECT, 800), { left: 620, top: 68 });
+  assert.deepEqual(page.position(VIDEO_RECT, 800), { left: 620, top: 76 });
   assert.deepEqual(page.position({ ...VIDEO_RECT, top: 10, bottom: 370 }, 800), { left: 620, top: 374 });
   assert.deepEqual(page.position({ ...VIDEO_RECT, top: 0, bottom: 800 }, 800), { left: 612, top: 8 });
 });
